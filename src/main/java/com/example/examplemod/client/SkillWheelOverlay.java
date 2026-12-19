@@ -25,6 +25,31 @@ public class SkillWheelOverlay {
     private static double anchorMouseX;
     private static double anchorMouseY;
     private static int hoveredSlot = -1;
+    private static boolean scrolled;
+
+    public static void cancel() {
+        active = false;
+        hoveredSlot = -1;
+        scrolled = false;
+    }
+
+    public static void scroll(double delta) {
+        List<String> skills = SevenStarScrollHelper.getSkills(ClientSelectedSkillData.findClientScroll());
+        if (!active || skills.isEmpty() || delta == 0) return;
+        int step = delta > 0 ? -1 : 1;
+        int slot = hoveredSlot >= 0 ? hoveredSlot : ClientSelectedSkillData.getSelectedSlot();
+        if (slot < 0 || slot >= skills.size()) slot = step > 0 ? -1 : 0;
+        for (int i = 0; i < skills.size(); i++) {
+            slot = Math.floorMod(slot + step, skills.size());
+            if (!skills.get(slot).isBlank()) {
+                hoveredSlot = slot;
+                scrolled = true;
+                anchorMouseX = scaledMouseX(Minecraft.getInstance());
+                anchorMouseY = scaledMouseY(Minecraft.getInstance());
+                break;
+            }
+        }
+    }
 
     @SubscribeEvent
     public static void registerOverlays(RegisterGuiOverlaysEvent event) {
@@ -34,6 +59,7 @@ public class SkillWheelOverlay {
     public static void begin() {
         Minecraft minecraft = Minecraft.getInstance();
         active = true;
+        scrolled = false;
         hoveredSlot = -1;
         anchorMouseX = scaledMouseX(minecraft);
         anchorMouseY = scaledMouseY(minecraft);
@@ -53,6 +79,8 @@ public class SkillWheelOverlay {
         double dx = scaledMouseX(minecraft) - anchorMouseX;
         double dy = scaledMouseY(minecraft) - anchorMouseY;
         double distance = Math.sqrt(dx * dx + dy * dy);
+        if (scrolled && distance < 14.0D) return;
+        scrolled = false;
         if (distance < 14.0D) {
             hoveredSlot = -1;
             return;
@@ -76,7 +104,7 @@ public class SkillWheelOverlay {
                 minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.skill_slot_empty"), true);
             } else {
                 ClientSelectedSkillData.setSelectedSlot(hoveredSlot);
-                Component name = SkillEntryHelper.displayName(skillId);
+                Component name = ClientSelectedSkillData.displayName(skillId);
                 minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.selected_spell", name), true);
             }
         }
@@ -101,52 +129,46 @@ public class SkillWheelOverlay {
 
         int centerX = screenWidth / 2;
         int centerY = screenHeight / 2;
-        int radius = 74;
-        drawCircleOutline(graphics, centerX, centerY, 92, 0xCCFFFFFF);
-        drawCircleOutline(graphics, centerX, centerY, 54, 0x66FFFFFF);
-        drawCircleOutline(graphics, centerX, centerY, 30, 0x99FFFFFF);
-
-        Component centerText = Component.translatable("screen.sevenstars.no_wheel_selection");
-        if (hoveredSlot >= 0) {
-            String skillId = skills.get(hoveredSlot);
-            centerText = skillId.isBlank()
-                    ? Component.translatable("screen.sevenstars.empty_slot")
-                    : SkillEntryHelper.displayName(skillId);
+        int radius = Math.min(88, Math.min(screenWidth, screenHeight) / 2 - 26);
+        int cell = skills.size() > 6 ? 36 : 46;
+        drawCircleOutline(graphics, centerX, centerY, radius, 0xCCB88A52);
+        graphics.fill(centerX - 46, centerY - 19, centerX + 46, centerY + 19, 0xe6172131);
+        drawSlotOutline(graphics, centerX, centerY, 92, 38, 0xffb88a52);
+        int focus = hoveredSlot >= 0 ? hoveredSlot : ClientSelectedSkillData.getSelectedSlot();
+        if (focus >= 0 && focus < skills.size() && !skills.get(focus).isBlank()) {
+            String entry = skills.get(focus);
+            graphics.drawCenteredString(minecraft.font, minecraft.font.plainSubstrByWidth(
+                    ClientSelectedSkillData.displayName(entry).getString(), 86), centerX, centerY - 12, 0xffda8a);
+            Skill skill = SkillEntryHelper.parseSeriesEntry(entry)
+                    .flatMap(series -> SkillRegistry.getBySeriesRank(series, ClientSelectedSkillData.rankFor(series)))
+                    .or(() -> SkillRegistry.get(entry)).orElse(null);
+            if (skill != null) {
+                int cd = ClientSkillStateData.getCooldownTicks(skill.id());
+                Component info = cd > 0 ? Component.literal(String.format(java.util.Locale.ROOT, "%.1f s", cd / 20F))
+                        : Component.translatable("screen.sevenstars.skill_qi_cost", skill.qiCost());
+                graphics.drawCenteredString(minecraft.font, info, centerX, centerY + 3, cd > 0 ? 0xff9966 : 0x81e8ec);
+            }
+        } else {
+            graphics.drawCenteredString(minecraft.font, Component.translatable("screen.sevenstars.wheel_hint"), centerX, centerY - 4, 0xffda8a);
         }
-        graphics.drawCenteredString(minecraft.font, centerText, centerX, centerY - 4, 0xFFFFFF);
-
         for (int slot = 0; slot < skills.size(); slot++) {
-            double angle = -Math.PI / 2.0D + slot * (Math.PI * 2.0D / skills.size());
+            double angle = -Math.PI / 2 + slot * (Math.PI * 2 / skills.size());
             int x = centerX + (int) Math.round(Math.cos(angle) * radius);
             int y = centerY + (int) Math.round(Math.sin(angle) * radius);
-            boolean hovered = slot == hoveredSlot;
-            int border = hovered ? 0xFFFFE080 : 0x99FFFFFF;
-            int inner = hovered ? 0x55FFE080 : 0x33000000;
-            drawSlotOutline(graphics, x, y, 58, 48, border);
-            if (hovered) {
-                drawLine(graphics, centerX, centerY, x, y, 0x88FFE080);
-                graphics.fill(x - 25, y - 19, x + 25, y + 21, inner);
-            }
-
-            String skillId = skills.get(slot);
-            if (skillId.isBlank()) {
-                graphics.drawCenteredString(minecraft.font, Component.translatable("screen.sevenstars.empty_slot"), x, y - 4, 0x999999);
+            boolean hovered = slot == focus;
+            graphics.fill(x - cell / 2, y - 18, x + cell / 2, y + 18, hovered ? 0xf248433a : 0xe6172131);
+            drawSlotOutline(graphics, x, y, cell, 36, hovered ? 0xffffd87b : 0xff6c8798);
+            String id = skills.get(slot);
+            if (id.isBlank()) {
+                graphics.drawCenteredString(minecraft.font, Integer.toString(slot + 1), x, y - 4, 0x8090a1);
                 continue;
             }
-            SkillEntryHelper.parseSeriesEntry(skillId).ifPresentOrElse(series -> {
-                SkillRegistry.getBySeriesRank(series, com.example.examplemod.skill.SkillRank.NORMAL).ifPresent(skill -> {
-                    graphics.renderItem(skill.icon(), x - 8, y - 16);
-                    graphics.drawCenteredString(minecraft.font, shortName(SkillEntryHelper.seriesDisplayName(series).getString()), x, y + 5, hovered ? 0xFFFFFF : 0xDDDDDD);
-                });
-            }, () -> SkillRegistry.get(skillId).ifPresent(skill -> {
-                    graphics.renderItem(skill.icon(), x - 8, y - 16);
-                    graphics.drawCenteredString(minecraft.font, shortName(skill.displayName().getString()), x, y + 5, hovered ? 0xFFFFFF : 0xDDDDDD);
-                }));
+            SkillEntryHelper.parseSeriesEntry(id)
+                    .flatMap(series -> SkillRegistry.getBySeriesRank(series, ClientSelectedSkillData.rankFor(series)))
+                    .or(() -> SkillRegistry.get(id)).ifPresent(skill -> graphics.renderItem(skill.icon(), x - 8, y - 14));
+            graphics.drawCenteredString(minecraft.font, minecraft.font.plainSubstrByWidth(
+                    ClientSelectedSkillData.displayName(id).getString(), cell - 4), x, y + 5, hovered ? 0xffda8a : 0xd7e4ec);
         }
-    }
-
-    private static Component shortName(String name) {
-        return Component.literal(name.length() > 8 ? name.substring(0, 8) : name);
     }
 
     private static void drawCircleOutline(GuiGraphics graphics, int centerX, int centerY, int radius, int color) {

@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ExampleMod.MODID, "main"),
             () -> PROTOCOL_VERSION,
@@ -83,6 +83,11 @@ public class ModNetwork {
                 .decoder(QinglongIllusionPacket::decode)
                 .consumerMainThread(QinglongIllusionPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(CastDefensePacket.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
+                .encoder((packet, buf) -> {}).decoder(buf -> new CastDefensePacket())
+                .consumerMainThread(CastDefensePacket::handle).add();
+        CHANNEL.messageBuilder(ChainPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ChainPacket::encode).decoder(ChainPacket::decode).consumerMainThread(ChainPacket::handle).add();
     }
 
     private static int nextId() {

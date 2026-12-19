@@ -25,7 +25,7 @@ public final class ArmorDisableManager {
     }
 
     public static boolean isArmorDisabled(Player player) {
-        return getRemainingTicks(player) > 0;
+        return getRemainingTicks(player) > 0 || player.hasEffect(com.example.examplemod.registry.ModEffects.ARMOR_BREAK.get());
     }
 
     public static int getRemainingTicks(Player player) {

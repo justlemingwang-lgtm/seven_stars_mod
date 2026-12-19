@@ -3,6 +3,9 @@ package com.example.examplemod.client;
 import com.example.examplemod.skill.SevenStarScrollHelper;
 import com.example.examplemod.skill.SkillEntryHelper;
 import com.example.examplemod.skill.SkillRank;
+import com.example.examplemod.skill.SkillRegistry;
+import com.example.examplemod.skill.SkillSeries;
+import com.example.examplemod.skill.Skill;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +27,11 @@ public class ClientSelectedSkillData {
     }
 
     public static SkillRank cycleRank() {
+        if (selectedSlot >= 0 && SkillEntryHelper.parseSeriesEntry(
+                SevenStarScrollHelper.getSkill(findClientScroll(), selectedSlot)).orElse(null) == SkillSeries.IRON_CHAIN) {
+            selectedRank = selectedRank == SkillRank.ULTIMATE ? SkillRank.NORMAL : SkillRank.ULTIMATE;
+            return selectedRank;
+        }
         selectedRank = switch (selectedRank) {
             case NORMAL -> SkillRank.MEDIUM;
             case MEDIUM -> SkillRank.ULTIMATE;
@@ -52,7 +60,19 @@ public class ClientSelectedSkillData {
         if (skillId.isBlank()) {
             return Component.translatable("hud.sevenstars.current_spell_empty");
         }
-        return SkillEntryHelper.displayName(skillId);
+        return displayName(skillId);
+    }
+
+    public static SkillRank rankFor(SkillSeries series) {
+        if (series == SkillSeries.IRON_CHAIN) return selectedRank == SkillRank.ULTIMATE ? selectedRank : SkillRank.NORMAL;
+        return series == SkillSeries.AZURE_DRAGON ? selectedRank : SkillRank.NORMAL;
+    }
+
+    public static Component displayName(String entry) {
+        return SkillEntryHelper.parseSeriesEntry(entry)
+                .filter(series -> series == SkillSeries.AZURE_DRAGON || series == SkillSeries.IRON_CHAIN)
+                .flatMap(series -> SkillRegistry.getBySeriesRank(series, rankFor(series)))
+                .map(Skill::displayName).orElseGet(() -> SkillEntryHelper.displayName(entry));
     }
 
     public static ItemStack findClientScroll() {

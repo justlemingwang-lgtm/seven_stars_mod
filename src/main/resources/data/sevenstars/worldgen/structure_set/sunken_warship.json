@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "sevenstars:sunken_warship",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 25,
+    "separation": 12,
+    "salt": 82749481
+  }
+}

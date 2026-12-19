@@ -26,6 +26,7 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
 
     public IceDipperProjectileEntity(EntityType<? extends IceDipperProjectileEntity> type, Level level) {
         super(type, level);
+        setNoGravity(true);
     }
 
     public void setSkillValues(float damage, double maxRange, int drainQi, int slowTicks) {
@@ -48,7 +49,7 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
         super.onHitEntity(result);
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && result.getEntity() != getOwner()) {
             if (getOwner() instanceof ServerPlayer caster) {
-                SkillManager.applySkillDamage(caster, target, damage);
+                if (!SkillManager.applySkillDamage(caster, target, damage)) { discard(); return; }
                 SkillManager.applySkillQiDrain(caster, target, drainQi);
             } else {
                 target.hurt(damageSources().magic(), damage);
@@ -68,14 +69,33 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
 
     @Override
     protected void onHit(HitResult result) {
+        if (!level().isClientSide && !isRemoved() && getOwner() instanceof LivingEntity caster) {
+            SkillEffectEntity.spawn(caster, SkillEffectEntity.Art.SHATTER, result.getLocation(), 0.85);
+            level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.GLASS_BREAK,
+                    caster.getSoundSource(), 0.65F, 1.55F);
+        }
         super.onHit(result);
-        if (!level().isClientSide() && result.getType() == HitResult.Type.BLOCK) {
+        if (!level().isClientSide() && result.getType() != HitResult.Type.MISS) {
             discard();
         }
     }
 
     @Override
     public void tick() {
+        try (var attack = com.example.examplemod.relic.TrialAttack.resume(this)) {
+            tickCast();
+        }
+    }
+
+    private void tickCast() {
+        if (!level().isClientSide) {
+            double remaining = maxRange - Math.sqrt(distanceToSqr(startX, startY, startZ));
+            if (remaining <= 0.001 || tickCount >= 100) {
+                discard();
+                return;
+            }
+            if (getDeltaMovement().length() > remaining) setDeltaMovement(getDeltaMovement().normalize().scale(remaining));
+        }
         super.tick();
         if (!level().isClientSide() && distanceToSqr(startX, startY, startZ) > maxRange * maxRange) {
             discard();

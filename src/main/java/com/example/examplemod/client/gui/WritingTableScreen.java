@@ -17,8 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class WritingTableScreen extends Screen {
-    private static final int IMAGE_WIDTH = 176;
-    private static final int IMAGE_HEIGHT = 166;
+    private static final int IMAGE_WIDTH = 296;
+    private static final int IMAGE_HEIGHT = 214;
     private final BlockPos tablePos;
     private final List<SpellScrollRecipes.Recipe> allRecipes = new ArrayList<>(SpellScrollRecipes.all());
     private SpellScrollRecipes.Recipe selected;
@@ -49,19 +49,19 @@ public class WritingTableScreen extends Screen {
                 selectFirstOnPage();
                 init();
             }
-        }).bounds(leftPos + 14, topPos + 130, 20, 20).build());
+        }).bounds(leftPos + 14, topPos + 174, 20, 20).build());
         nextPageButton = addRenderableWidget(Button.builder(Component.literal(">"), button -> {
             if (canTurnToNextPage()) {
                 pageTier++;
                 selectFirstOnPage();
                 init();
             }
-        }).bounds(leftPos + 56, topPos + 130, 20, 20).build());
+        }).bounds(leftPos + 56, topPos + 174, 20, 20).build());
         writeButton = addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.write_scroll"), button -> {
             if (selected != null) {
                 ModNetwork.CHANNEL.sendToServer(new WriteScrollPacket(selected.skillId(), tablePos));
             }
-        }).bounds(leftPos + 112, topPos + 132, 50, 20).build());
+        }).bounds(leftPos + 182, topPos + 174, 102, 20).build());
         updateButtonState();
     }
 
@@ -69,8 +69,8 @@ public class WritingTableScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         renderPanel(graphics);
-        graphics.drawString(font, title, leftPos + 8, topPos + 6, 0x404040, false);
-        graphics.drawString(font, Component.translatable("screen.sevenstars.tier_page", pageTier), leftPos + 12, topPos + 22, 0x404040, false);
+        graphics.drawString(font, title, leftPos + 8, topPos + 11, 0xffda8a, false);
+        graphics.drawString(font, Component.translatable("screen.sevenstars.tier_page", pageTier), leftPos + 12, topPos + 36, 0xffda8a, false);
         updateButtonState();
         renderRecipeSlots(graphics, mouseX, mouseY);
         renderOutputAndMaterials(graphics);
@@ -82,7 +82,7 @@ public class WritingTableScreen extends Screen {
         List<SpellScrollRecipes.Recipe> recipes = pageRecipes();
         for (int i = 0; i < recipes.size(); i++) {
             int slotX = leftPos + 16 + (i % 2) * 34;
-            int slotY = topPos + 40 + (i / 2) * 28;
+            int slotY = topPos + 62 + (i / 2) * 33;
             if (mouseX >= slotX && mouseX < slotX + 22 && mouseY >= slotY && mouseY < slotY + 22) {
                 selected = recipes.get(i);
                 return true;
@@ -92,10 +92,19 @@ public class WritingTableScreen extends Screen {
     }
 
     private void renderPanel(GuiGraphics graphics) {
-        graphics.fill(leftPos, topPos, leftPos + IMAGE_WIDTH, topPos + IMAGE_HEIGHT, 0xFFC6C6C6);
-        graphics.fill(leftPos + 3, topPos + 3, leftPos + IMAGE_WIDTH - 3, topPos + IMAGE_HEIGHT - 3, 0xFFE7E7E7);
-        graphics.fill(leftPos + 7, topPos + 18, leftPos + 82, topPos + 122, 0xFFD0D0D0);
-        graphics.fill(leftPos + 88, topPos + 18, leftPos + 168, topPos + 122, 0xFFD0D0D0);
+        SkillTreeScreen.frame(graphics, leftPos, topPos, IMAGE_WIDTH, IMAGE_HEIGHT);
+        graphics.fill(leftPos + 8, topPos + 30, leftPos + 84, topPos + 166, 0xff172131);
+        graphics.fill(leftPos + 90, topPos + 30, leftPos + 288, topPos + 166, 0xff172131);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double delta) {
+        if (delta > 0 && pageTier > 0) pageTier--;
+        else if (delta < 0 && canTurnToNextPage()) pageTier++;
+        else return true;
+        selectFirstOnPage();
+        updateButtonState();
+        return true;
     }
 
     private void renderRecipeSlots(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -103,7 +112,7 @@ public class WritingTableScreen extends Screen {
         for (int i = 0; i < recipes.size(); i++) {
             SpellScrollRecipes.Recipe recipe = recipes.get(i);
             int slotX = leftPos + 16 + (i % 2) * 34;
-            int slotY = topPos + 40 + (i / 2) * 28;
+            int slotY = topPos + 62 + (i / 2) * 33;
             boolean isSelected = recipe == selected;
             boolean locked = isLocked(recipe);
             boolean mastered = recipe.unlocksSeries() ? ClientSkillData.isSeriesUnlocked(recipe.series()) : ClientSkillData.isUnlocked(recipe.skillId());
@@ -115,7 +124,7 @@ public class WritingTableScreen extends Screen {
             if (locked) {
                 graphics.drawCenteredString(font, Component.literal("X"), slotX + 11, slotY + 7, 0xCC3030);
             } else if (mastered) {
-                graphics.drawCenteredString(font, Component.translatable("screen.sevenstars.mastered_mark"), slotX + 11, slotY + 7, 0x309030);
+                graphics.drawCenteredString(font, Component.literal("+"), slotX + 11, slotY + 7, 0x309030);
             }
             if (mouseX >= slotX && mouseX < slotX + 22 && mouseY >= slotY && mouseY < slotY + 22) {
                 graphics.renderTooltip(font, recipe.displayName(), mouseX, mouseY);
@@ -124,37 +133,33 @@ public class WritingTableScreen extends Screen {
     }
 
     private void renderOutputAndMaterials(GuiGraphics graphics) {
-        if (selected != null) {
-            boolean locked = isLocked(selected);
-            boolean mastered = selected.unlocksSeries() ? ClientSkillData.isSeriesUnlocked(selected.series()) : ClientSkillData.isUnlocked(selected.skillId());
-            int outputX = leftPos + 121;
-            int outputY = topPos + 35;
-            graphics.drawString(font, Component.translatable("screen.sevenstars.required_materials"), leftPos + 94, topPos + 22, 0x404040, false);
-            graphics.fill(outputX - 3, outputY - 3, outputX + 21, outputY + 21, 0xFF555555);
-            graphics.fill(outputX - 1, outputY - 1, outputX + 19, outputY + 19, 0xFFEFEFEF);
-            graphics.renderItem(selected.output(), outputX, outputY);
-            graphics.drawCenteredString(font, selected.displayName(), outputX + 8, outputY + 24, 0x404040);
-            if (locked) {
-                graphics.drawString(font, selected.unlockRequirementText(), leftPos + 94, topPos + 63, 0xB03030, false);
-                return;
-            }
-            if (mastered) {
-                graphics.drawString(font, Component.translatable("screen.sevenstars.mastered"), leftPos + 94, topPos + 63, 0x309030, false);
-                return;
-            }
-            int y = topPos + 75;
-            for (ItemStack cost : selected.cost()) {
-                int owned = count(cost);
-                int x = leftPos + 96;
-                graphics.renderItem(cost, x, y - 5);
-                graphics.drawString(font, cost.getHoverName(), x + 18, y - 4, 0x404040, false);
-                graphics.drawString(font, Component.literal(owned + " / " + cost.getCount()),
-                        x + 18, y + 6, owned >= cost.getCount() ? 0x305030 : 0xB03030, false);
-                y += 22;
-            }
+        if (selected == null) return;
+        int x = leftPos + 98;
+        graphics.renderItem(selected.output(), x, topPos + 35);
+        graphics.drawString(font, font.plainSubstrByWidth(selected.displayName().getString(), 125),
+                x + 22, topPos + 39, 0xffda8a);
+        graphics.drawString(font, "×" + count(selected.output()), leftPos + 256, topPos + 39, 0x81e8ec);
+        boolean mastered = selected.unlocksSeries() ? ClientSkillData.isSeriesUnlocked(selected.series())
+                : ClientSkillData.isUnlocked(selected.skillId());
+        graphics.drawString(font, Component.translatable(mastered ? "screen.sevenstars.mastered"
+                : "screen.sevenstars.required_materials"), x, topPos + 55, mastered ? 0x91e3af : 0xb2c7e1);
+        if (selected.series() == com.example.examplemod.skill.SkillSeries.AZURE_DRAGON) {
+            graphics.drawWordWrap(font, selected.unlockRequirementText(), x, topPos + 115, 180, 0xffda8a);
+        }
+        int y = topPos + 68;
+        for (ItemStack cost : selected.cost()) {
+            int owned = count(cost);
+            graphics.renderItem(cost, x, y);
+            graphics.drawString(font, font.plainSubstrByWidth(cost.getHoverName().getString(), 112),
+                    x + 20, y + 4, 0xe4e7ed);
+            String amount = owned + " / " + cost.getCount();
+            graphics.drawString(font, amount, leftPos + 281 - font.width(amount), y + 4,
+                    owned >= cost.getCount() ? 0x91e3af : 0xff9279);
+            y += 19;
         }
         if (!canTurnToNextPage() && pageTier < maxTier()) {
-            graphics.drawString(font, Component.translatable("screen.sevenstars.need_master_page"), leftPos + 13, topPos + 153, 0x8A3030, false);
+            graphics.drawCenteredString(font, Component.translatable("screen.sevenstars.need_master_page"),
+                    leftPos + IMAGE_WIDTH / 2, topPos + 198, 0xffb37b);
         }
     }
 
@@ -210,6 +215,7 @@ public class WritingTableScreen extends Screen {
         }
         if (writeButton != null) {
             writeButton.active = selected != null && !isLocked(selected)
+                    && selected.cost().stream().allMatch(cost -> count(cost) >= cost.getCount())
                     && !(selected.unlocksSeries() ? ClientSkillData.isSeriesUnlocked(selected.series()) : ClientSkillData.isUnlocked(selected.skillId()));
         }
     }

@@ -2,6 +2,7 @@ package com.example.examplemod.worldgen.structure;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.registry.ModStructures;
+import com.example.examplemod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -125,21 +126,40 @@ public final class TriangleStoneTownPiece extends TemplateStructurePiece {
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator chunkGenerator,
                             RandomSource random, BoundingBox chunkBounds, ChunkPos chunkPos, BlockPos pivot) {
         super.postProcess(level, structureManager, chunkGenerator, random, chunkBounds, chunkPos, pivot);
+        if ("entrance".equals(assetName())) supportEntrance(level, chunkBounds);
         for (OpenDoor door : openDoors) {
             carveDoor(level, chunkBounds, door);
         }
     }
 
+    // Support the surface platform on uneven ground. Never write outside this chunk or into a room below.
+    private void supportEntrance(WorldGenLevel level, BoundingBox chunk) {
+        int floor = boundingBox.minY();
+        int bottom = Math.max(chunk.minY(), floor - 10);
+        for (int x = Math.max(chunk.minX(), boundingBox.minX()); x <= Math.min(chunk.maxX(), boundingBox.maxX()); x++) {
+            for (int z = Math.max(chunk.minZ(), boundingBox.minZ()); z <= Math.min(chunk.maxZ(), boundingBox.maxZ()); z++) {
+                for (int y = floor - 1; y >= bottom; y--) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (!level.getBlockState(pos).canBeReplaced()) break;
+                    level.setBlock(pos, Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
     /** Matches the vanilla stronghold's three-wide, three-high small doorway. */
-    private static void carveDoor(WorldGenLevel level, BoundingBox chunkBounds, OpenDoor door) {
+    private void carveDoor(WorldGenLevel level, BoundingBox chunkBounds, OpenDoor door) {
         boolean wallRunsAlongX = door.facing().getAxis() == Direction.Axis.Z;
-        for (int across = -1; across <= 1; across++) {
-            for (int up = 0; up < 3; up++) {
+        for (int across = -2; across <= 2; across++) {
+            for (int up = 0; up <= 3; up++) {
                 BlockPos position = wallRunsAlongX
                         ? door.position().offset(across, up, 0)
                         : door.position().offset(0, up, across);
-                if (chunkBounds.isInside(position)) {
-                    level.setBlock(position, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                if (chunkBounds.isInside(position) && boundingBox.isInside(position)) {
+                    boolean trim = Math.abs(across) == 2 || up == 3;
+                    var block = !trim ? Blocks.CAVE_AIR : up == 3 && across == 0 ? ModBlocks.QI_CRYSTAL_LAMP.get()
+                            : up == 0 || up == 3 ? Blocks.CHISELED_DEEPSLATE : ModBlocks.TRIANGLE_CORE_PILLAR.get();
+                    level.setBlock(position, block.defaultBlockState(), 2);
                 }
             }
         }

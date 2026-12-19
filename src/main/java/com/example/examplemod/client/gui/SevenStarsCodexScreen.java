@@ -1,51 +1,44 @@
 package com.example.examplemod.client.gui;
 
-import com.example.examplemod.client.ClientCodexData;
-import com.example.examplemod.registry.ModItems;
+import com.example.examplemod.client.gui.CodexPages.Diagram;
+import com.example.examplemod.client.gui.CodexPages.Page;
+import com.example.examplemod.client.gui.CodexPages.Section;
 import net.minecraft.ChatFormatting;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+
+import static com.example.examplemod.client.gui.CodexPages.tr;
 
 public class SevenStarsCodexScreen extends Screen {
-    private static final int BOOK_WIDTH = 406;
-    private static final int BOOK_HEIGHT = 236;
-    private static final int LIST_WIDTH = 142;
-    private static final int ROW_HEIGHT = 22;
+    private static final int ROW = 23;
+    private static final int INK = 0x382B20, GOLD = 0x79532E, TEAL = 0x21574E;
+    private record Position(int section, int page) {}
+    private record Slot(int x, int y, ItemStack stack, boolean ingredient) {
+        boolean contains(double mx, double my) {
+            return mx >= x && mx < x + 16 && my >= y && my < y + 16;
+        }
+    }
 
-    private static final List<Chapter> CHAPTERS = List.of(
-            chapter("stage0.introduction", "stage0", 2, new ItemStack(Items.BOOK)),
-            chapter("stage0.qi", "stage0", 3, new ItemStack(ModItems.QI_CRYSTAL_SHARD.get())),
-            chapter("stage0.spellcasting", "stage0", 2, new ItemStack(ModItems.SEVEN_STAR_SCROLL.get())),
-            chapter("stage0.basic_spells", "stage0", 4, new ItemStack(ModItems.LIGHT_WAVE_SCROLL.get())),
-            chapter("stage1.journey", "stage1", 2, new ItemStack(Items.COMPASS)),
-            chapter("stage1.pegasus", "stage1", 2, new ItemStack(ModItems.STAR_REIN_BELL.get())),
-            chapter("stage1.ice_dipper", "stage1", 2, new ItemStack(ModItems.FROST_MARROW_WAND.get())),
-            chapter("stage1.hound_claw", "stage1", 2, new ItemStack(ModItems.CRACKED_CLAW_DAGGER.get())),
-            chapter("stage1.completion", "stage1", 1, new ItemStack(Items.NETHER_STAR)),
-            chapter("stage2.overview", "stage2", 1, new ItemStack(ModItems.COMPLETE_GOAT_HORN.get())),
-            chapter("stage2.goat_horn", "stage2", 2, new ItemStack(ModItems.GOAT_HORN_ARMOR.get())),
-            chapter("stage2.goat_temple", "stage2", 2, new ItemStack(ModItems.GOAT_HORN_ALTAR.get())),
-            chapter("stage2.chop", "stage2", 2, new ItemStack(ModItems.BLOODY_CLEAVER.get())),
-            chapter("stage2.triangle_town", "stage2", 2, new ItemStack(ModItems.SOUL_CALMING_LAMP.get())),
-            chapter("stage2.triangle", "stage2", 2, new ItemStack(ModItems.TRIANGLE_ARMOR.get())),
-            chapter("stage3.azure_dragon", "stage3", 9, new ItemStack(ModItems.AZURE_DRAGON_SCALE.get()))
-    );
-
-    private int bookLeft;
-    private int bookTop;
-    private int chapterScroll;
-    private int selectedIndex;
-    private int page;
-    private Button previousPage;
-    private Button nextPage;
+    private List<Section> book = List.of();
+    private final List<Position> rows = new ArrayList<>();
+    private final List<Slot> slots = new ArrayList<>();
+    private final ArrayDeque<Position> trail = new ArrayDeque<>();
+    private int left, top, split, right, bottom, contentX, contentWidth;
+    private int scroll, section, page;
+    private EditBox search;
+    private Button prev, next, back;
 
     public SevenStarsCodexScreen() {
         super(Component.translatable("screen.sevenstars.codex"));
@@ -53,174 +46,273 @@ public class SevenStarsCodexScreen extends Screen {
 
     @Override
     protected void init() {
-        bookLeft = (width - BOOK_WIDTH) / 2;
-        bookTop = (height - BOOK_HEIGHT) / 2;
-        int buttonY = bookTop + BOOK_HEIGHT - 25;
-        previousPage = addRenderableWidget(Button.builder(Component.literal("<"), button -> changePage(-1))
-                .bounds(bookLeft + LIST_WIDTH + 15, buttonY, 26, 18).build());
-        nextPage = addRenderableWidget(Button.builder(Component.literal(">"), button -> changePage(1))
-                .bounds(bookLeft + BOOK_WIDTH - 41, buttonY, 26, 18).build());
-        updatePageButtons();
+        int w = Math.min(500, width - 8), h = Math.min(302, height - 8);
+        left = (width - w) / 2;
+        top = (height - h) / 2;
+        split = left + Mth.clamp(w / 3, 113, 157);
+        right = left + w;
+        bottom = top + h;
+        contentX = split + 12;
+        contentWidth = right - 12 - contentX;
+        String query = search == null ? "" : search.getValue();
+        search = addRenderableWidget(new EditBox(font, left + 9, top + 24, split - left - 18, 16,
+                Component.literal(tr("search"))));
+        search.setMaxLength(48);
+        search.setHint(Component.literal(fit(tr("search"), search.getWidth() - 10)).withStyle(ChatFormatting.GRAY));
+        search.setValue(query);
+        search.setResponder(value -> {
+            scroll = 0;
+            filter();
+            if (!rows.isEmpty() && !value.isBlank()) go(rows.get(0));
+        });
+        prev = button(contentX, "<", () -> turn(-1));
+        next = button(right - 36, ">", () -> turn(1));
+        back = button(contentX + 27, tr("back"), () -> {
+            if (!trail.isEmpty()) go(trail.pop());
+        });
+        refreshUnlocks();
+    }
+
+    private Button button(int x, String label, Runnable action) {
+        return addRenderableWidget(Button.builder(Component.literal(label), b -> action.run())
+                .bounds(x, bottom - 25, 24, 18).build());
     }
 
     public void refreshUnlocks() {
-        selectedIndex = Mth.clamp(selectedIndex, 0, CHAPTERS.size() - 1);
-        page = Math.min(page, currentChapter().pageCount() - 1);
-        updatePageButtons();
+        if (minecraft == null || minecraft.level == null || search == null) return;
+        book = new CodexPages(font, minecraft.level, contentWidth, bottom - top - 91).build();
+        trail.clear();
+        filter();
+        go(new Position(section, page));
+    }
+
+    private void filter() {
+        rows.clear();
+        String query = search.getValue().strip().toLowerCase(Locale.ROOT);
+        for (int i = 0; i < book.size(); i++) {
+            Section entry = book.get(i);
+            if (query.isEmpty() || entry.title().toLowerCase(Locale.ROOT).contains(query)
+                    || entry.stage().toLowerCase(Locale.ROOT).contains(query)) {
+                rows.add(new Position(i, 0));
+            } else if (!entry.locked()) {
+                for (int j = 0; j < entry.pages().size(); j++) {
+                    Page p = entry.pages().get(j);
+                    if (!p.continuation() && p.searchable().contains(query)) rows.add(new Position(i, j));
+                }
+            }
+        }
+        scroll = Mth.clamp(scroll, 0, maxScroll());
+    }
+
+    private int visible() { return (bottom - top - 63) / ROW; }
+    private int maxScroll() { return Math.max(0, rows.size() - visible()); }
+    private Section current() { return book.get(section); }
+    private Page leaf() { return current().pages().get(page); }
+
+    private void go(Position pos) {
+        section = Mth.clamp(pos.section(), 0, book.size() - 1);
+        page = Mth.clamp(pos.page(), 0, current().pages().size() - 1);
+        int selected = selectedRow();
+        if (selected >= 0) {
+            if (selected < scroll) scroll = selected;
+            if (selected >= scroll + visible()) scroll = selected - visible() + 1;
+        }
+        slots.clear();
+        prev.active = page > 0;
+        next.active = page + 1 < current().pages().size();
+        back.visible = !trail.isEmpty();
+    }
+
+    private int selectedRow() {
+        int start = page;
+        while (start > 0 && current().pages().get(start).continuation()) start--;
+        int index = rows.indexOf(new Position(section, start));
+        return index >= 0 ? index : rows.indexOf(new Position(section, 0));
+    }
+
+    private void turn(int amount) { go(new Position(section, page + amount)); }
+
+    private String fit(String text, int limit) {
+        return font.width(text) <= limit ? text : font.plainSubstrByWidth(text, limit - font.width("…")) + "…";
+    }
+
+    private void center(GuiGraphics g, String text, int x, int y, int available, int color) {
+        String s = fit(text, available);
+        g.drawString(font, s, x + (available - font.width(s)) / 2, y, color, false);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
-        graphics.fill(bookLeft, bookTop, bookLeft + BOOK_WIDTH, bookTop + BOOK_HEIGHT, 0xFFE6D5A9);
-        graphics.fill(bookLeft + 3, bookTop + 3, bookLeft + BOOK_WIDTH - 3, bookTop + BOOK_HEIGHT - 3, 0xFFF4E8C5);
-        graphics.fill(bookLeft + LIST_WIDTH, bookTop + 4, bookLeft + LIST_WIDTH + 2, bookTop + BOOK_HEIGHT - 4, 0xFF8B6A3E);
-
-        graphics.drawCenteredString(font, title, bookLeft + BOOK_WIDTH / 2, bookTop + 9, 0x4D2D18);
-        renderChapterList(graphics, mouseX, mouseY);
-        renderChapter(graphics);
-        super.render(graphics, mouseX, mouseY, partialTick);
-    }
-
-    private void renderChapterList(GuiGraphics graphics, int mouseX, int mouseY) {
-        int listTop = bookTop + 27;
-        int visibleRows = visibleRows();
-        for (int row = 0; row < visibleRows; row++) {
-            int index = chapterScroll + row;
-            if (index >= CHAPTERS.size()) {
+    public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        renderBackground(g);
+        if (book.isEmpty()) return;
+        g.fill(left, top, right, bottom, 0xFF593E2B);
+        g.fill(left + 2, top + 2, right - 2, bottom - 2, 0xFFCCAE75);
+        g.fill(left + 4, top + 4, split, bottom - 4, 0xFFECDCB5);
+        g.fill(split + 2, top + 4, right - 4, bottom - 4, 0xFFFAEFCF);
+        g.fill(split, top + 5, split + 2, bottom - 5, 0xFF967549);
+        center(g, title.getString(), left + 5, top + 10, split - left - 10, GOLD);
+        drawIndex(g, mx, my);
+        drawPage(g);
+        super.render(g, mx, my, partialTick);
+        for (Slot slot : slots) {
+            if (slot.contains(mx, my) && !slot.stack().isEmpty()) {
+                g.renderTooltip(font, slot.stack(), mx, my);
                 break;
             }
-            Chapter chapter = CHAPTERS.get(index);
-            int y = listTop + row * ROW_HEIGHT;
-            boolean hovered = mouseX >= bookLeft + 6 && mouseX < bookLeft + LIST_WIDTH - 4
-                    && mouseY >= y && mouseY < y + ROW_HEIGHT - 1;
-            int background = index == selectedIndex ? 0x806F4E2A : hovered ? 0x407B5A34 : 0x00000000;
-            graphics.fill(bookLeft + 6, y, bookLeft + LIST_WIDTH - 5, y + ROW_HEIGHT - 1, background);
-
-            boolean unlocked = ClientCodexData.isUnlocked(chapter.id());
-            ItemStack icon = unlocked ? chapter.icon() : new ItemStack(Items.IRON_BARS);
-            graphics.renderItem(icon, bookLeft + 9, y + 2);
-            Component stage = Component.translatable("codex.sevenstars." + chapter.stageKey())
-                    .withStyle(ChatFormatting.DARK_GRAY);
-            graphics.drawString(font, stage, bookLeft + 28, y + 2, 0x6B5841, false);
-            Component chapterTitle = unlocked ? chapter.title() : chapter.lockedTitle();
-            graphics.drawString(font, font.plainSubstrByWidth(chapterTitle.getString(), LIST_WIDTH - 39),
-                    bookLeft + 28, y + 11, unlocked ? 0x2C2118 : 0x777067, false);
         }
     }
 
-    private void renderChapter(GuiGraphics graphics) {
-        Chapter chapter = currentChapter();
-        int contentLeft = bookLeft + LIST_WIDTH + 15;
-        int contentRight = bookLeft + BOOK_WIDTH - 15;
-        int contentWidth = contentRight - contentLeft;
-        boolean unlocked = ClientCodexData.isUnlocked(chapter.id());
-
-        Component heading = unlocked ? chapter.title() : chapter.lockedTitle();
-        graphics.drawCenteredString(font, heading, contentLeft + contentWidth / 2, bookTop + 30,
-                unlocked ? 0x4D2D18 : 0x6F6A63);
-        graphics.fill(contentLeft + 12, bookTop + 43, contentRight - 12, bookTop + 44, 0x806B4A28);
-
-        Component body = unlocked ? Component.translatable(chapter.pageKey(page)) : chapter.lockedBody();
-        int y = bookTop + 53;
-        for (FormattedCharSequence line : font.split(body, contentWidth)) {
-            if (y > bookTop + BOOK_HEIGHT - 39) {
-                break;
+    private void drawIndex(GuiGraphics g, int mx, int my) {
+        int selected = selectedRow();
+        for (int i = scroll; i < Math.min(rows.size(), scroll + visible()); i++) {
+            Position pos = rows.get(i);
+            Section entry = book.get(pos.section());
+            int y = top + 45 + (i - scroll) * ROW;
+            boolean hover = mx >= left + 5 && mx < split - 5 && my >= y && my < y + ROW - 1;
+            if (i == selected || hover) {
+                g.fill(left + 6, y, split - 5, y + ROW - 1, i == selected ? 0xFFCECC9C : 0xFFDCCBA3);
+                if (i == selected) g.fill(left + 6, y, left + 8, y + ROW - 1, 0xFF347463);
             }
-            graphics.drawString(font, line, contentLeft, y, unlocked ? 0x34271D : 0x706A63, false);
-            y += 11;
+            g.renderItem(entry.icon(), left + 10, y + 3);
+            int max = split - left - 36;
+            boolean result = !search.getValue().isBlank();
+            String label = result ? entry.pages().get(pos.page()).heading() : entry.title();
+            g.drawString(font, fit(result ? entry.title() : entry.stage(), max), left + 29, y + 2, GOLD, false);
+            g.drawString(font, fit(label, max), left + 29, y + 12, entry.locked() ? 0x716854 : INK, false);
         }
+        if (maxScroll() > 0) {
+            int track = visible() * ROW;
+            int size = Math.max(9, track * visible() / rows.size());
+            int y = top + 45 + (track - size) * scroll / maxScroll();
+            g.fill(split - 4, y, split - 2, y + size, 0xFF956F43);
+        }
+        String range = rows.isEmpty() ? tr("empty") : (scroll + 1) + "–" + Math.min(rows.size(), scroll + visible())
+                + " / " + rows.size();
+        center(g, range, left + 6, bottom - 15, split - left - 10, GOLD);
+    }
 
-        if (unlocked && chapter.pageCount() > 1) {
-            Component pageLabel = Component.translatable("codex.sevenstars.page", page + 1, chapter.pageCount());
-            graphics.drawCenteredString(font, pageLabel, contentLeft + contentWidth / 2,
-                    bookTop + BOOK_HEIGHT - 20, 0x6B5841);
+    private void drawPage(GuiGraphics g) {
+        Page p = leaf();
+        slots.clear();
+        center(g, current().stage() + " · " + current().title(), contentX, top + 11, contentWidth, GOLD);
+        g.fill(contentX, top + 25, right - 12, top + 26, 0xFFCFAC71);
+        center(g, p.heading(), contentX, top + 35, contentWidth, TEAL);
+        int y = top + 56;
+        if (!p.subheading().isEmpty()) {
+            center(g, p.subheading(), contentX, y - 4, contentWidth, GOLD);
+            y += 15;
         }
-        graphics.drawString(font, Component.translatable("codex.sevenstars.hint"),
-                bookLeft + 8, bookTop + BOOK_HEIGHT - 13, 0x7D6B52, false);
+        if (p.diagram() != null) {
+            drawRecipe(g, p.diagram(), y);
+            y += p.diagram().height();
+        }
+        for (var line : p.lines()) {
+            g.drawString(font, line, contentX, y, INK, false);
+            y += CodexPages.LINE;
+        }
+        g.fill(contentX, bottom - 31, right - 12, bottom - 30, 0xFFCFAC71);
+        center(g, tr("page", page + 1, current().pages().size()), contentX + 51, bottom - 20, contentWidth - 102, GOLD);
+    }
+
+    private void drawRecipe(GuiGraphics g, Diagram diagram, int y) {
+        int w = diagram.columns() * 18;
+        int start = contentX + (contentWidth - w - 51) / 2;
+        for (int i = 0; i < diagram.cells().size(); i++) {
+            drawSlot(g, start + i % diagram.columns() * 18, y + i / diagram.columns() * 18,
+                    diagram.cells().get(i), true);
+        }
+        int middle = y + (diagram.height() == CodexPages.GRID ? 18 : 0);
+        center(g, "→", start + w, middle + 5, 32, TEAL);
+        drawSlot(g, start + w + 32, middle, diagram.result(), false);
+    }
+
+    private void drawSlot(GuiGraphics g, int x, int y, ItemStack stack, boolean ingredient) {
+        g.fill(x, y, x + 18, y + 18, ingredient ? 0xFF94744C : 0xFF376653);
+        g.fill(x + 1, y + 1, x + 17, y + 17, ingredient ? 0xFFE1C99B : 0xFFBBD3AD);
+        if (stack.isEmpty()) return;
+        slots.add(new Slot(x + 1, y + 1, stack, ingredient));
+        g.renderItem(stack, x + 1, y + 1);
+        g.renderItemDecorations(font, stack, x + 1, y + 1);
+    }
+
+    // Some materials have no recipe, or can only be unpacked from a block made of themselves.
+    private static String sourceTopic(ItemStack stack) {
+        var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (key == null || !key.getNamespace().equals("sevenstars")) return "";
+        return switch (key.getPath()) {
+            case "spell_fragment" -> "scrolls";
+            case "qi_crystal_shard" -> "ore";
+            case "complete_star_hoof", "pegasus_mane" -> "stable";
+            case "frost_shell_fragment", "frost_marrow_crystal" -> "observatory";
+            case "black_mane", "hound_fang" -> "kennel";
+            case "ancient_cloth", "star_rune_shard" -> "temple";
+            case "goat_horn_core", "complete_goat_horn" -> "altar";
+            case "triangle_fragment", "triangle_core" -> "vault";
+            case "triangle_stone_bricks" -> "town";
+            case "soul_lamp_wick" -> "wraith";
+            case "dull_blade_fragment", "shieldbreaker_bone" -> "butcher";
+            case "azure_dragon_scale", "lost_star_magic_token" -> "dragon_three";
+            case "bowl_core" -> "clay";
+            case "magic_pottery_sherd" -> "fire";
+            default -> "";
+        };
+    }
+
+    private void follow(ItemStack ingredient) {
+        String source = sourceTopic(ingredient);
+        for (int i = 0; i < book.size(); i++) {
+            List<Page> pages = book.get(i).pages();
+            for (int j = 0; j < pages.size(); j++) {
+                Page target = pages.get(j);
+                Diagram recipe = target.diagram();
+                if (source.isEmpty() ? recipe != null && recipe.result().is(ingredient.getItem())
+                        : target.topic().equals(source)) {
+                    trail.push(new Position(section, page));
+                    go(new Position(i, j));
+                    return;
+                }
+            }
+        }
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && mouseX >= bookLeft + 6 && mouseX < bookLeft + LIST_WIDTH - 4) {
-            int row = (int) ((mouseY - (bookTop + 27)) / ROW_HEIGHT);
-            if (mouseY >= bookTop + 27 && row >= 0 && row < visibleRows()) {
-                int index = chapterScroll + row;
-                if (index < CHAPTERS.size()) {
-                    selectedIndex = index;
-                    page = 0;
-                    updatePageButtons();
+    public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0) {
+            if (!search.isMouseOver(x, y)) setFocused(null);
+            if (x >= left + 5 && x < split && y >= top + 45 && y < top + 45 + visible() * ROW) {
+                int row = scroll + (int) (y - top - 45) / ROW;
+                if (row < rows.size()) {
+                    trail.clear();
+                    go(rows.get(row));
+                }
+                return true;
+            }
+            for (Slot slot : slots) {
+                if (slot.ingredient() && slot.contains(x, y)) {
+                    follow(slot.stack());
                     return true;
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(x, y, button);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (mouseX >= bookLeft && mouseX <= bookLeft + LIST_WIDTH) {
-            int maxScroll = Math.max(0, CHAPTERS.size() - visibleRows());
-            chapterScroll = Mth.clamp(chapterScroll - (int) Math.signum(delta), 0, maxScroll);
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, delta);
-    }
-
-    private void changePage(int direction) {
-        page = Mth.clamp(page + direction, 0, currentChapter().pageCount() - 1);
-        updatePageButtons();
-    }
-
-    private void updatePageButtons() {
-        if (previousPage == null || nextPage == null) {
-            return;
-        }
-        boolean unlocked = ClientCodexData.isUnlocked(currentChapter().id());
-        previousPage.visible = unlocked && currentChapter().pageCount() > 1;
-        nextPage.visible = previousPage.visible;
-        previousPage.active = page > 0;
-        nextPage.active = page + 1 < currentChapter().pageCount();
-    }
-
-    private int visibleRows() {
-        return (BOOK_HEIGHT - 48) / ROW_HEIGHT;
-    }
-
-    private Chapter currentChapter() {
-        return CHAPTERS.get(selectedIndex);
-    }
-
-    private static Chapter chapter(String id, String stageKey, int pageCount, ItemStack icon) {
-        return new Chapter(id, stageKey, pageCount, icon);
+    public boolean mouseScrolled(double x, double y, double delta) {
+        int direction = -(int) Math.signum(delta);
+        if (x < split) scroll = Mth.clamp(scroll + direction, 0, maxScroll());
+        else turn(direction);
+        return true;
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (!search.isFocused()) {
+            if (key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_PAGE_DOWN) { turn(1); return true; }
+            if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_PAGE_UP) { turn(-1); return true; }
+        }
+        return super.keyPressed(key, scan, modifiers);
     }
 
-    private record Chapter(String id, String stageKey, int pageCount, ItemStack icon) {
-        private Component title() {
-            return Component.translatable("codex.sevenstars.chapter." + id + ".title");
-        }
-
-        private Component lockedTitle() {
-            if ("stage3.azure_dragon".equals(id)) {
-                return Component.translatable("codex.sevenstars.chapter.stage3.azure_dragon.locked_title");
-            }
-            return Component.translatable("codex.sevenstars.locked");
-        }
-
-        private Component lockedBody() {
-            if ("stage3.azure_dragon".equals(id)) {
-                return Component.translatable("codex.sevenstars.chapter.stage3.azure_dragon.unlock_hint");
-            }
-            return Component.translatable("codex.sevenstars.locked.body");
-        }
-
-        private String pageKey(int page) {
-            return "codex.sevenstars.chapter." + id + ".page" + (page + 1);
-        }
-    }
+    @Override public boolean isPauseScreen() { return false; }
 }

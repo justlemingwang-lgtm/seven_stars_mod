@@ -1,6 +1,13 @@
 package com.example.examplemod.skill;
 
 import com.example.examplemod.Config;
+import com.example.examplemod.relic.BowlItem;
+import com.example.examplemod.relic.RelicSkill;
+import com.example.examplemod.stage2.QiDamageRules;
+import com.example.examplemod.entity.AzureEchoEntity;
+import com.example.examplemod.registry.ModEffects;
+import com.example.examplemod.skill.impl.UnimplementedSkill;
+import net.minecraft.world.entity.player.Player;
 import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.network.SyncPlayerSkillDataPacket;
 import com.example.examplemod.qi.QiManager;
@@ -8,6 +15,11 @@ import com.example.examplemod.registry.ModBlocks;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage2.SkillDisableManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -20,7 +32,9 @@ import java.util.Optional;
 import java.util.Set;
 
 public class SkillManager {
-    private static boolean applyingQiCollapseDamage;
+    private static final ResourceKey<DamageType> QI_COLLAPSE = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath("sevenstars", "qi_collapse"));
+    private static final ThreadLocal<LivingEntity> SKILL_VICTIM = new ThreadLocal<>();
 
     public static Optional<PlayerSkillData> getData(ServerPlayer player) {
         return player.getCapability(PlayerSkillProvider.SKILL_CAPABILITY).resolve();
@@ -46,6 +60,27 @@ public class SkillManager {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_already_unlocked"), true);
                 return;
             }
+            if (skill instanceof RelicSkill relic) {
+                if (relic != RelicSkill.BOWL && !player.isCreative()) {
+                    player.displayClientMessage(Component.translatable("screen.sevenstars.chain_trial"), true);
+                    return;
+                }
+                if (hasMaterials(player, skill) || QiDamageRules.wears(player, ModItems.POTTERY_BOWL.get()))
+                    com.example.examplemod.relic.RelicEvents.learn(player, relic);
+                else player.displayClientMessage(Component.translatable("message.sevenstars.need_relic"), true);
+                return;
+            }
+            if (skill.series() == SkillSeries.AZURE_DRAGON) {
+                // The first-clear token is unique. Keep it and accept the permanent reward flag on older saves.
+                if (player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean("sevenstars_azure_dragon_reward")
+                        || hasMaterials(player, skill)) {
+                    grantSkillDirect(player, skillId);
+                    player.displayClientMessage(unlockSuccessMessage(skill), true);
+                } else {
+                    player.displayClientMessage(Component.translatable("message.sevenstars.azure_proof"), true);
+                }
+                return;
+            }
             if (!SkillTierManager.canAccessTier(data, skill.tier())) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.need_unlock_all_basic"), true);
                 return;
@@ -67,7 +102,7 @@ public class SkillManager {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_already_unlocked"), true);
                 return;
             }
-            if (!SkillTierManager.canAccessTier(data, skill.tier())) {
+            if (skill.series() != SkillSeries.AZURE_DRAGON && !SkillTierManager.canAccessTier(data, skill.tier())) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.need_unlock_all_basic"), true);
                 return;
             }
@@ -95,7 +130,10 @@ public class SkillManager {
                 player.displayClientMessage(Component.translatable("message.sevenstars.write_locked"), true);
                 return;
             }
+            if (slot < 0 || slot >= SevenStarScrollHelper.getSlotCount(stack)) return;
             SevenStarScrollHelper.setSkill(stack, slot, entry);
+            player.getInventory().setChanged();
+            player.inventoryMenu.broadcastChanges();
             player.displayClientMessage(Component.translatable("message.sevenstars.skill_written"), true);
         });
     }
@@ -105,7 +143,10 @@ public class SkillManager {
         if (!stack.is(ModItems.SEVEN_STAR_SCROLL.get())) {
             return;
         }
+        if (slot < 0 || slot >= SevenStarScrollHelper.getSlotCount(stack)) return;
         SevenStarScrollHelper.setSkill(stack, slot, "");
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
         player.displayClientMessage(Component.translatable("message.sevenstars.skill_slot_cleared"), true);
     }
 
@@ -121,10 +162,9 @@ public class SkillManager {
             return;
         }
         Optional<SkillSeries> series = SkillEntryHelper.parseSeriesEntry(entry);
-        if (series.isPresent()) {
-            castSeries(player, scroll, entry, series.get(), rank);
-        } else {
-            castSkill(player, scroll, entry);
+        try (var attack = com.example.examplemod.relic.TrialAttack.begin()) {
+            if (series.isPresent()) castSeries(player, scroll, entry, series.get(), rank);
+            else castSkill(player, scroll, entry);
         }
     }
 
@@ -132,48 +172,43 @@ public class SkillManager {
         castSlot(player, slot, SkillRank.NORMAL);
     }
 
+    // The client never chooses an item or a skill id for the defense key.
+    public static void castDefense(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator()) return;
+        ItemStack stack = QiDamageRules.equipped(player);
+        String id;
+        if (stack.is(ModItems.POTTERY_BOWL.get())) id = RelicSkill.BOWL.id();
+        else if (stack.is(ModItems.GOAT_HORN_ARMOR.get())) id = SkillRegistry.GOAT_HORN;
+        else if (stack.is(ModItems.TRIANGLE_ARMOR.get())) id = SkillRegistry.SEVEN_SCATTERED_STRIKES;
+        else {
+            player.displayClientMessage(Component.translatable("message.sevenstars.no_defense"), true);
+            return;
+        }
+        try (var attack = com.example.examplemod.relic.TrialAttack.begin()) {
+            castLearned(player, id);
+        }
+    }
+
     public static void castSkill(ServerPlayer player, ItemStack scroll, String skillId) {
+        if (!SevenStarScrollHelper.containsSkill(scroll, skillId)) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.skill_not_written"), true);
+            return;
+        }
+        castLearned(player, skillId);
+    }
+
+    private static void castLearned(ServerPlayer player, String skillId) {
         Optional<Skill> skillOptional = SkillRegistry.get(skillId);
         if (skillOptional.isEmpty()) {
             return;
         }
         Skill skill = skillOptional.get();
         getData(player).ifPresent(data -> {
-            long gameTime = player.serverLevel().getGameTime();
             if (!data.isUnlocked(skillId)) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_locked"), true);
                 return;
             }
-            if (!SevenStarScrollHelper.containsSkill(scroll, skillId)) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.skill_not_written"), true);
-                return;
-            }
-            if (QiManager.getQi(player) < skill.qiCost()) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
-                return;
-            }
-            if (!hasCooldownOverride(player) && data.isOnCooldown(skillId, gameTime)) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.skill_cooldown"), true);
-                return;
-            }
-            if (CastStateManager.isCasting(player)) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
-                return;
-            }
-            if (!skill.canCast(player)) {
-                return;
-            }
-            if (!QiManager.consumeQi(player, skill.qiCost())) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
-                return;
-            }
-            if (skill.cast(player)) {
-                int cooldown = effectiveCooldown(player, skill);
-                if (cooldown > 0) {
-                    data.setCooldown(skillId, gameTime + cooldown);
-                    SkillDisableManager.setCooldown(player, skillId, cooldown);
-                }
-            }
+            performCast(player, data, skill);
         });
     }
 
@@ -187,66 +222,80 @@ public class SkillManager {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_locked"), true);
                 return;
             }
-            Optional<Skill> skillOptional = SkillRegistry.getBySeriesRank(series, rank);
-            if (skillOptional.isEmpty() || rank != SkillRank.NORMAL) {
+            Optional<Skill> skillOptional = SkillRegistry.getBySeriesRank(series,
+                    series == SkillSeries.IRON_CHAIN && rank == SkillRank.MEDIUM ? SkillRank.NORMAL : rank);
+            if (skillOptional.isEmpty() || skillOptional.get() instanceof UnimplementedSkill) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.rank_not_implemented"), true);
                 return;
             }
-            Skill skill = skillOptional.get();
-            long gameTime = player.serverLevel().getGameTime();
-            if (QiManager.getQi(player) < skill.qiCost()) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
-                return;
-            }
-            if (!hasCooldownOverride(player) && data.isOnCooldown(skill.id(), gameTime)) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.skill_cooldown"), true);
-                return;
-            }
-            if (CastStateManager.isCasting(player)) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
-                return;
-            }
-            if (!skill.canCast(player)) {
-                return;
-            }
-            if (!QiManager.consumeQi(player, skill.qiCost())) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
-                return;
-            }
-            if (skill.cast(player)) {
-                int cooldown = effectiveCooldown(player, skill);
-                if (cooldown > 0) {
-                    data.setCooldown(skill.id(), gameTime + cooldown);
-                    SkillDisableManager.setCooldown(player, skill.id(), cooldown);
-                }
-            }
+            performCast(player, data, skillOptional.get());
         });
     }
 
-    public static void applySkillQiDrain(ServerPlayer caster, LivingEntity target, int amount) {
-        applyFormalQiDrain(caster, target, amount);
+    private static void performCast(ServerPlayer player, PlayerSkillData data, Skill skill) {
+        long gameTime = player.serverLevel().getGameTime();
+        if (QiManager.getQi(player) < skill.qiCost()) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
+            return;
+        }
+        if (!hasCooldownOverride(player) && data.isOnCooldown(skill.id(), gameTime)) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.skill_cooldown"), true);
+            return;
+        }
+        if (BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
+            return;
+        }
+        if (!skill.canCast(player)) {
+            return;
+        }
+        if (!QiManager.consumeQi(player, skill.qiCost())) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
+            return;
+        }
+        if (skill.cast(player)) {
+            int cooldown = effectiveCooldown(player, skill);
+            if (cooldown > 0) {
+                data.setCooldown(skill.id(), gameTime + cooldown);
+                SkillDisableManager.setCooldown(player, skill.id(), cooldown);
+            }
+        }
+    }
+
+    public static boolean applySkillQiDrain(ServerPlayer caster, LivingEntity target, int amount) {
+        return applyFormalQiDrain(caster, target, amount);
     }
 
     public static void applyCombatQiDrain(LivingEntity target, int amount) {
         applyFormalQiDrain(null, target, amount);
     }
 
-    public static boolean isApplyingQiCollapseDamage() {
-        return applyingQiCollapseDamage;
+    public static boolean hasExplicitQiDamage(LivingEntity target, DamageSource source) {
+        return source.is(QI_COLLAPSE) || SKILL_VICTIM.get() == target;
     }
 
-    private static void applyFormalQiDrain(ServerPlayer notifier, LivingEntity target, int amount) {
-        int before = QiManager.getQi(target);
-        int after = before - amount;
-        if (Config.enableNegativeQiPenalty && after < 0) {
+    // Synchronous Forge hurt callbacks must not add the random normal-hit penalty to a skill hit.
+    public static boolean hurtWithExplicitQi(LivingEntity target, DamageSource source, float damage) {
+        LivingEntity previous = SKILL_VICTIM.get();
+        SKILL_VICTIM.set(target);
+        try {
+            return target.hurt(source, damage);
+        } finally {
+            if (previous == null) SKILL_VICTIM.remove();
+            else SKILL_VICTIM.set(previous);
+        }
+    }
+
+    private static boolean applyFormalQiDrain(ServerPlayer notifier, LivingEntity target, int amount) {
+        if (amount <= 0 || !target.isAlive() || target.level().isClientSide()
+                || notifier != null && notifier.hasEffect(ModEffects.TREMBLING.get())
+                || target instanceof Player player && (player.isCreative() || player.isSpectator()
+                    || QiDamageRules.blocksRegularQiDrain(player))) return false;
+        int after = QiManager.getQi(target) - amount;
+        if (Config.enableNegativeQiPenalty && after <= 0) {
             float damage = (float) (target.getMaxHealth() * Config.negativeQiHealthPercentDamage);
-            // TODO: 后续加入玩家气崩溃保护机制，例如崩溃冷却、短暂无敌、短时间内不重复触发等。
-            applyingQiCollapseDamage = true;
-            try {
-                target.hurt(target.damageSources().magic(), damage);
-            } finally {
-                applyingQiCollapseDamage = false;
-            }
+            var type = target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(QI_COLLAPSE);
+            target.hurt(new DamageSource(type), damage);
             int protectedQi = Math.max(1, (int) Math.floor(QiManager.getMaxQi(target) * Config.negativeQiProtectionRecoverPercent));
             QiManager.setQi(target, protectedQi);
             if (notifier != null) {
@@ -255,10 +304,15 @@ public class SkillManager {
         } else {
             QiManager.setQi(target, Math.max(0, after));
         }
+        return true;
     }
 
-    public static void applySkillDamage(ServerPlayer caster, LivingEntity target, float damage) {
-        target.hurt(caster.damageSources().magic(), AdvancedSkillStateManager.applyHoundMarkBonus(caster, target, damage));
+    public static boolean applySkillDamage(ServerPlayer caster, LivingEntity target, float damage) {
+        if (caster.hasEffect(ModEffects.TREMBLING.get())) return false;
+        // The boss records contributors from the source. Keep the other spells' knockback unchanged.
+        var source = target instanceof com.example.examplemod.entity.AzureDragonEntity
+                ? caster.damageSources().indirectMagic(caster, caster) : caster.damageSources().magic();
+        return hurtWithExplicitQi(target, source, AdvancedSkillStateManager.applyHoundMarkBonus(caster, target, damage));
     }
 
     public static ItemStack findUsableScroll(ServerPlayer player) {
@@ -306,10 +360,12 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.write_scroll_not_enough"), true);
             return;
         }
-        consumeMaterials(player, recipe.cost());
+        consumeMaterials(player, recipe.cost().stream()
+                .filter(cost -> !cost.is(ModItems.LOST_STAR_MAGIC_TOKEN.get())).toList());
         if (!player.getInventory().add(recipe.output().copy())) {
             player.drop(recipe.output().copy(), false);
         }
+        player.inventoryMenu.broadcastChanges();
         player.displayClientMessage(Component.translatable("message.sevenstars.write_scroll_success", recipe.displayName()), true);
     }
 
@@ -366,7 +422,7 @@ public class SkillManager {
     }
 
     private static boolean hasCooldownOverride(ServerPlayer player) {
-        return player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.COOLDOWN_CHESTPLATE.get());
+        return !player.hasEffect(ModEffects.ARMOR_BREAK.get()) && player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.COOLDOWN_CHESTPLATE.get());
     }
 
     public static boolean grantSkillDirect(ServerPlayer player, String skillId) {

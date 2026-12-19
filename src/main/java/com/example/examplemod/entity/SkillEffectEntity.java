@@ -1,0 +1,169 @@
+package com.example.examplemod.entity;
+
+import com.example.examplemod.Config;
+import com.example.examplemod.block.AzureSealChainBlock;
+import com.example.examplemod.qi.QiManager;
+import com.example.examplemod.registry.ModEntities;
+import com.example.examplemod.skill.SkillManager;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.*;
+import net.minecraftforge.entity.IEntityAdditionalSpawnData;
+import net.minecraftforge.network.NetworkHooks;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** A stationary cast frame. The server and renderer use the same tip positions and launch times. */
+public final class SkillEffectEntity extends Entity implements IEntityAdditionalSpawnData {
+    public static final int COUNT = 6, INTERVAL = 2, FLIGHT = 4;
+    public enum Art {
+        GOLD(13), LIGHT(7), SWORDS((COUNT - 1) * INTERVAL + FLIGHT + 1), CHOP(10), DASH(8), SHATTER(7);
+        public final int duration;
+        Art(int duration) { this.duration = duration; }
+    }
+
+    private Art art = Art.GOLD;
+    private float reach, yaw, pitch;
+    private ServerPlayer caster;
+    private int spent;
+    private boolean drained;
+    private final Set<Integer> struck = new HashSet<>();
+
+    public SkillEffectEntity(EntityType<? extends SkillEffectEntity> type, Level level) {
+        super(type, level);
+        noPhysics = true;
+        noCulling = true;
+    }
+
+    public static void spawn(LivingEntity source, Art art, Vec3 point, double reach) {
+        SkillEffectEntity effect = new SkillEffectEntity(ModEntities.SKILL_EFFECT.get(), source.level());
+        effect.setPos(point);
+        effect.art = art;
+        effect.reach = (float) reach;
+        effect.yaw = source.getYRot();
+        effect.pitch = art == Art.CHOP ? 0 : source.getXRot();
+        if (source instanceof ServerPlayer player) effect.caster = player;
+        source.level().addFreshEntity(effect);
+    }
+
+    public static void dash(LivingEntity source, Vec3 start, Vec3 path) {
+        SkillEffectEntity effect = new SkillEffectEntity(ModEntities.SKILL_EFFECT.get(), source.level());
+        effect.setPos(start.add(0, source.getBbHeight() * 0.5, 0));
+        effect.art = Art.DASH;
+        effect.reach = (float) path.length();
+        effect.yaw = (float) Math.toDegrees(Math.atan2(-path.x, path.z));
+        effect.pitch = (float) -Math.toDegrees(Math.atan2(path.y, path.horizontalDistance()));
+        source.level().addFreshEntity(effect);
+    }
+
+    public static void swords(ServerPlayer player) {
+        Vec3 origin = player.getEyePosition();
+        Vec3 end = origin.add(player.getLookAngle().scale(Config.sixMeridianSwordRange));
+        BlockHitResult block = blockHit(player, origin, end);
+        spawn(player, Art.SWORDS, origin, block.getLocation().distanceTo(origin));
+    }
+
+    public static BlockHitResult blockHit(Entity source, Vec3 a, Vec3 b) {
+        return source.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source));
+    }
+
+    /** Clip against the nearest living hit box before the first solid block. */
+    public static HitResult trace(LivingEntity source, Vec3 start, Vec3 end, double padding) {
+        HitResult best = blockHit(source, start, end);
+        Vec3 stop = best.getLocation();
+        double limit = start.distanceToSqr(stop);
+        for (LivingEntity target : source.level().getEntitiesOfClass(LivingEntity.class,
+                new AABB(start, stop).inflate(padding + 0.01),
+                e -> e != source && e.isAlive() && !e.isSpectator() && e.isPickable())) {
+            AABB box = target.getBoundingBox().inflate(padding);
+            Vec3 point = box.contains(start) ? start : box.clip(start, stop).orElse(null);
+            if (point != null && start.distanceToSqr(point) <= limit && source.hasLineOfSight(target)) {
+                best = new EntityHitResult(target, point);
+                limit = start.distanceToSqr(point);
+            }
+        }
+        return best;
+    }
+
+    @Override
+    public void tick() {
+        try (var attack = com.example.examplemod.relic.TrialAttack.resume(this)) {
+            tickCast();
+        }
+    }
+
+    private void tickCast() {
+        super.tick();
+        if (level().isClientSide) return;
+        if (art == Art.SWORDS && caster != null && caster.isAlive() && caster.level() == level()) {
+            for (int i = 0; i < COUNT; i++) {
+                int step = tickCount - i * INTERVAL;
+                if (step > 0 && step <= FLIGHT && (spent & (1 << i)) == 0) fly(i, step);
+            }
+        }
+        if (tickCount >= art.duration) discard();
+    }
+
+    private void fly(int index, int step) {
+        Vec3 forward = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 from = position().add(forward.scale(reach * (step - 1) / FLIGHT));
+        Vec3 to = position().add(forward.scale(reach * step / FLIGHT));
+        // Include the terminal block face, even after rounding the synced reach to float.
+        if (step == FLIGHT && reach < Config.sixMeridianSwordRange) to = to.add(forward.scale(0.001));
+        HitResult hit = trace(caster, from, to, 0.13);
+        if (hit.getType() == HitResult.Type.MISS) return;
+        spent |= 1 << index;
+        if (hit instanceof BlockHitResult block) {
+            AzureSealChainBlock.breakBySixMeridian(caster.serverLevel(), block.getBlockPos());
+        } else if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target) {
+            // Only follow-up cuts of this volley may pass the vanilla hurt cooldown.
+            int previous = target.invulnerableTime;
+            boolean followUp = struck.contains(target.getId());
+            if (followUp) target.invulnerableTime = 0;
+            boolean damaged;
+            try {
+                damaged = SkillManager.applySkillDamage(caster, target, (float) Config.sixMeridianSwordDamage / COUNT);
+            } finally {
+                if (followUp) target.invulnerableTime = previous;
+            }
+            if (damaged) struck.add(target.getId());
+            if (damaged && !drained && SkillManager.applySkillQiDrain(caster, target, Config.sixMeridianSwordDrainQi)) {
+                drained = true;
+                QiManager.addQi(caster, (int) Math.floor(Config.sixMeridianSwordDrainQi * Config.sixMeridianSwordSelfRecoverRatio));
+            }
+        }
+    }
+
+    // The tiny tracking box would otherwise cull a golden spike just 6.4 blocks away.
+    @Override public boolean shouldRenderAtSqrDistance(double distance) { return distance < 80 * 80; }
+
+    public Art art() { return art; }
+    public float reach() { return reach; }
+    public float yaw() { return yaw; }
+    public float pitch() { return pitch; }
+
+    @Override public void writeSpawnData(FriendlyByteBuf buf) {
+        buf.writeEnum(art).writeFloat(reach).writeFloat(yaw).writeFloat(pitch);
+        buf.writeVarInt(tickCount);
+    }
+    @Override public void readSpawnData(FriendlyByteBuf buf) {
+        art = buf.readEnum(Art.class);
+        reach = buf.readFloat();
+        yaw = buf.readFloat();
+        pitch = buf.readFloat();
+        tickCount = buf.readVarInt();
+    }
+    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
+    @Override protected void defineSynchedData() {}
+    @Override protected void readAdditionalSaveData(CompoundTag tag) {}
+    @Override protected void addAdditionalSaveData(CompoundTag tag) {}
+}

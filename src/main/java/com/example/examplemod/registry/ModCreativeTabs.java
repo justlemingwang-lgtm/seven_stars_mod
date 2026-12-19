@@ -27,6 +27,20 @@ public class ModCreativeTabs {
                 output.accept(ModItems.AZURE_DRAGON_EYE.get());
                 output.accept(ModItems.AZURE_DRAGON_SPAWN_EGG.get());
                 output.accept(ModItems.LOST_STAR_MAGIC_TOKEN.get());
+                output.accept(ModItems.MAGIC_CLAY.get());
+                output.accept(ModItems.MAGIC_POTTERY_SHERD.get());
+                output.accept(ModItems.AZURE_FLAME.get());
+                output.accept(ModItems.BOWL_CORE.get());
+                output.accept(ModItems.POTTERY_BOWL.get());
+                output.accept(ModItems.SUSPICIOUS_CLAY.get());
+                output.accept(ModItems.MAGIC_KILN.get());
+                output.accept(ModItems.SEALED_HULL.get());
+                output.accept(ModItems.SEALED_RIB.get());
+                output.accept(ModItems.SEALED_LAMP.get());
+                output.accept(ModItems.SHIP_SEAL.get());
+                output.accept(ModItems.TRIAL_ALTAR.get());
+                output.accept(ModItems.SHIP_HATCH.get());
+
                 output.accept(ModItems.AZURE_SEAL_CHAIN.get());
                 output.accept(ModItems.AZURE_SOUL_CONTAINER.get());
                 output.accept(ModItems.AZURE_BUTCHER_SPAWN_RUNE.get());
@@ -96,6 +110,7 @@ public class ModCreativeTabs {
                 output.accept(ModItems.SEVEN_STAR_SKILL_SCROLL.get());
                 output.accept(ModItems.SIX_MERIDIAN_SWORD_SCROLL.get());
                 output.accept(ModItems.GOLDEN_FINGER_SCROLL.get());
+                output.accept(ModItems.AZURE_DRAGON_SCROLL.get());
                 output.accept(ModItems.PEGASUS_STEP_SCROLL.get());
                 output.accept(ModItems.ICE_DIPPER_SHOT_SCROLL.get());
                 output.accept(ModItems.HOUND_CLAW_SCROLL.get());

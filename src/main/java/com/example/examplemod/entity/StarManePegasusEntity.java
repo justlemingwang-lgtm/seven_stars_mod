@@ -1,6 +1,8 @@
 package com.example.examplemod.entity;
 
 import com.example.examplemod.qi.QiManager;
+import com.example.examplemod.skill.SkillManager;
+import com.example.examplemod.skill.PegasusDash;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -54,11 +56,10 @@ public class StarManePegasusEntity extends PathfinderMob {
                 if (away.lengthSqr() < 0.001D) {
                     away = getLookAngle();
                 }
-                Vec3 end = position().add(away.scale(4.0D + random.nextDouble() * 2.0D));
-                teleportTo(end.x, end.y, end.z);
-                if (distanceTo(target) < 2.4F) {
-                    target.hurt(damageSources().mobAttack(this), 4.0F);
-                    QiManager.drainQi(target, 8);
+                PegasusDash.move(this, away, 4.0D + random.nextDouble() * 2.0D, false);
+                if (distanceTo(target) < 2.4F && hasLineOfSight(target)) {
+                    if (!SkillManager.hurtWithExplicitQi(target, damageSources().mobAttack(this), 4.0F)) return;
+                    SkillManager.applyCombatQiDrain(target, 8);
                     target.knockback(0.35D, getX() - target.getX(), getZ() - target.getZ());
                 }
             }

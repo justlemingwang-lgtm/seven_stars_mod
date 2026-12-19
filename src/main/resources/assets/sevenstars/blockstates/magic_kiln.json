@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "sevenstars:block/magic_kiln"
+    },
+    "lit=true": {
+      "model": "sevenstars:block/magic_kiln_1"
+    }
+  }
+}

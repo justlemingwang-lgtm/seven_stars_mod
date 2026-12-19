@@ -1,6 +1,8 @@
 package com.example.examplemod.block;
 
 import com.example.examplemod.entity.CultistEchoEntity;
+import com.example.examplemod.entity.AltarCultistEntity;
+import net.minecraft.world.Difficulty;
 import com.example.examplemod.registry.ModEntities;
 import com.example.examplemod.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -37,9 +39,8 @@ public class GoatHornAltarBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
 
-        // TODO stage 2 structure flow: replace this creative shortcut with the altar-cultist defeat trigger.
         if (player.isCreative() && player.isShiftKeyDown()) {
-            altar.debugUnlock();
+            altar.unlock();
             player.displayClientMessage(Component.translatable("message.sevenstars.goat_horn_altar_unlocked"), true);
             return InteractionResult.CONSUME;
         }
@@ -51,6 +52,19 @@ public class GoatHornAltarBlock extends Block implements EntityBlock {
                 altar.markHornClaimed();
                 player.displayClientMessage(Component.translatable("message.sevenstars.goat_horn_altar_claimed"), true);
                 return InteractionResult.CONSUME;
+            }
+            if (level instanceof ServerLevel server && server.getDifficulty() != Difficulty.PEACEFUL
+                    && altar.canChallenge(server)) {
+                AltarCultistEntity guard = ModEntities.ALTAR_CULTIST.get().create(server);
+                if (guard != null) {
+                    guard.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, player.getYRot() + 180, 0);
+                    guard.guard(pos);
+                    if (server.noCollision(guard) && server.addFreshEntity(guard)) {
+                        altar.bindGuardian(guard.getUUID());
+                        server.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 1, 0.7F);
+                        return InteractionResult.CONSUME;
+                    }
+                }
             }
             player.displayClientMessage(Component.translatable(altar.isHornClaimed()
                     ? "message.sevenstars.goat_horn_altar_claimed_already"

@@ -6,6 +6,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class ClientSkillData {
+    private static int revision;
+    public static int revision() { return revision; }
+
     private static final Set<String> UNLOCKED = new HashSet<>();
     private static final Set<SkillSeries> UNLOCKED_SERIES = new HashSet<>();
 
@@ -22,6 +25,7 @@ public class ClientSkillData {
     }
 
     public static void setUnlocked(Set<String> skills, Set<SkillSeries> series) {
+        revision++;
         UNLOCKED.clear();
         UNLOCKED.addAll(skills);
         UNLOCKED_SERIES.clear();

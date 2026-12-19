@@ -1,6 +1,7 @@
 package com.example.examplemod.registry;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.relic.*;
 import com.example.examplemod.item.AbsorberItem;
 import com.example.examplemod.item.AzureDragonScaleItem;
 import com.example.examplemod.item.AzureDragonEyeItem;
@@ -34,6 +35,35 @@ import net.minecraftforge.registries.RegistryObject;
 public class ModItems {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ExampleMod.MODID);
 
+    public static final RegistryObject<Item> MAGIC_CLAY = ITEMS.register("magic_clay",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> MAGIC_POTTERY_SHERD = ITEMS.register("magic_pottery_sherd",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> AZURE_FLAME = ITEMS.register("azure_flame",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> BOWL_CORE = ITEMS.register("bowl_core",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> POTTERY_BOWL = ITEMS.register("pottery_bowl",
+            () -> new BowlItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> IRON_CHAIN = ITEMS.register("iron_chain",
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> SUSPICIOUS_CLAY = ITEMS.register("suspicious_clay",
+            () -> new BlockItem(ModBlocks.SUSPICIOUS_CLAY.get(), new Item.Properties()));
+    public static final RegistryObject<Item> MAGIC_KILN = ITEMS.register("magic_kiln",
+            () -> new BlockItem(ModBlocks.MAGIC_KILN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SEALED_HULL = ITEMS.register("sealed_hull",
+            () -> new BlockItem(ModBlocks.SEALED_HULL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SEALED_RIB = ITEMS.register("sealed_rib",
+            () -> new BlockItem(ModBlocks.SEALED_RIB.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SEALED_LAMP = ITEMS.register("sealed_lamp",
+            () -> new BlockItem(ModBlocks.SEALED_LAMP.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRIAL_ALTAR = ITEMS.register("trial_altar",
+            () -> new BlockItem(ModBlocks.TRIAL_ALTAR.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SHIP_SEAL = ITEMS.register("ship_seal",
+            () -> new BlockItem(ModBlocks.SHIP_SEAL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SHIP_HATCH = ITEMS.register("ship_hatch",
+            () -> new BlockItem(ModBlocks.SHIP_HATCH.get(), new Item.Properties()));
+
     public static final RegistryObject<Item> ABSORBER = ITEMS.register("absorber",
             () -> new AbsorberItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> CONSUMER = ITEMS.register("consumer",
@@ -45,7 +75,7 @@ public class ModItems {
     public static final RegistryObject<Item> SEVEN_STARS_CODEX = ITEMS.register("seven_stars_codex",
             () -> new SevenStarsCodexItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> AZURE_DRAGON_SCALE = ITEMS.register("azure_dragon_scale",
-            () -> new AzureDragonScaleItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+            () -> new AzureDragonScaleItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> AZURE_DRAGON_EYE = ITEMS.register("azure_dragon_eye",
             () -> new AzureDragonEyeItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> LOST_STAR_MAGIC_TOKEN = ITEMS.register("lost_star_magic_token",
@@ -111,6 +141,8 @@ public class ModItems {
             () -> new SpellScrollItem(SkillRegistry.SIX_MERIDIAN_SWORD, new Item.Properties()));
     public static final RegistryObject<Item> GOLDEN_FINGER_SCROLL = ITEMS.register("golden_finger_scroll",
             () -> new SpellScrollItem(SkillRegistry.GOLDEN_FINGER, new Item.Properties()));
+    public static final RegistryObject<Item> AZURE_DRAGON_SCROLL = ITEMS.register("azure_dragon_scroll",
+            () -> new SpellScrollItem(SkillRegistry.AZURE_CLEAVE, new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> PEGASUS_STEP_SCROLL = ITEMS.register("pegasus_step_scroll",
             () -> new SpellScrollItem(SkillRegistry.PEGASUS_STEP, new Item.Properties()));
     public static final RegistryObject<Item> ICE_DIPPER_SHOT_SCROLL = ITEMS.register("ice_dipper_shot_scroll",

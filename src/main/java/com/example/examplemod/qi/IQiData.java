@@ -9,6 +9,8 @@ public interface IQiData {
 
     int getMaxQi();
 
+    boolean setGolden(boolean active);
+
     void setQi(int value);
 
     void setMaxQi(int value);

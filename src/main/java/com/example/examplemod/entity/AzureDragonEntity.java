@@ -8,7 +8,9 @@ import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage2.SkillDisableManager;
 import com.example.examplemod.stage2.SkillIds;
 import com.example.examplemod.stage3.ArmorDisableManager;
+import com.example.examplemod.stage3.AzureDragonAscension;
 import com.example.examplemod.stage3.AzureDragonAttackType;
+import com.example.examplemod.stage3.AzureDragonPose;
 import com.example.examplemod.stage3.Stage3Constants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -34,6 +36,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -44,8 +47,10 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.entity.PartEntity;
@@ -63,8 +68,11 @@ public class AzureDragonEntity extends Monster {
     private static final EntityDataAccessor<Integer> ATTACK_TICK = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> TRANSITIONING = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DEFEATED = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> AIM_YAW = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> AIM_PITCH = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> RITUAL_GROUND = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.FLOAT);
     private static final DustParticleOptions AZURE_DUST = new DustParticleOptions(new Vector3f(0.05F, 0.85F, 1.0F), 1.25F);
-    private static final DustParticleOptions WARNING_DUST = new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.015F), 1.65F);
+    private static final EntityDataAccessor<Integer> TAIL_HIT_TICK = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(Component.translatable("entity.sevenstars.azure_dragon"),
             BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
@@ -73,6 +81,11 @@ public class AzureDragonEntity extends Monster {
     private BlockPos arenaCenter = BlockPos.ZERO;
     private int pendingPhase;
     private int transitionTicks;
+    private double takeoffY;
+    private AzureDragonAttackType followUp = AzureDragonAttackType.NONE;
+    private UUID comboTarget;
+    private boolean inFollowUp;
+    private int nextComboTick;
     private int attackCooldown = Stage3Constants.ATTACK_INTERVAL_TICKS;
     private int butcherSummonTimer;
     private int defeatTicks;
@@ -84,8 +97,7 @@ public class AzureDragonEntity extends Monster {
     private int orbitDirection = 1;
     private int orbitTicks;
     private final Set<UUID> attackVictims = new HashSet<>();
-    public float previousFlapTime;
-    public float flapTime;
+    private final AzureDragonPose partPose = new AzureDragonPose();
 
     public final AzureDragonPart head;
     private final AzureDragonPart neck;
@@ -152,6 +164,10 @@ public class AzureDragonEntity extends Monster {
         entityData.define(ATTACK_TICK, 0);
         entityData.define(TRANSITIONING, false);
         entityData.define(DEFEATED, false);
+        entityData.define(TAIL_HIT_TICK, 0);
+        entityData.define(AIM_YAW, 0.0F);
+        entityData.define(AIM_PITCH, 0.0F);
+        entityData.define(RITUAL_GROUND, 0.0F);
     }
 
     @Override
@@ -179,13 +195,20 @@ public class AzureDragonEntity extends Monster {
         return entityData.get(TRANSITIONING);
     }
 
+    public boolean isAscending() {
+        return isTransitioning() && getPhase() == 2;
+    }
+
+    public double ritualGroundY() {
+        return entityData.get(RITUAL_GROUND);
+    }
+
     public boolean isDefeated() {
         return entityData.get(DEFEATED);
     }
 
-    public boolean hasWingBlades() {
-        return getAttackType() == AzureDragonAttackType.BULL_AZURE_SLASH
-                && getAttackTick() >= Stage3Constants.BULL_SLASH_WINDUP;
+    public int getTailHitTick() {
+        return entityData.get(TAIL_HIT_TICK);
     }
 
     public void setArenaCenter(BlockPos center) {
@@ -199,25 +222,59 @@ public class AzureDragonEntity extends Monster {
     @Override
     public void tick() {
         super.tick();
-        previousFlapTime = flapTime;
-        double speed = getDeltaMovement().horizontalDistance();
-        flapTime += 0.055F + (float) Math.min(0.09D, speed * 0.12D);
+        if (!level().isClientSide() && usesAttackAim()) {
+            entityData.set(AIM_YAW, lockedAttackYaw);
+            entityData.set(AIM_PITCH, lockedAttackPitch);
+        }
         updateDragonParts();
     }
 
+    public boolean usesAttackAim() {
+        return switch (getAttackType()) {
+            case PHYSICAL_BREATH, AZURE_BREATH, TURNING_TAIL, DIVINE_TAIL, BULL_AZURE_SLASH -> true;
+            default -> false;
+        };
+    }
+
+    public float attackYaw() {
+        return level().isClientSide() ? entityData.get(AIM_YAW) : lockedAttackYaw;
+    }
+
+    public float attackPitch() {
+        return level().isClientSide() ? entityData.get(AIM_PITCH) : lockedAttackPitch;
+    }
+
     private void updateDragonParts() {
-        Vec3 forward = directionFromYaw(getYRot());
+        Vec3 forward = directionFromYaw(usesAttackAim() ? attackYaw() : yBodyRot);
         Vec3 side = new Vec3(forward.z, 0.0D, -forward.x);
-        double bodyY = getY() + 1.8D;
-        positionPart(body, forward.scale(-0.4D).add(0.0D, 0.1D, 0.0D));
-        positionPart(neck, forward.scale(4.3D).add(0.0D, 1.4D, 0.0D));
-        positionPart(head, forward.scale(6.7D).add(0.0D, 1.7D, 0.0D));
-        positionPart(tailOne, forward.scale(-4.0D).add(0.0D, 1.0D, 0.0D));
-        positionPart(tailTwo, forward.scale(-6.8D).add(0.0D, 0.8D, 0.0D));
-        positionPart(tailThree, forward.scale(-9.4D).add(0.0D, 0.55D, 0.0D));
-        positionPart(leftWing, side.scale(4.6D).add(0.0D, 1.5D, 0.0D));
-        positionPart(rightWing, side.scale(-4.6D).add(0.0D, 1.5D, 0.0D));
-        body.setPos(body.getX(), bodyY, body.getZ());
+        partPose.update(getAttackType(), getAttackTick(), getPhase(), tickCount, 0,
+                Math.toRadians(attackPitch()), onGround(), getTailHitTick());
+        positionBone(body, "body", forward, side);
+        positionBone(neck, "neck_3", forward, side);
+        positionBone(head, "head", forward, side);
+        positionBone(tailOne, "tail_3", forward, side);
+        positionBone(tailTwo, "tail_7", forward, side);
+        positionBone(tailThree, "tail_10", forward, side);
+        positionFin(leftWing, "left_wing", forward, side, 1);
+        positionFin(rightWing, "right_wing", forward, side, -1);
+    }
+
+    private void positionBone(AzureDragonPart part, String name, Vec3 forward, Vec3 side) {
+        AzureDragonPose.Bone bone = partPose.spine.get(name);
+        double front = -bone.z/10.0;
+        double height = -bone.y/10.0 - part.getBbHeight()/2;
+        if (part == head) {
+            front += 0.8*Math.cos(bone.pitch);
+            height += 0.4 - 0.8*Math.sin(bone.pitch);
+        }
+        positionPart(part, forward.scale(front).add(side.scale(bone.x/10.0)).add(0, height, 0));
+    }
+
+    private void positionFin(AzureDragonPart part, String name, Vec3 forward, Vec3 side, int sign) {
+        AzureDragonPose.Bone ribs = partPose.spine.get("ribs");
+        double yaw = Math.toRadians(48)*sign + partPose.joints.get(name).yaw;
+        positionPart(part, side.scale(ribs.x/10.0 + sign*0.8 + 2.2*Math.sin(yaw))
+                .add(forward.scale(-ribs.z/10.0 - 2.2*Math.cos(yaw))).add(0, -ribs.y/10.0 - 0.5, 0));
     }
 
     private void positionPart(AzureDragonPart part, Vec3 offset) {
@@ -256,10 +313,23 @@ public class AzureDragonEntity extends Monster {
         } else {
             LivingEntity target = getTarget();
             if (isValidCombatTarget(target)) {
+                if (followUp != AzureDragonAttackType.NONE && !canContinueCombo(target)) {
+                    cancelCombo();
+                    attackCooldown = 16;
+                }
                 pursueTarget(target, 1.0D + getPhase() * 0.06D);
                 if (attackCooldown-- <= 0) {
-                    chooseNextAttack();
+                    if (followUp == AzureDragonAttackType.NONE) {
+                        chooseNextAttack();
+                    } else {
+                        AzureDragonAttackType second = followUp;
+                        followUp = AzureDragonAttackType.NONE;
+                        inFollowUp = true;
+                        startAttack(second);
+                    }
                 }
+            } else {
+                cancelCombo();
             }
         }
         tickButcherSummoning();
@@ -323,30 +393,75 @@ public class AzureDragonEntity extends Monster {
     public void beginPhaseTransition(int nextPhase) {
         if (isTransitioning() || isDefeated() || nextPhase != getPhase() + 1 || nextPhase > 3) return;
         finishAttack();
+        cancelCombo();
         pendingPhase = nextPhase;
         transitionTicks = 0;
         entityData.set(TRANSITIONING, true);
         entityData.set(ATTACK_TYPE, AzureDragonAttackType.PHASE_TRANSITION.ordinal());
         getNavigation().stop();
         setInvulnerable(true);
+        if (nextPhase == 3) {
+            anchorRitual();
+            syncIllusionPlayers();
+        }
         level().playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 2.0F, 0.7F);
+    }
+
+    private void anchorRitual() {
+        takeoffY = getY();
+        // The health threshold can be crossed in the middle of an aerial slam.
+        Vec3 feet = position().add(0, 0.1, 0);
+        HitResult floor = level().clip(new ClipContext(feet, feet.add(0, -32, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        double ground = floor.getType() == HitResult.Type.MISS ? takeoffY : floor.getLocation().y;
+        entityData.set(RITUAL_GROUND, (float)ground);
+        setNoGravity(true);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (isAscending()) {
+            // Only the scripted, collision-checked vertical movement below can move the dragon.
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        super.travel(input);
     }
 
     public void tickPhaseTransition() {
         transitionTicks++;
         entityData.set(ATTACK_TICK, transitionTicks);
-        if (level() instanceof ServerLevel serverLevel && transitionTicks % 3 == 0) {
-            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1.8D, getZ(), 14,
-                    2.5D, 1.8D, 2.5D, 0.08D);
-            serverLevel.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.8D, getZ(), 8,
-                    2.0D, 1.5D, 2.0D, 0.12D);
+        if (isAscending()) {
+            getNavigation().stop();
+            double y = AzureDragonAscension.altitude(transitionTicks, takeoffY, ritualGroundY());
+            move(MoverType.SELF, new Vec3(0, y-getY(), 0));
+            fallDistance = 0;
+            if (transitionTicks % 5 == 0) syncIllusionPlayers();
+            if (transitionTicks == AzureDragonAscension.TAKEOFF) {
+                level().playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 2, 0.65F);
+            } else if (transitionTicks == AzureDragonAscension.CIRCLE_START) {
+                level().playSound(null, getX(), ritualGroundY(), getZ(), SoundEvents.BEACON_ACTIVATE,
+                        SoundSource.HOSTILE, 2.2F, 0.72F);
+            } else if (transitionTicks == AzureDragonAscension.BEAM_START) {
+                level().playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 3, 0.8F);
+            } else if (transitionTicks == AzureDragonAscension.IMPACT) {
+                level().playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2, 0.65F);
+            }
+            if (transitionTicks >= AzureDragonAscension.DURATION) finishPhaseTransition();
+        } else if (transitionTicks >= Stage3Constants.PHASE_TRANSITION_TICKS) {
+            finishPhaseTransition();
         }
-        if (transitionTicks >= Stage3Constants.PHASE_TRANSITION_TICKS) finishPhaseTransition();
     }
 
     public void finishPhaseTransition() {
         if (!isTransitioning()) return;
         int next = Mth.clamp(pendingPhase, getPhase() + 1, 3);
+        if (isAscending()) {
+            setDeltaMovement(Vec3.ZERO);
+            setNoGravity(false);
+            fallDistance = 0;
+        }
         entityData.set(PHASE, next);
         entityData.set(TRANSITIONING, false);
         entityData.set(ATTACK_TYPE, AzureDragonAttackType.NONE.ordinal());
@@ -391,7 +506,9 @@ public class AzureDragonEntity extends Monster {
             if (getPhase() >= 2) {
                 addWeighted(pool, AzureDragonAttackType.BULL_AZURE_SLASH, 7);
                 addWeighted(pool, AzureDragonAttackType.AZURE_BREATH, 6);
-                addWeighted(pool, AzureDragonAttackType.DIVINE_TAIL, 2);
+                if (distance <= Stage3Constants.DIVINE_TAIL_RANGE) {
+                    addWeighted(pool, AzureDragonAttackType.DIVINE_TAIL, 2);
+                }
             }
         } else {
             addWeighted(pool, AzureDragonAttackType.CHARGE, 7);
@@ -435,8 +552,14 @@ public class AzureDragonEntity extends Monster {
         slamImpacted = false;
         attackVictims.clear();
         setNoGravity(type == AzureDragonAttackType.AERIAL_SLAM);
-        setGlowingTag(true);
-        if (type == AzureDragonAttackType.AERIAL_SLAM || type == AzureDragonAttackType.CHARGE) {
+        if (type.isTail()) {
+            entityData.set(TAIL_HIT_TICK, AzureDragonPose.tailHitTick(
+                    lockedTargetPosition.subtract(position()).horizontalDistance(),
+                    type == AzureDragonAttackType.DIVINE_TAIL));
+        }
+        if (type.isTail() || type == AzureDragonAttackType.BULL_AZURE_SLASH) {
+            plantFeet();
+        } else if (type == AzureDragonAttackType.AERIAL_SLAM || type == AzureDragonAttackType.CHARGE) {
             getNavigation().stop();
         } else if (target != null) {
             pursueTarget(target, type == AzureDragonAttackType.BITE ? 1.25D : 0.85D);
@@ -445,28 +568,22 @@ public class AzureDragonEntity extends Monster {
             var sound = switch (type) {
                 case PHYSICAL_BREATH, AZURE_BREATH -> SoundEvents.ENDER_DRAGON_SHOOT;
                 case STOMP -> SoundEvents.WARDEN_SONIC_BOOM;
-                case TURNING_TAIL, DIVINE_TAIL, BULL_AZURE_SLASH -> SoundEvents.PLAYER_ATTACK_SWEEP;
+                case TURNING_TAIL, DIVINE_TAIL -> SoundEvents.ENDER_DRAGON_GROWL;
+                case BULL_AZURE_SLASH -> SoundEvents.TRIDENT_RETURN;
                 case AERIAL_SLAM -> SoundEvents.ENDER_DRAGON_FLAP;
                 case CHARGE -> SoundEvents.RAVAGER_ROAR;
                 case BITE -> SoundEvents.RAVAGER_ATTACK;
                 default -> SoundEvents.ENDER_DRAGON_GROWL;
             };
             level().playSound(null, blockPosition(), sound, SoundSource.HOSTILE, 1.4F, 0.9F);
-            announceTelegraph(type);
         }
     }
 
-    private void announceTelegraph(AzureDragonAttackType type) {
-        if (!(level() instanceof ServerLevel serverLevel)) return;
-        String key = "message.sevenstars.azure_dragon.telegraph." + type.name().toLowerCase(java.util.Locale.ROOT);
-        for (ServerPlayer player : serverLevel.players()) {
-            if (player != getTarget() && distanceToSqr(player) > Stage3Constants.AZURE_DRAGON_FOLLOW_RANGE
-                    * Stage3Constants.AZURE_DRAGON_FOLLOW_RANGE) continue;
-            player.displayClientMessage(Component.translatable(key), true);
-            if (type == AzureDragonAttackType.AZURE_BREATH) {
-                player.displayClientMessage(Component.translatable(key), false);
-            }
-        }
+    private void plantFeet() {
+        getNavigation().stop();
+        setZza(0);
+        setXxa(0);
+        setDeltaMovement(0, getDeltaMovement().y, 0);
     }
 
     public void tickCurrentAttack() {
@@ -478,8 +595,16 @@ public class AzureDragonEntity extends Monster {
             finishAttack();
             return;
         }
-        if (type != AzureDragonAttackType.AERIAL_SLAM && type != AzureDragonAttackType.CHARGE
-                && type != AzureDragonAttackType.BULL_AZURE_SLASH) {
+        if (type.isTail()) {
+            tickTail(tick, type == AzureDragonAttackType.DIVINE_TAIL);
+            return;
+        }
+        if (type == AzureDragonAttackType.BULL_AZURE_SLASH) {
+            tickBullSlash(tick, target);
+            if (tick >= totalDuration(type)) finishAttack();
+            return;
+        }
+        if (type != AzureDragonAttackType.AERIAL_SLAM && type != AzureDragonAttackType.CHARGE) {
             double chaseSpeed = type == AzureDragonAttackType.BITE ? 1.3D
                     : type == AzureDragonAttackType.PHYSICAL_BREATH || type == AzureDragonAttackType.AZURE_BREATH
                     ? 0.52D : 0.72D;
@@ -489,8 +614,6 @@ public class AzureDragonEntity extends Monster {
             getLookControl().setLookAt(target, 12.0F, 10.0F);
             if (type == AzureDragonAttackType.CHARGE) {
                 faceAttackTarget(target, 24.0F, true);
-            } else if (type == AzureDragonAttackType.BULL_AZURE_SLASH) {
-                faceAttackTarget(target, 32.0F, true);
             } else if (type == AzureDragonAttackType.PHYSICAL_BREATH
                     || type == AzureDragonAttackType.AZURE_BREATH) {
                 faceAttackTarget(target, 14.0F, false);
@@ -499,14 +622,6 @@ public class AzureDragonEntity extends Monster {
                 faceAttackTarget(target, 12.0F, false);
             }
             if (type != AzureDragonAttackType.AERIAL_SLAM) lockedTargetPosition = target.position();
-            spawnWarning(type, tick);
-            if (type == AzureDragonAttackType.AZURE_BREATH
-                    && tick == Math.max(1, Stage3Constants.AZURE_BREATH_WINDUP - 5)) {
-                announceAzureBreathReleaseWarning();
-            }
-            if (type == AzureDragonAttackType.BULL_AZURE_SLASH) {
-                pursueTarget(target, 0.58D);
-            }
         }
         switch (type) {
             case PHYSICAL_BREATH -> {
@@ -519,21 +634,12 @@ public class AzureDragonEntity extends Monster {
                 if (tick == Stage3Constants.STOMP_WINDUP) hitRadius(Stage3Constants.STOMP_RADIUS,
                         Stage3Constants.STOMP_DAMAGE, false, false);
             }
-            case TURNING_TAIL -> {
-                if (tick == Stage3Constants.TURNING_TAIL_WINDUP) hitTail(Stage3Constants.TURNING_TAIL_RANGE,
-                        Stage3Constants.TURNING_TAIL_DAMAGE, false);
-            }
             case AZURE_BREATH -> {
                 int activeTick = tick - Stage3Constants.AZURE_BREATH_WINDUP;
                 if (activeTick >= 0 && activeTick < Stage3Constants.AZURE_BREATH_ACTIVE) {
                     tickBreath(target, true, activeTick);
                 }
             }
-            case DIVINE_TAIL -> {
-                if (tick == Stage3Constants.DIVINE_TAIL_WINDUP) hitTail(Stage3Constants.DIVINE_TAIL_RANGE,
-                        Stage3Constants.DIVINE_TAIL_DAMAGE, true);
-            }
-            case BULL_AZURE_SLASH -> tickBullSlash(tick, target);
             case AERIAL_SLAM -> tickAerialSlam(tick, target);
             case CHARGE -> tickCharge(tick);
             case BITE -> {
@@ -573,7 +679,10 @@ public class AzureDragonEntity extends Monster {
         yBodyRot = lockedAttackYaw;
         setYHeadRot(lockedAttackYaw);
         setXRot(lockedAttackPitch);
-        spawnBreathStream(azure);
+        if (activeTick == 0) {
+            level().playSound(null, blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE,
+                    2.0F, azure ? 0.65F : 0.9F);
+        }
         int interval = azure ? Stage3Constants.AZURE_BREATH_PULSE_INTERVAL
                 : Stage3Constants.PHYSICAL_BREATH_PULSE_INTERVAL;
         if (activeTick % interval == 0) {
@@ -584,42 +693,54 @@ public class AzureDragonEntity extends Monster {
         }
     }
 
-    private void spawnBreathStream(boolean azure) {
-        if (!(level() instanceof ServerLevel serverLevel)) return;
-        double range = azure ? Stage3Constants.AZURE_BREATH_RANGE : Stage3Constants.PHYSICAL_BREATH_RANGE;
-        Vec3 direction = directionFromRotation(lockedAttackYaw, lockedAttackPitch);
-        Vec3 mouth = breathMouthPosition();
-        for (double distance = 0.0D; distance <= range; distance += 3.0D) {
-            Vec3 point = mouth.add(direction.scale(distance));
-            double spread = 0.18D + distance * 0.055D;
-            serverLevel.sendParticles(azure ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME,
-                    point.x, point.y, point.z, 1, spread, spread * 0.35D, spread, 0.015D);
-            if (((int) distance) % 6 == 0) {
-                serverLevel.sendParticles(azure ? AZURE_DUST : ParticleTypes.LARGE_SMOKE,
-                        point.x, point.y, point.z, 1, spread * 0.7D, spread * 0.25D, spread * 0.7D, 0.01D);
-            }
+    private void tickTail(int tick, boolean divine) {
+        plantFeet();
+        int impact = getTailHitTick();
+        int half = AzureDragonPose.sweepHalfTicks(divine);
+        // Turn away from the original target position, then hold the axis even if the player dodges.
+        Vec3 delta = lockedTargetPosition.subtract(position());
+        float targetYaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
+        if (tick <= Stage3Constants.TAIL_TURN_TICKS) {
+            lockedAttackYaw = Mth.approachDegrees(lockedAttackYaw, targetYaw + 180,
+                    180.0F / Stage3Constants.TAIL_TURN_TICKS);
+        } else if (tick > impact + half) {
+            int recovery = divine ? Stage3Constants.DIVINE_TAIL_RECOVERY : Stage3Constants.TURNING_TAIL_RECOVERY;
+            lockedAttackYaw = Mth.approachDegrees(lockedAttackYaw, targetYaw, 180.0F / (recovery-half));
         }
+        setYRot(lockedAttackYaw);
+        yBodyRot = lockedAttackYaw;
+        setYHeadRot(lockedAttackYaw);
+        if (tick == impact-half) {
+            level().playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
+                    SoundSource.HOSTILE, 2.0F, divine ? 0.55F : 0.8F);
+        }
+        if (Math.abs(tick-impact) <= half) hitTail(tick, impact, divine);
+        if (tick >= totalDuration(getAttackType())) finishAttack();
     }
 
     private void tickBullSlash(int tick, LivingEntity target) {
-        int chaseStart = Stage3Constants.BULL_SLASH_WINDUP;
-        int chaseEnd = chaseStart + Stage3Constants.BULL_SLASH_CHASE;
-        faceAttackTarget(target, 32.0F, true);
-        if (tick >= chaseStart && tick < chaseEnd) {
-            getNavigation().moveTo(target, 1.35D);
-            applyChaseAcceleration(target.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D), 1.35D);
-            int relative = tick - chaseStart;
-            if (relative % Stage3Constants.BULL_SLASH_INTERVAL == 0
-                    && relative / Stage3Constants.BULL_SLASH_INTERVAL < Stage3Constants.BULL_SLASH_COUNT) {
-                faceAttackTarget(target, 360.0F, true);
-                hitRadius(Stage3Constants.BULL_SLASH_RANGE, Stage3Constants.BULL_SLASH_DAMAGE, true, true);
-                if (level() instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(AZURE_DUST, getX(), getY() + 1.5D, getZ(), 20,
-                            2.0D, 1.0D, 2.0D, 0.1D);
-                }
-            }
-        } else if (tick >= chaseEnd) {
+        int relative = tick - Stage3Constants.BULL_SLASH_WINDUP;
+        // Navigation may turn the mob instantly. Limit the sword's turn rate to its last visible yaw.
+        setYRot(lockedAttackYaw);
+        if (relative < 0) {
+            plantFeet();
+            faceAttackTarget(target, 8, false);
+            return;
+        }
+        if (relative >= Stage3Constants.BULL_SLASH_CHASE) {
             pursueTarget(target, 0.8D);
+            lockedAttackYaw = getYRot();
+            return;
+        }
+        faceAttackTarget(target, 12, false);
+        getNavigation().moveTo(target, 1.35D);
+        applyChaseAcceleration(target.position().subtract(position()).multiply(1, 0, 1), 1.35D);
+        if (relative % Stage3Constants.BULL_SLASH_INTERVAL == 0
+                && relative / Stage3Constants.BULL_SLASH_INTERVAL < Stage3Constants.BULL_SLASH_COUNT) {
+            hitCone(true, Stage3Constants.BULL_SLASH_RANGE, Stage3Constants.BULL_SLASH_HALF_ANGLE,
+                    Stage3Constants.BULL_SLASH_DAMAGE, true);
+            level().playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
+                    SoundSource.HOSTILE, 1.5F, relative % 2 == 0 ? 0.78F : 0.94F);
         }
     }
 
@@ -651,12 +772,6 @@ public class AzureDragonEntity extends Monster {
 
     private void spawnSlamImpact() {
         level().playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2.0F, 0.65F);
-        if (!(level() instanceof ServerLevel serverLevel)) return;
-        serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.4D, getZ(), 1,
-                0.0D, 0.0D, 0.0D, 0.0D);
-        serverLevel.sendParticles(AZURE_DUST, getX(), getY() + 0.3D, getZ(), 90,
-                Stage3Constants.AERIAL_SLAM_RADIUS * 0.55D, 0.35D,
-                Stage3Constants.AERIAL_SLAM_RADIUS * 0.55D, 0.12D);
     }
 
     private void tickCharge(int tick) {
@@ -688,26 +803,70 @@ public class AzureDragonEntity extends Monster {
         }
     }
 
+    private void cancelCombo() {
+        followUp = AzureDragonAttackType.NONE;
+        comboTarget = null;
+        inFollowUp = false;
+    }
+
+    private boolean canContinueCombo(LivingEntity target) {
+        if (!isValidCombatTarget(target) || !target.getUUID().equals(comboTarget) || !hasLineOfSight(target)) return false;
+        double range = distanceTo(target);
+        return switch (followUp) {
+            case TURNING_TAIL -> range <= Stage3Constants.TURNING_TAIL_RANGE;
+            case DIVINE_TAIL -> range <= Stage3Constants.DIVINE_TAIL_RANGE;
+            case STOMP -> range <= Stage3Constants.STOMP_RADIUS;
+            case PHYSICAL_BREATH -> range >= 7 && range <= 18;
+            default -> false;
+        };
+    }
+
+    private void considerCombo(AzureDragonAttackType completed) {
+        LivingEntity target = getTarget();
+        if (inFollowUp) {
+            cancelCombo();
+            attackCooldown = 30;
+            return;
+        }
+        if (!isValidCombatTarget(target) || tickCount < nextComboTick || isTransitioning() || isDefeated()
+                || completed == AzureDragonAttackType.NONE || getAttackTick() < totalDuration(completed)) return;
+        followUp = switch (completed) {
+            case STOMP -> getPhase() >= 2 && random.nextBoolean()
+                    ? AzureDragonAttackType.DIVINE_TAIL : AzureDragonAttackType.TURNING_TAIL;
+            case CHARGE -> AzureDragonAttackType.STOMP;
+            case AERIAL_SLAM -> AzureDragonAttackType.PHYSICAL_BREATH;
+            default -> AzureDragonAttackType.NONE;
+        };
+        if (followUp == AzureDragonAttackType.NONE) return;
+        comboTarget = target.getUUID();
+        if (!canContinueCombo(target) || random.nextFloat() >= (completed == AzureDragonAttackType.STOMP ? 0.48F : 0.28F)) {
+            cancelCombo();
+            return;
+        }
+        nextComboTick = tickCount + 240;
+        attackCooldown = 5;
+    }
+
     public void finishAttack() {
-        entityData.set(ATTACK_TYPE, AzureDragonAttackType.NONE.ordinal());
-        entityData.set(ATTACK_TICK, 0);
-        setNoGravity(false);
-        setGlowingTag(false);
-        setXRot(0.0F);
-        slamImpacted = false;
-        attackVictims.clear();
+        AzureDragonAttackType completed = getAttackType();
         attackCooldown = Stage3Constants.ATTACK_INTERVAL_MIN_TICKS
                 + random.nextInt(Stage3Constants.ATTACK_INTERVAL_MAX_TICKS
                 - Stage3Constants.ATTACK_INTERVAL_MIN_TICKS + 1);
+        considerCombo(completed);
+        entityData.set(ATTACK_TYPE, AzureDragonAttackType.NONE.ordinal());
+        entityData.set(ATTACK_TICK, 0);
+        setNoGravity(false);
+        setXRot(0.0F);
+        slamImpacted = false;
+        attackVictims.clear();
     }
 
     private int windup(AzureDragonAttackType type) {
         return switch (type) {
             case PHYSICAL_BREATH -> Stage3Constants.PHYSICAL_BREATH_WINDUP;
             case STOMP -> Stage3Constants.STOMP_WINDUP;
-            case TURNING_TAIL -> Stage3Constants.TURNING_TAIL_WINDUP;
+            case TURNING_TAIL, DIVINE_TAIL -> getTailHitTick();
             case AZURE_BREATH -> Stage3Constants.AZURE_BREATH_WINDUP;
-            case DIVINE_TAIL -> Stage3Constants.DIVINE_TAIL_WINDUP;
             case BULL_AZURE_SLASH -> Stage3Constants.BULL_SLASH_WINDUP;
             case AERIAL_SLAM -> Stage3Constants.AERIAL_SLAM_WINDUP;
             case CHARGE -> Stage3Constants.CHARGE_WINDUP;
@@ -720,9 +879,9 @@ public class AzureDragonEntity extends Monster {
         return switch (type) {
             case PHYSICAL_BREATH -> Stage3Constants.PHYSICAL_BREATH_WINDUP + Stage3Constants.PHYSICAL_BREATH_ACTIVE + Stage3Constants.PHYSICAL_BREATH_RECOVERY;
             case STOMP -> Stage3Constants.STOMP_WINDUP + Stage3Constants.STOMP_RECOVERY;
-            case TURNING_TAIL -> Stage3Constants.TURNING_TAIL_WINDUP + Stage3Constants.TURNING_TAIL_RECOVERY;
+            case TURNING_TAIL -> getTailHitTick() + Stage3Constants.TURNING_TAIL_RECOVERY;
             case AZURE_BREATH -> Stage3Constants.AZURE_BREATH_WINDUP + Stage3Constants.AZURE_BREATH_ACTIVE + Stage3Constants.AZURE_BREATH_RECOVERY;
-            case DIVINE_TAIL -> Stage3Constants.DIVINE_TAIL_WINDUP + Stage3Constants.DIVINE_TAIL_RECOVERY;
+            case DIVINE_TAIL -> getTailHitTick() + Stage3Constants.DIVINE_TAIL_RECOVERY;
             case BULL_AZURE_SLASH -> Stage3Constants.BULL_SLASH_WINDUP + Stage3Constants.BULL_SLASH_CHASE + Stage3Constants.BULL_SLASH_RECOVERY;
             case AERIAL_SLAM -> Stage3Constants.AERIAL_SLAM_WINDUP + Stage3Constants.AERIAL_SLAM_ACTIVE + Stage3Constants.AERIAL_SLAM_RECOVERY;
             case CHARGE -> Stage3Constants.CHARGE_WINDUP + Stage3Constants.CHARGE_ACTIVE + Stage3Constants.CHARGE_RECOVERY;
@@ -731,96 +890,7 @@ public class AzureDragonEntity extends Monster {
         };
     }
 
-    private void spawnWarning(AzureDragonAttackType type, int tick) {
-        if (!(level() instanceof ServerLevel serverLevel) || tick % 2 != 0) return;
-        if (type == AzureDragonAttackType.STOMP) {
-            double radius = Stage3Constants.STOMP_RADIUS;
-            for (int angle = 0; angle < 360; angle += 12) {
-                double radians = Math.toRadians(angle);
-                serverLevel.sendParticles(WARNING_DUST, getX() + Math.cos(radians) * radius, getY() + 0.1D,
-                        getZ() + Math.sin(radians) * radius, 1, 0.02D, 0.02D, 0.02D, 0.0D);
-            }
-        } else if (type == AzureDragonAttackType.TURNING_TAIL || type == AzureDragonAttackType.DIVINE_TAIL) {
-            double radius = type == AzureDragonAttackType.DIVINE_TAIL ? Stage3Constants.DIVINE_TAIL_RANGE : Stage3Constants.TURNING_TAIL_RANGE;
-            for (int angle = 105; angle <= 255; angle += 8) {
-                double radians = Math.toRadians(lockedAttackYaw + angle);
-                serverLevel.sendParticles(WARNING_DUST, getX() - Math.sin(radians) * radius, getY() + 0.3D,
-                        getZ() + Math.cos(radians) * radius, 1, 0.02D, 0.02D, 0.02D, 0.0D);
-            }
-        } else if (type == AzureDragonAttackType.BITE) {
-            Vec3 direction = directionFromYaw(lockedAttackYaw);
-            Vec3 mouth = position().add(0.0D, 2.2D, 0.0D).add(direction.scale(5.5D));
-            serverLevel.sendParticles(WARNING_DUST, mouth.x, mouth.y, mouth.z,
-                    12, 0.75D, 0.55D, 0.75D, 0.02D);
-        } else if (type == AzureDragonAttackType.BULL_AZURE_SLASH) {
-            Vec3 direction = directionFromYaw(lockedAttackYaw);
-            Vec3 side = new Vec3(direction.z, 0.0D, -direction.x);
-            Vec3 left = position().add(side.scale(4.5D)).add(0.0D, 2.0D, 0.0D);
-            Vec3 right = position().add(side.scale(-4.5D)).add(0.0D, 2.0D, 0.0D);
-            serverLevel.sendParticles(WARNING_DUST, left.x, left.y, left.z, 10,
-                    0.8D, 0.45D, 0.8D, 0.02D);
-            serverLevel.sendParticles(WARNING_DUST, right.x, right.y, right.z, 10,
-                    0.8D, 0.45D, 0.8D, 0.02D);
-        } else if (type == AzureDragonAttackType.AERIAL_SLAM) {
-            drawWarningRing(serverLevel, lockedTargetPosition, Stage3Constants.AERIAL_SLAM_RADIUS);
-            serverLevel.sendParticles(WARNING_DUST, lockedTargetPosition.x, lockedTargetPosition.y + 0.15D,
-                    lockedTargetPosition.z, 8, 0.35D, 0.03D, 0.35D, 0.0D);
-        } else if (type == AzureDragonAttackType.CHARGE) {
-            Vec3 direction = directionFromYaw(lockedAttackYaw);
-            Vec3 side = new Vec3(direction.z, 0.0D, -direction.x);
-            for (int step = 2; step <= (int) Stage3Constants.CHARGE_RANGE; step += 2) {
-                Vec3 center = position().add(direction.scale(step));
-                for (double lateral : new double[]{-2.2D, 0.0D, 2.2D}) {
-                    Vec3 marker = center.add(side.scale(lateral));
-                    serverLevel.sendParticles(WARNING_DUST, marker.x, getY() + 0.18D, marker.z,
-                            1, 0.01D, 0.01D, 0.01D, 0.0D);
-                }
-            }
-        } else {
-            Vec3 mouth = breathMouthPosition();
-            serverLevel.sendParticles(WARNING_DUST, mouth.x, mouth.y, mouth.z,
-                    10, 0.5D, 0.35D, 0.5D, 0.02D);
-            Vec3 direction = directionFromYaw(lockedAttackYaw);
-            int warningRange = type == AzureDragonAttackType.AZURE_BREATH
-                    ? (int) Stage3Constants.AZURE_BREATH_RANGE : 15;
-            if (type == AzureDragonAttackType.AZURE_BREATH) {
-                double charge = Math.min(1.0D, tick / (double) Stage3Constants.AZURE_BREATH_WINDUP);
-                serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, mouth.x, mouth.y, mouth.z,
-                        12 + (int) (charge * 18.0D), 0.35D + charge * 0.75D,
-                        0.25D + charge * 0.55D, 0.35D + charge * 0.75D, 0.025D);
-                serverLevel.sendParticles(ParticleTypes.END_ROD, mouth.x, mouth.y, mouth.z,
-                        5, 0.45D, 0.35D, 0.45D, 0.015D);
-            }
-            for (int step = 3; step <= warningRange; step += 3) {
-                Vec3 marker = position().add(direction.scale(step));
-                serverLevel.sendParticles(type == AzureDragonAttackType.AZURE_BREATH
-                                ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CLOUD,
-                        marker.x, getY() + 0.35D, marker.z, 2, 0.2D, 0.05D, 0.2D, 0.0D);
-            }
-        }
-    }
-
-    private void announceAzureBreathReleaseWarning() {
-        if (!(level() instanceof ServerLevel serverLevel)) return;
-        serverLevel.playSound(null, blockPosition(), SoundEvents.RESPAWN_ANCHOR_CHARGE,
-                SoundSource.HOSTILE, 1.6F, 1.25F);
-        for (ServerPlayer player : serverLevel.players()) {
-            if (player != getTarget() && distanceToSqr(player) > Stage3Constants.AZURE_DRAGON_FOLLOW_RANGE
-                    * Stage3Constants.AZURE_DRAGON_FOLLOW_RANGE) continue;
-            player.displayClientMessage(Component.translatable(
-                    "message.sevenstars.azure_dragon.telegraph.azure_breath_release"), true);
-        }
-    }
-
-    private static void drawWarningRing(ServerLevel level, Vec3 center, double radius) {
-        for (int angle = 0; angle < 360; angle += 10) {
-            double radians = Math.toRadians(angle);
-            level.sendParticles(WARNING_DUST, center.x + Math.cos(radians) * radius, center.y + 0.15D,
-                    center.z + Math.sin(radians) * radius, 1, 0.01D, 0.01D, 0.01D, 0.0D);
-        }
-    }
-
-    private void hitCone(boolean magic, double range, double halfAngle, float damage, boolean disableTriangle) {
+    private void hitCone(boolean magic, double range, double halfAngle, float damage, boolean disableArmor) {
         Vec3 forward = directionFromYaw(lockedAttackYaw);
         double minDot = Math.cos(Math.toRadians(halfAngle));
         for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(range),
@@ -829,7 +899,7 @@ public class AzureDragonEntity extends Monster {
             if (delta.lengthSqr() > range * range || Math.abs(delta.y) > 5.0D) continue;
             Vec3 horizontal = new Vec3(delta.x, 0.0D, delta.z);
             if (horizontal.lengthSqr() < 0.01D || forward.dot(horizontal.normalize()) < minDot || !hasLineOfSight(player)) continue;
-            hurtPlayer(player, damage, magic, disableTriangle, false);
+            hurtPlayer(player, damage, magic, false, disableArmor);
         }
     }
 
@@ -846,14 +916,18 @@ public class AzureDragonEntity extends Monster {
         }
     }
 
-    private void hitTail(double range, float damage, boolean disableTriangle) {
-        Vec3 back = directionFromYaw(lockedAttackYaw).scale(-1.0D);
-        for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(range), Player::isAlive)) {
+    private void hitTail(int tick, int impact, boolean divine) {
+        double range = divine ? Stage3Constants.DIVINE_TAIL_RANGE : Stage3Constants.TURNING_TAIL_RANGE;
+        for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(range, 1.5, range),
+                p -> p.isAlive() && !p.isCreative() && !p.isSpectator())) {
             Vec3 delta = player.position().subtract(position());
-            Vec3 horizontal = new Vec3(delta.x, 0.0D, delta.z);
-            if (horizontal.lengthSqr() <= range * range && horizontal.lengthSqr() > 0.01D
-                    && back.dot(horizontal.normalize()) >= -0.2D) {
-                hurtPlayer(player, damage, false, disableTriangle, false);
+            if (delta.horizontalDistanceSqr() > range*range || delta.horizontalDistanceSqr() < 0.01) continue;
+            double yaw = Math.atan2(-delta.x, delta.z);
+            double angle = Mth.wrapDegrees(Math.toDegrees(yaw) - lockedAttackYaw - 180);
+            if (AzureDragonPose.sweptThisTick(Math.toRadians(angle), tick, impact, divine)
+                    && attackVictims.add(player.getUUID())) {
+                hurtPlayer(player, divine ? Stage3Constants.DIVINE_TAIL_DAMAGE : Stage3Constants.TURNING_TAIL_DAMAGE,
+                        false, divine, false);
             }
         }
     }
@@ -866,6 +940,7 @@ public class AzureDragonEntity extends Monster {
     }
 
     private void hurtPlayer(Player player, float damage, boolean magic, boolean disableTriangle, boolean disableArmor) {
+        if (hasEffect(com.example.examplemod.registry.ModEffects.TREMBLING.get())) return;
         DamageSource source = magic ? damageSources().magic() : damageSources().mobAttack(this);
         if (!player.hurt(source, damage)) return;
         Vec3 push = player.position().subtract(position()).normalize().scale(0.65D);
@@ -892,7 +967,8 @@ public class AzureDragonEntity extends Monster {
     }
 
     private Vec3 breathMouthPosition() {
-        return position().add(0.0D, 2.4D, 0.0D).add(directionFromYaw(lockedAttackYaw).scale(4.5D));
+        return position().add(0.0D, AzureDragonPose.MOUTH_HEIGHT, 0.0D)
+                .add(directionFromYaw(attackYaw()).scale(AzureDragonPose.MOUTH_REACH));
     }
 
     private void faceAttackTarget(LivingEntity target, float maxTurn, boolean lockDirectlyToTarget) {
@@ -957,6 +1033,7 @@ public class AzureDragonEntity extends Monster {
 
     private void beginDefeated() {
         finishAttack();
+        cancelCombo();
         entityData.set(DEFEATED, true);
         entityData.set(ATTACK_TYPE, AzureDragonAttackType.DEFEATED.ordinal());
         entityData.set(ATTACK_TICK, 0);
@@ -1032,6 +1109,7 @@ public class AzureDragonEntity extends Monster {
             player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
             if (persisted.getBoolean("sevenstars_azure_dragon_reward")) continue;
             persisted.putBoolean("sevenstars_azure_dragon_reward", true);
+            com.example.examplemod.relic.RelicEvents.grantScales(player);
             ItemStack reward = new ItemStack(ModItems.LOST_STAR_MAGIC_TOKEN.get());
             if (!player.getInventory().add(reward)) player.drop(reward, false);
             player.displayClientMessage(Component.translatable("message.sevenstars.azure_dragon_defeated"), false);
@@ -1071,7 +1149,7 @@ public class AzureDragonEntity extends Monster {
 
     private void syncIllusionPlayers() {
         if (!(level() instanceof ServerLevel serverLevel)) return;
-        boolean active = getPhase() >= 3 && !isDefeated();
+        boolean active = (getPhase() >= 3 || isAscending()) && !isDefeated();
         Set<UUID> now = new HashSet<>();
         if (active) {
             for (ServerPlayer player : serverLevel.players()) {
@@ -1113,15 +1191,19 @@ public class AzureDragonEntity extends Monster {
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
         bossEvent.addPlayer(player);
-        if (getPhase() >= 3 && !isDefeated()) sendIllusion(player, true);
+        if ((getPhase() >= 3 || isAscending()) && !isDefeated() && player.isAlive()
+                && (player == getTarget() || distanceToSqr(player) <= Stage3Constants.AZURE_DRAGON_FOLLOW_RANGE
+                * Stage3Constants.AZURE_DRAGON_FOLLOW_RANGE)) {
+            sendIllusion(player, true);
+            illusionPlayers.add(player.getUUID());
+        }
     }
 
     @Override
     public void stopSeenByPlayer(ServerPlayer player) {
         super.stopSeenByPlayer(player);
         bossEvent.removePlayer(player);
-        sendIllusion(player, false);
-        illusionPlayers.remove(player.getUUID());
+        if (illusionPlayers.remove(player.getUUID())) sendIllusion(player, false);
     }
 
     @Override
@@ -1173,8 +1255,13 @@ public class AzureDragonEntity extends Monster {
         tag.putBoolean("Defeated", isDefeated());
         tag.putInt("PendingPhase", pendingPhase);
         tag.putInt("TransitionTicks", transitionTicks);
+        if (isAscending()) {
+            tag.putDouble("TakeoffY", takeoffY);
+            tag.putFloat("RitualGround", entityData.get(RITUAL_GROUND));
+        }
         tag.putInt("ButcherSummonTimer", butcherSummonTimer);
         tag.putInt("DefeatTicks", defeatTicks);
+        tag.putInt("TailHitTick", getTailHitTick());
         tag.putFloat("LockedAttackYaw", lockedAttackYaw);
         tag.putFloat("LockedAttackPitch", lockedAttackPitch);
         tag.putDouble("LockedTargetX", lockedTargetPosition.x);
@@ -1217,8 +1304,21 @@ public class AzureDragonEntity extends Monster {
             }
         }
         if (isTransitioning() || isDefeated()) setInvulnerable(true);
+        if (isAscending()) {
+            if (tag.contains("RitualGround")) {
+                entityData.set(RITUAL_GROUND, tag.getFloat("RitualGround"));
+                takeoffY = tag.getDouble("TakeoffY");
+                setNoGravity(true);
+            } else {
+                anchorRitual();
+            }
+        }
         if (isDefeated()) setNoAi(true);
         if (getAttackType() == AzureDragonAttackType.AERIAL_SLAM && !slamImpacted) setNoGravity(true);
-        if (getAttackType() != AzureDragonAttackType.NONE && !isDefeated()) setGlowingTag(true);
+        if (getAttackType().isTail()) {
+            boolean divine = getAttackType() == AzureDragonAttackType.DIVINE_TAIL;
+            entityData.set(TAIL_HIT_TICK, tag.contains("TailHitTick") ? tag.getInt("TailHitTick")
+                    : AzureDragonPose.tailHitTick(lockedTargetPosition.subtract(position()).horizontalDistance(), divine));
+        }
     }
 }

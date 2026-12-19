@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "dusted=0": {
+      "model": "sevenstars:block/suspicious_clay"
+    },
+    "dusted=1": {
+      "model": "sevenstars:block/suspicious_clay_1"
+    },
+    "dusted=2": {
+      "model": "sevenstars:block/suspicious_clay_2"
+    },
+    "dusted=3": {
+      "model": "sevenstars:block/suspicious_clay_3"
+    }
+  }
+}

@@ -35,6 +35,7 @@ public class QiEvents {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            QiManager.syncGolden(player);
             QiManager.syncSelf(player);
         }
     }
@@ -42,6 +43,7 @@ public class QiEvents {
     @SubscribeEvent
     public static void onPlayerChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            QiManager.syncGolden(player);
             QiManager.syncSelf(player);
         }
     }
@@ -49,6 +51,7 @@ public class QiEvents {
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            QiManager.syncGolden(player);
             QiManager.syncSelf(player);
         }
     }
@@ -56,6 +59,7 @@ public class QiEvents {
     @SubscribeEvent
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            QiManager.syncGolden(player);
             QiManager.syncSelf(player);
         }
     }
@@ -63,9 +67,9 @@ public class QiEvents {
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity.level().isClientSide() || !entity.isAlive() || entity.tickCount % 20 != 0) {
-            return;
-        }
+        if (entity.level().isClientSide() || !entity.isAlive()) return;
+        if (entity.hasEffect(ModEffects.GOLDEN_BOWL.get())) QiManager.addQi(entity, 1);
+        if (entity.tickCount % 20 != 0) return;
 
         int currentQi = QiManager.getQi(entity);
         int maxQi = QiManager.getMaxQi(entity);

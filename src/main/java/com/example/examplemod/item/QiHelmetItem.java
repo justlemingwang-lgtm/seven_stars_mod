@@ -7,4 +7,9 @@ public class QiHelmetItem extends ArmorItem {
     public QiHelmetItem(Properties properties) {
         super(ArmorMaterials.IRON, Type.HELMET, properties);
     }
+
+    @Override
+    public boolean canBeDepleted() {
+        return false;
+    }
 }

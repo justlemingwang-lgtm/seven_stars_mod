@@ -10,7 +10,7 @@ import com.example.examplemod.stage2.Stage2Constants;
 import com.example.examplemod.stage3.ArmorDisableManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
+import com.example.examplemod.stage2.QiDamageRules;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -62,7 +62,7 @@ public class GoatHornSkill implements Skill {
             player.displayClientMessage(Component.translatable("message.sevenstars.armor_disabled"), true);
             return false;
         }
-        if (!player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.GOAT_HORN_ARMOR.get())) {
+        if (!QiDamageRules.wears(player, ModItems.GOAT_HORN_ARMOR.get())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.goat_horn_spikes_need_armor"), true);
             return false;
         }

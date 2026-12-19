@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "QPQ",
+    "SCS",
+    "QPQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "sevenstars:qi_crystal_shard"
+    },
+    "P": {
+      "item": "sevenstars:magic_pottery_sherd"
+    },
+    "S": {
+      "item": "sevenstars:azure_dragon_scale"
+    },
+    "C": {
+      "item": "sevenstars:bowl_core"
+    }
+  },
+  "result": {
+    "item": "sevenstars:pottery_bowl"
+  }
+}

@@ -21,12 +21,10 @@ public final class CodexProgress {
     private static final String ROOT_TAG = "SevenStarsCodex";
     private static final String UNLOCKED_TAG = "UnlockedChapters";
     private static final String RECEIVED_BOOK_TAG = "ReceivedBook";
-    private static final Set<String> DEFAULT_CHAPTERS = Set.of(
-            "stage0.introduction", "stage0.qi", "stage0.spellcasting", "stage0.basic_spells",
-            "stage1.journey", "stage1.pegasus", "stage1.ice_dipper", "stage1.hound_claw",
-            "stage1.completion", "stage2.overview", "stage2.goat_horn", "stage2.goat_temple",
-            "stage2.chop", "stage2.triangle_town", "stage2.triangle"
-    );
+    private static final Set<String> DEFAULT_CHAPTERS = CodexIndex.CHAPTERS.stream()
+            .filter(chapter -> chapter.stage() < 3)
+            .map(CodexIndex.Chapter::id)
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     private CodexProgress() {
     }

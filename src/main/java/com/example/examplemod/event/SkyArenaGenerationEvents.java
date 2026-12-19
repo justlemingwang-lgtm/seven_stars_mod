@@ -15,18 +15,20 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
 
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Repairs located sky-arena starts whose templates were not written into their chunks. */
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public final class SkyArenaGenerationEvents {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Set<Long> REPAIRING_STARTS = ConcurrentHashMap.newKeySet();
+    private static final Map<ServerLevel, Map<Long, StructureStart>> PENDING = new ConcurrentHashMap<>();
 
     private SkyArenaGenerationEvents() {
     }
@@ -44,16 +46,26 @@ public final class SkyArenaGenerationEvents {
         StructureStart start = chunk.getStartForStructure(structure);
         if (start == null || !start.isValid() || !start.getChunkPos().equals(chunk.getPos())) return;
 
-        ChunkPos startChunk = start.getChunkPos();
-        long repairKey = startChunk.toLong();
-        if (!REPAIRING_STARTS.add(repairKey)) return;
-        level.getServer().execute(() -> {
-            try {
-                ensureTemplatesPresent(level, start);
-            } finally {
-                REPAIRING_STARTS.remove(repairKey);
-            }
-        });
+        // Server.execute can run inline inside ChunkEvent.Load. Reading the loading chunk
+        // there can wait on the same chunk's unfinished future during spawn preparation.
+        PENDING.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>())
+                .putIfAbsent(start.getChunkPos().toLong(), start);
+    }
+
+    @SubscribeEvent
+    public static void afterLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        Map<Long, StructureStart> pending = PENDING.remove(level);
+        if (pending == null) return;
+        for (StructureStart start : pending.values()) {
+            ChunkPos pos = start.getChunkPos();
+            if (level.hasChunk(pos.x, pos.z)) ensureTemplatesPresent(level, start);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) PENDING.remove(level);
     }
 
     private static void ensureTemplatesPresent(ServerLevel level, StructureStart start) {

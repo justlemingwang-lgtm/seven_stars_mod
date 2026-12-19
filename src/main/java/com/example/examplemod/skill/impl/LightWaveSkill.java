@@ -2,12 +2,10 @@ package com.example.examplemod.skill.impl;
 
 import com.example.examplemod.Config;
 import com.example.examplemod.entity.LightWaveProjectileEntity;
-import com.example.examplemod.registry.ModEntities;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.skill.Skill;
 import com.example.examplemod.skill.SpellScrollRecipes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -51,13 +49,7 @@ public class LightWaveSkill implements Skill {
 
     @Override
     public boolean cast(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        LightWaveProjectileEntity projectile = new LightWaveProjectileEntity(ModEntities.LIGHT_WAVE_PROJECTILE.get(), level);
-        projectile.setOwner(player);
-        projectile.setPos(player.getX(), player.getEyeY() - 0.15D, player.getZ());
-        projectile.setSkillValues((float) Config.lightWaveDamage, Config.lightWaveRange, 0);
-        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.8F, 0.4F);
-        level.addFreshEntity(projectile);
+        LightWaveProjectileEntity.castBeam(player, (float) Config.lightWaveDamage, Config.lightWaveRange);
         return true;
     }
 }

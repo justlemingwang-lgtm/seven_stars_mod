@@ -1,5 +1,8 @@
 {
   "parent": "minecraft:block/cross",
-  "textures": { "cross": "minecraft:block/iron_bars", "particle": "minecraft:block/iron_bars" },
+  "textures": {
+    "cross": "sevenstars:block/azure_seal_chain_broken",
+    "particle": "sevenstars:block/azure_seal_chain_broken"
+  },
   "render_type": "cutout"
 }

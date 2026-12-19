@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.EquipmentSlot;
+import com.example.examplemod.stage2.QiDamageRules;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class LightWaveProjectileEntity extends ThrowableItemProjectile {
     private float damage = 4.0F;
@@ -52,38 +53,53 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
         return ModItems.SPELL_FRAGMENT.get();
     }
 
+    // Cultists keep their slow, dodgeable projectile. The player's beam resolves immediately.
+    public static void castBeam(ServerPlayer caster, float damage, double range) {
+        Vec3 start = caster.getEyePosition();
+        HitResult hit = SkillEffectEntity.trace(caster, start, start.add(caster.getLookAngle().scale(range)), 0.04);
+        SkillEffectEntity.spawn(caster, SkillEffectEntity.Art.LIGHT, start, hit.getLocation().distanceTo(start));
+        if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target) {
+            applyHit(caster, target, damage);
+        } else if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
+            tryActivateSoulLamp(caster.serverLevel(), block);
+        }
+    }
+
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && result.getEntity() != getOwner()) {
-            float appliedDamage = target instanceof TormentedWraithEntity wraith && wraith.isManifested()
-                    ? damage * Stage2Constants.WRAITH_LIGHTWAVE_DAMAGE_MULTIPLIER
-                    : damage;
-            if (getOwner() instanceof ServerPlayer caster) {
-                SkillManager.applySkillDamage(caster, target, appliedDamage);
-            } else {
-                target.hurt(damageSources().magic(), appliedDamage);
-            }
-            if (target instanceof Player player && target.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.TRIANGLE_ARMOR.get())) {
-                SkillDisableManager.disableSkill(player, SkillIds.TRIANGLE, Stage2Constants.TRIANGLE_DISABLE_TICKS_BY_LIGHTWAVE);
-            }
+            if (getOwner() instanceof ServerPlayer caster) applyHit(caster, target, damage);
+            else applyHit(null, target, damage);
             discard();
+        }
+    }
+
+    private static void applyHit(ServerPlayer caster, LivingEntity target, float damage) {
+        float appliedDamage = target instanceof TormentedWraithEntity wraith && wraith.isManifested()
+                ? damage * Stage2Constants.WRAITH_LIGHTWAVE_DAMAGE_MULTIPLIER
+                : damage;
+        if (caster != null) {
+            if (!SkillManager.applySkillDamage(caster, target, appliedDamage)) return;
+            SkillManager.applySkillQiDrain(caster, target, com.example.examplemod.Config.lightWaveQiCost);
+        } else {
+            if (!target.hurt(target.damageSources().magic(), appliedDamage)) return;
+        }
+        if (target instanceof Player player && QiDamageRules.wears(player, ModItems.TRIANGLE_ARMOR.get())) {
+            SkillDisableManager.disableSkill(player, SkillIds.TRIANGLE, Stage2Constants.TRIANGLE_DISABLE_TICKS_BY_LIGHTWAVE);
         }
     }
 
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!level().isClientSide() && result instanceof BlockHitResult blockHitResult) {
-            tryActivateSoulLamp(blockHitResult);
+        if (level() instanceof ServerLevel serverLevel && result instanceof BlockHitResult blockHitResult) {
+            tryActivateSoulLamp(serverLevel, blockHitResult);
             discard();
         }
     }
 
-    private void tryActivateSoulLamp(BlockHitResult result) {
-        if (!(level() instanceof ServerLevel serverLevel)) {
-            return;
-        }
+    private static void tryActivateSoulLamp(ServerLevel serverLevel, BlockHitResult result) {
         BlockState state = serverLevel.getBlockState(result.getBlockPos());
         if (!state.is(ModBlocks.SOUL_CALMING_LAMP.get()) || !state.hasProperty(SoulCalmingLampBlock.ACTIVE)
                 || state.getValue(SoulCalmingLampBlock.ACTIVE)) {

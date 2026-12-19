@@ -77,7 +77,10 @@ public final class TriangleStoneTownStructure extends Structure {
         int z = context.chunkPos().getMiddleBlockZ();
         int surfaceY = context.chunkGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
                 context.heightAccessor(), context.randomState());
-        if (surfaceY <= TOWN_ENTRY_Y + 4) {
+        int groundY = context.chunkGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,
+                context.heightAccessor(), context.randomState());
+        if (groundY < surfaceY || surfaceY <= TOWN_ENTRY_Y + 4
+                || surfaceY + 10 >= context.heightAccessor().getMaxBuildHeight()) {
             return Optional.empty();
         }
         BlockPos anchor = new BlockPos(x, surfaceY, z);
@@ -144,9 +147,21 @@ public final class TriangleStoneTownStructure extends Structure {
         BlockPos layoutCenter = townSquare.getBoundingBox().getCenter();
         int townBuildCeiling = Math.min(maxBuildHeight, TOWN_MAX_Y + 6);
 
-        // Stronghold pieces are expanded in random pending-child order rather than breadth-first order.
+        // Reserve the route to the vault before random branches can occupy its footprint.
         while (!pending.isEmpty() && roomCount < MAX_PIECES) {
-            PendingConnector opening = pending.remove(random.nextInt(pending.size()));
+            int priority = -1;
+            for (int i = 0; i < pending.size(); i++) {
+                CompoundTag tag = pending.get(i).connector().nbt();
+                if (tag == null) continue;
+                String pool = tag.getString("pool");
+                if (pool.endsWith("/descent_pool") || pool.endsWith("/lower_hub_pool")
+                        || pool.endsWith("/observation_pool") || pool.endsWith("/sealed_pool")
+                        || pool.endsWith("/core_vault_pool")) {
+                    priority = i;
+                    break;
+                }
+            }
+            PendingConnector opening = pending.remove(priority >= 0 ? priority : random.nextInt(pending.size()));
             if (opening.depth() >= MAX_DEPTH) {
                 continue;
             }
@@ -177,7 +192,7 @@ public final class TriangleStoneTownStructure extends Structure {
             return null;
         }
 
-        List<WeightedRoom> pool = roomsForPool(parentNbt.getString("pool"));
+        List<WeightedRoom> pool = new ArrayList<>(roomsForPool(parentNbt.getString("pool")));
         if (pool.isEmpty()) {
             return null;
         }
@@ -185,8 +200,10 @@ public final class TriangleStoneTownStructure extends Structure {
         Direction parentFacing = JigsawBlock.getFrontFacing(opening.connector().state());
         BlockPos attachmentPosition = opening.connector().pos().relative(parentFacing);
 
-        for (int attempt = 0; attempt < CANDIDATE_ATTEMPTS; attempt++) {
+        for (int attempt = 0; attempt < CANDIDATE_ATTEMPTS && !pool.isEmpty(); attempt++) {
             WeightedRoom selected = chooseWeighted(pool, random, opening.parent().assetName());
+            // All rotations and connectors are exhausted below. Retrying this room cannot help.
+            pool.remove(selected);
             Rotation[] rotations = shuffledRotations(random);
             for (Rotation rotation : rotations) {
                 List<StructureTemplate.StructureBlockInfo> entries = jigsawBlocks(

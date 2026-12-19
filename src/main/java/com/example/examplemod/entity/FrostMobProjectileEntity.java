@@ -2,6 +2,7 @@ package com.example.examplemod.entity;
 
 import com.example.examplemod.Config;
 import com.example.examplemod.qi.QiManager;
+import com.example.examplemod.skill.SkillManager;
 import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.registry.ModItems;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -46,8 +47,8 @@ public class FrostMobProjectileEntity extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && result.getEntity() != getOwner()) {
-            target.hurt(damageSources().magic(), damage);
-            QiManager.drainQi(target, drainQi);
+            if (!SkillManager.hurtWithExplicitQi(target, damageSources().magic(), damage)) { discard(); return; }
+            SkillManager.applyCombatQiDrain(target, drainQi);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0));
             applyQiExhaustion(target);
             discard();

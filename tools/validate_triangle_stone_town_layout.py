@@ -90,13 +90,17 @@ def generate_attempt(templates, pools, rng):
             pending.append((connector, 2))
 
     while pending and len(rooms) < 72:
-        connector, depth = pending.pop(rng.randrange(len(pending)))
+        priority = [i for i, (door, _) in enumerate(pending)
+                    if door[2]["pool"][1].rsplit("/", 1)[-1] in
+                    {"descent_pool", "lower_hub_pool", "observation_pool", "sealed_pool", "core_vault_pool"}]
+        connector, depth = pending.pop(priority[0] if priority else rng.randrange(len(pending)))
         if depth >= 50:
             continue
-        candidates = pools[connector[2]["pool"][1].rsplit("/", 1)[-1]]
+        candidates = list(pools[connector[2]["pool"][1].rsplit("/", 1)[-1]])
         placed = None
-        for _attempt in range(5):
+        for _attempt in range(min(5, len(candidates))):
             name = choose_candidate(candidates, rng)
+            candidates.remove(name)
             rotations = list(ROTATIONS)
             rng.shuffle(rotations)
             for rotation in rotations:

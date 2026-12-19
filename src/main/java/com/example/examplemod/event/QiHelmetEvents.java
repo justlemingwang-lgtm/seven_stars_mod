@@ -20,7 +20,8 @@ public class QiHelmetEvents {
         if (event.getSlot() != EquipmentSlot.HEAD) {
             return;
         }
-        boolean nowWearing = event.getTo().is(ModItems.QI_HELMET.get());
+        boolean nowWearing = event.getTo().is(ModItems.QI_HELMET.get())
+                && !player.hasEffect(com.example.examplemod.registry.ModEffects.ARMOR_BREAK.get());
         boolean wasWearing = event.getFrom().is(ModItems.QI_HELMET.get());
         if (nowWearing && !wasWearing) {
             QiManager.setMaxQi(player, Config.qiHelmetMaxQi, true);

@@ -21,8 +21,8 @@ public class SevenStarScrollHelper {
     public static List<String> getSkills(ItemStack stack) {
         int slots = getSlotCount(stack);
         List<String> skills = new ArrayList<>();
-        CompoundTag tag = stack.getOrCreateTag();
-        ListTag list = tag.getList(SKILLS_TAG, Tag.TAG_STRING);
+        CompoundTag tag = stack.getTag();
+        ListTag list = tag == null ? new ListTag() : tag.getList(SKILLS_TAG, Tag.TAG_STRING);
         for (int i = 0; i < slots; i++) {
             skills.add(i < list.size() ? list.getString(i) : "");
         }

@@ -5,27 +5,24 @@ import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.network.RemoveSkillFromScrollPacket;
 import com.example.examplemod.network.UnlockSkillPacket;
 import com.example.examplemod.network.WriteSkillToScrollPacket;
-import com.example.examplemod.skill.SevenStarScrollHelper;
-import com.example.examplemod.skill.SkillEntryHelper;
-import com.example.examplemod.skill.Skill;
-import com.example.examplemod.skill.SkillRegistry;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
+import com.example.examplemod.skill.*;
+import com.example.examplemod.skill.impl.AzureDragonSkill;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class SkillTreeScreen extends Screen {
     private final InteractionHand hand;
     private Skill selectedSkill;
-    private int selectedSlot = -1;
-    private int pageTier;
+    private int selectedSlot, pageTier, left, top, span;
+    private int revision;
+    private List<String> slots = List.of();
 
     public SkillTreeScreen(Component title, InteractionHand hand) {
         super(title);
@@ -34,138 +31,167 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     protected void init() {
+        span = Math.min(422, width - 10);
+        left = (width - span) / 2;
+        top = (height - 218) / 2;
         rebuild();
+    }
+
+    @Override
+    public void tick() {
+        // Read the current stack, including server slot replacements and off-hand writes.
+        if (revision != ClientSkillData.revision() || !slots.equals(currentSlots())) rebuild();
+    }
+
+    private List<String> currentSlots() {
+        return minecraft.player == null ? List.of() : SevenStarScrollHelper.getSkills(minecraft.player.getItemInHand(hand));
+    }
+
+    private boolean unlocked(Skill skill) {
+        return skill.unlocksSeries() ? ClientSkillData.isSeriesUnlocked(skill.series()) : ClientSkillData.isUnlocked(skill.id());
+    }
+
+    private void changePage(int delta) {
+        int page = Math.max(0, Math.min(maxTier(), pageTier + delta));
+        if (page == pageTier) return;
+        pageTier = page;
+        selectedSkill = null;
+        rebuild();
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double delta) {
+        if (delta != 0) changePage(delta > 0 ? -1 : 1);
+        return true;
     }
 
     private void rebuild() {
         clearWidgets();
-        int left = 24;
-        int top = 36;
+        slots = currentSlots();
+        revision = ClientSkillData.revision();
+        if (selectedSlot >= slots.size()) selectedSlot = 0;
         int i = 0;
         for (Skill skill : pageSkills()) {
-            if (skill.tier() > 0 && skill.rank() != com.example.examplemod.skill.SkillRank.NORMAL) {
-                continue;
-            }
-            int y = top + i * 28;
-            boolean unlocked = skill.unlocksSeries() ? ClientSkillData.isSeriesUnlocked(skill.series()) : ClientSkillData.isUnlocked(skill.id());
-            Component label = (skill.unlocksSeries() ? SkillEntryHelper.seriesDisplayName(skill.series()) : skill.displayName()).copy()
-                    .withStyle(unlocked ? ChatFormatting.GREEN : ChatFormatting.GRAY);
+            if (selectedSkill == null) selectedSkill = skill;
+            Component name = skill.unlocksSeries()
+                    ? SkillEntryHelper.seriesDisplayName(skill.series()) : skill.displayName();
+            Component label = Component.literal(font.plainSubstrByWidth(name.getString(), 90))
+                    .withStyle(unlocked(skill) ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GRAY);
             addRenderableWidget(Button.builder(label, button -> {
                 selectedSkill = skill;
                 rebuild();
-            }).bounds(left, y, 126, 20).build());
+            }).tooltip(Tooltip.create(name)).bounds(left + 32, top + 33 + i * 26, 102, 20).build());
             i++;
         }
+        addRenderableWidget(Button.builder(Component.literal("<"), b -> changePage(-1))
+                .bounds(left + 8, top + 6, 18, 18).build()).active = pageTier > 0;
+        addRenderableWidget(Button.builder(Component.literal(">"), b -> changePage(1))
+                .bounds(left + 116, top + 6, 18, 18).build()).active = pageTier < maxTier();
 
-        addRenderableWidget(Button.builder(Component.literal("<"), button -> {
-            if (pageTier > 0) {
-                pageTier--;
-                selectedSkill = null;
-                rebuild();
-            }
-        }).bounds(24, 8, 22, 20).build()).active = pageTier > 0;
+        int action = (span - 24) / 3;
+        boolean learned = selectedSkill != null && unlocked(selectedSkill);
+        addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.unlock"),
+                b -> ModNetwork.CHANNEL.sendToServer(new UnlockSkillPacket(selectedSkill.id())))
+                .bounds(left + 8, top + 189, action, 20).build()).active = selectedSkill != null && !learned;
+        addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.write"),
+                b -> ModNetwork.CHANNEL.sendToServer(new WriteSkillToScrollPacket(hand, selectedSlot, selectedSkill.id())))
+                .bounds(left + 12 + action, top + 189, action, 20).build()).active = learned && !slots.isEmpty();
+        addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.clear"),
+                b -> ModNetwork.CHANNEL.sendToServer(new RemoveSkillFromScrollPacket(hand, selectedSlot)))
+                .bounds(left + 16 + 2 * action, top + 189, action, 20).build()).active =
+                !slots.isEmpty() && !slots.get(selectedSlot).isBlank();
 
-        addRenderableWidget(Button.builder(Component.literal(">"), button -> {
-            if (pageTier < maxTier()) {
-                pageTier++;
-                selectedSkill = null;
-                rebuild();
-            }
-        }).bounds(52, 8, 22, 20).build()).active = pageTier < maxTier();
-
-        addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.unlock"), button -> {
-            if (selectedSkill != null) {
-                ModNetwork.CHANNEL.sendToServer(new UnlockSkillPacket(selectedSkill.id()));
-            }
-        }).bounds(width - 150, height - 54, 56, 20).build());
-
-        addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.write"), button -> {
-            if (selectedSkill != null && selectedSlot >= 0) {
-                ModNetwork.CHANNEL.sendToServer(new WriteSkillToScrollPacket(hand, selectedSlot, selectedSkill.id()));
-            }
-        }).bounds(width - 88, height - 54, 56, 20).build());
-
-        addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.clear"), button -> {
-            if (selectedSlot >= 0) {
-                ModNetwork.CHANNEL.sendToServer(new RemoveSkillFromScrollPacket(hand, selectedSlot));
-            }
-        }).bounds(width - 88, height - 30, 56, 20).build());
-
-        List<String> slots = currentSlots();
         for (int slot = 0; slot < slots.size(); slot++) {
-            int x = 24 + slot * 72;
-            int y = height - 84;
-            int finalSlot = slot;
-            String skillId = slots.get(slot);
-            Component slotLabel = Component.literal((slot + 1) + ": " + skillName(skillId));
-            addRenderableWidget(Button.builder(slotLabel, button -> {
-                selectedSlot = finalSlot;
+            int cell = (span - 16) / slots.size();
+            int index = slot;
+            String id = slots.get(slot);
+            Component name = id.isBlank() ? Component.translatable("screen.sevenstars.empty_slot") : SkillEntryHelper.displayName(id);
+            String label = id.isBlank() ? "-" : font.plainSubstrByWidth(name.getString(), cell - 10);
+            addRenderableWidget(Button.builder(Component.literal(label), b -> {
+                selectedSlot = index;
                 rebuild();
-            }).bounds(x, y, 66, 20).build());
+            }).tooltip(Tooltip.create(name)).bounds(left + 10 + slot * cell, top + 160, cell - 4, 20).build());
+        }
+    }
+
+    static void frame(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x, y, x + w, y + h, 0xff171621);
+        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xffb88a52);
+        g.fill(x + 3, y + 3, x + w - 3, y + h - 3, 0xff293445);
+        g.fill(x + 5, y + 5, x + w - 5, y + 26, 0xff172131);
+        for (int dx : new int[]{1, w - 5}) {
+            for (int dy : new int[]{1, h - 5}) g.fill(x + dx, y + dy, x + dx + 4, y + dy + 4, 0xffffd87b);
         }
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
-        graphics.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF);
-        graphics.drawString(font, Component.translatable("screen.sevenstars.tier_page", pageTier), 80, 14, 0xFFFFFF, false);
-        graphics.drawString(font, Component.translatable("screen.sevenstars.skill_tree"), 24, 24, 0xFFFFFF, false);
-        graphics.drawString(font, Component.literal("Slots"), 24, height - 100, 0xFFFFFF, false);
-
-        int detailX = width / 2;
-        int detailY = 38;
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        renderBackground(g);
+        frame(g, left, top, span, 218);
+        g.drawCenteredString(font, Component.translatable("screen.sevenstars.tier_page", pageTier), left + 71, top + 11, 0xffda8a);
+        g.drawCenteredString(font, title, left + (span + 134) / 2, top + 11, 0xffefba);
         int i = 0;
         for (Skill skill : pageSkills()) {
-            if (skill.tier() > 0 && skill.rank() != com.example.examplemod.skill.SkillRank.NORMAL) {
-                continue;
-            }
-            graphics.renderItem(skill.icon(), 28, 38 + i * 28);
-            i++;
+            int y = top + 33 + i++ * 26;
+            if (skill == selectedSkill) g.fill(left + 8, y - 2, left + 136, y + 22, 0xffa98043);
+            g.renderItem(skill.icon(), left + 11, y + 2);
         }
+        int x = left + 148, available = span - 162;
+        g.fill(x - 6, top + 31, left + span - 8, top + 140, 0xff172131);
         if (selectedSkill != null) {
-            graphics.renderItem(selectedSkill.icon(), detailX - 22, detailY - 4);
-            graphics.drawString(font, selectedSkill.displayName(), detailX, detailY, 0xFFE680, false);
-            graphics.drawString(font, selectedSkill.description(), detailX, detailY + 16, 0xCCCCCC, false);
-            graphics.drawString(font, Component.translatable("screen.sevenstars.skill_qi_cost", selectedSkill.qiCost()), detailX, detailY + 34, 0x66DDFF, false);
-            graphics.drawString(font, Component.translatable("screen.sevenstars.skill_cooldown", selectedSkill.cooldownTicks()), detailX, detailY + 48, 0xCCCCCC, false);
-            graphics.drawString(font, Component.translatable("screen.sevenstars.unlock_cost"), detailX, detailY + 66, 0xFFFFFF, false);
-            int y = detailY + 82;
-            for (ItemStack cost : selectedSkill.unlockCost()) {
-                graphics.renderItem(cost, detailX, y - 4);
-                graphics.drawString(font, Component.literal(cost.getCount() + " x ").append(cost.getHoverName()), detailX + 20, y, 0xCCCCCC, false);
-                y += 18;
+            if (selectedSkill instanceof AzureDragonSkill || selectedSkill.series() == SkillSeries.IRON_CHAIN) {
+                g.drawString(font, SkillEntryHelper.seriesDisplayName(selectedSkill.series()), x, top + 37, 0xffda8a);
+                int row = top + 53;
+                for (SkillRank rank : SkillRank.values()) {
+                    Skill art = SkillRegistry.getBySeriesRank(selectedSkill.series(), rank).orElse(null);
+                    if (art == null) continue;
+                    g.renderItem(art.icon(), x, row);
+                    String label = art.displayName().getString() + "  " + art.qiCost() + " / "
+                            + String.format(java.util.Locale.ROOT, "%.1fs", art.cooldownTicks() / 20F);
+                    g.drawString(font, font.plainSubstrByWidth(label, available - 19), x + 19, row + 4, 0x81e8ec);
+                    if (mouseX >= x && mouseX < x + available && mouseY >= row && mouseY < row + 20)
+                        g.renderTooltip(font, font.split(art.description(), 200), mouseX, mouseY);
+                    row += 20;
+                }
+            } else {
+                g.drawString(font, selectedSkill.displayName(), x, top + 37, 0xffda8a);
+                g.drawString(font, Component.translatable("screen.sevenstars.skill_qi_cost", selectedSkill.qiCost()), x, top + 50, 0x81e8ec);
+                g.drawString(font, Component.translatable("screen.sevenstars.skill_cooldown", selectedSkill.cooldownTicks()), x, top + 61, 0xb2c7e1);
+                int y = top + 76;
+                for (var line : font.split(selectedSkill.description(), available)) {
+                    if (y > top + 103) break;
+                    g.drawString(font, line, x, y, 0xe4e7ed);
+                    y += 10;
+                }
             }
+            if (unlocked(selectedSkill)) {
+                g.drawString(font, Component.translatable("screen.sevenstars.mastered"), x, top + 120, 0x99ebaa);
+            } else if (selectedSkill.series() == SkillSeries.IRON_CHAIN) {
+                g.drawString(font, Component.translatable("screen.sevenstars.chain_trial"), x, top + 120, 0xffda8a);
+            } else {
+                g.drawString(font, Component.translatable(selectedSkill instanceof AzureDragonSkill
+                        ? "screen.sevenstars.azure_proof" : "screen.sevenstars.unlock_cost"), x, top + 120, 0xffda8a);
+                for (ItemStack cost : selectedSkill.unlockCost()) g.renderItem(cost, left + span - 32, top + 116);
+            }
+            if (!(selectedSkill instanceof AzureDragonSkill) && selectedSkill.series() != SkillSeries.IRON_CHAIN && mouseX >= x && mouseX < x + available && mouseY >= top + 76 && mouseY < top + 113)
+                g.renderTooltip(font, font.split(selectedSkill.description(), 200), mouseX, mouseY);
         }
-        if (selectedSlot >= 0) {
-            graphics.drawString(font, Component.translatable("screen.sevenstars.selected_slot", selectedSlot + 1), 24, height - 116, 0xFFE680, false);
+        if (!slots.isEmpty()) {
+            int cell = (span - 16) / slots.size(), sx = left + 8 + selectedSlot * cell;
+            g.fill(sx, top + 158, sx + cell, top + 182, 0xffffcf75);
+            g.drawString(font, Component.translatable("screen.sevenstars.selected_slot", selectedSlot + 1),
+                    left + 10, top + 145, 0xffda8a);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
-    }
-
-    private List<String> currentSlots() {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null) {
-            return List.of();
-        }
-        ItemStack stack = minecraft.player.getItemInHand(hand);
-        return new ArrayList<>(SevenStarScrollHelper.getSkills(stack));
-    }
-
-    private String skillName(String skillId) {
-        if (skillId == null || skillId.isBlank()) {
-            return "-";
-        }
-        return SkillEntryHelper.displayName(skillId).getString();
+        super.render(g, mouseX, mouseY, partial);
     }
 
     private List<Skill> pageSkills() {
-        return SkillRegistry.all().stream()
-                .filter(skill -> skill.tier() == pageTier)
-                .toList();
+        return SkillRegistry.all().stream().filter(s -> s.tier() == pageTier && s.rank() == SkillRank.NORMAL).toList();
     }
 
     private int maxTier() {
         return SkillRegistry.all().stream().mapToInt(Skill::tier).max().orElse(0);
     }
+
+    @Override public boolean isPauseScreen() { return false; }
 }

@@ -1,34 +1,36 @@
 package com.example.examplemod.stage2;
 
+import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.registry.ModItems;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
 import com.example.examplemod.stage3.ArmorDisableManager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotResult;
 
 public final class QiDamageRules {
-    private QiDamageRules() {
+    public static final String SLOT = "sevenstars_defense";
+
+    private QiDamageRules() {}
+
+    public static ItemStack equipped(Player player) {
+        return CuriosApi.getCuriosInventory(player).resolve()
+                .flatMap(inv -> inv.findCurio(SLOT, 0))
+                .map(SlotResult::stack).orElse(ItemStack.EMPTY);
     }
 
-    public static boolean hasActiveGoatHorn(Player player) {
-        return !player.isCreative()
-                && !player.isSpectator()
-                && player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.GOAT_HORN_ARMOR.get())
-                && !ArmorDisableManager.isArmorDisabled(player)
-                && !SkillDisableManager.isSkillDisabled(player, SkillIds.GOAT_HORN);
-    }
-
-    public static boolean blocksRegularQiLoss(Player player, DamageSource source) {
-        // 羊角只抵消常规气损，不抵消生命伤害；技能是否绕过后续接入 DamageSource tag。
-        return hasActiveGoatHorn(player) && !bypassesGoatHorn(source);
+    public static boolean wears(Player player, Item item) {
+        return equipped(player).is(item);
     }
 
     public static boolean blocksRegularQiDrain(Player player) {
-        return hasActiveGoatHorn(player);
-    }
-
-    public static boolean bypassesGoatHorn(DamageSource source) {
-        // TODO wire sevenstars:bypass_goat_horn / regular_qi_loss / armor_breaking_skill damage tags.
-        return false;
+        if (ArmorDisableManager.isArmorDisabled(player)) return false;
+        ItemStack stack = equipped(player);
+        if (stack.is(ModItems.GOAT_HORN_ARMOR.get()))
+            return !SkillDisableManager.isSkillDisabled(player, SkillIds.GOAT_HORN);
+        if (stack.is(ModItems.TRIANGLE_ARMOR.get()))
+            return !SkillDisableManager.isSkillDisabled(player, SkillIds.TRIANGLE);
+        return stack.is(ModItems.POTTERY_BOWL.get()) && !player.hasEffect(ModEffects.BOWL_SEALED.get());
     }
 }

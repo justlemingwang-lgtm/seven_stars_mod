@@ -7,4 +7,9 @@ public class CooldownChestplateItem extends ArmorItem {
     public CooldownChestplateItem(Properties properties) {
         super(ArmorMaterials.IRON, Type.CHESTPLATE, properties);
     }
+
+    @Override
+    public boolean canBeDepleted() {
+        return false;
+    }
 }

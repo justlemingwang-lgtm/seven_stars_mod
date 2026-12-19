@@ -1,6 +1,7 @@
 package com.example.examplemod.entity;
 
 import com.example.examplemod.qi.QiManager;
+import com.example.examplemod.skill.SkillManager;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -54,8 +55,8 @@ public class BlackManeHoundEntity extends Monster {
             nextPounceTime = tickCount + 100;
             double damage = 4.0D + (lowQi ? 2.0D : 0.0D);
             int drain = 10 + (lowQi ? 5 : 0);
-            target.hurt(damageSources().mobAttack(this), (float) damage + scratchBonus(target));
-            QiManager.drainQi(target, drain);
+            if (!SkillManager.hurtWithExplicitQi(target, damageSources().mobAttack(this), (float) damage + scratchBonus(target))) return;
+            SkillManager.applyCombatQiDrain(target, drain);
             SCRATCHED.put(target.getUUID(), level().getGameTime() + 80);
             target.knockback(0.25D, getX() - target.getX(), getZ() - target.getZ());
         }

@@ -48,8 +48,8 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
         super.onHitEntity(result);
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && target != getOwner()) {
             if (getOwner() instanceof ServerPlayer caster) {
-                SkillManager.applySkillDamage(caster, target, damage);
-                SkillManager.applySkillQiDrain(caster, target, drainQi);
+                if (SkillManager.applySkillDamage(caster, target, damage))
+                    SkillManager.applySkillQiDrain(caster, target, drainQi);
             } else {
                 target.hurt(damageSources().magic(), damage);
             }
@@ -69,6 +69,12 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
 
     @Override
     public void tick() {
+        try (var attack = com.example.examplemod.relic.TrialAttack.resume(this)) {
+            tickCast();
+        }
+    }
+
+    private void tickCast() {
         super.tick();
         if (!level().isClientSide() && distanceToSqr(startX, startY, startZ) > maxRange * maxRange) {
             discard();

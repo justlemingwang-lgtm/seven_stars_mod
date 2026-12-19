@@ -18,6 +18,10 @@ public final class AzureDragonScaleItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            if (player.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND) {
+                com.example.examplemod.relic.RelicEvents.locate(serverPlayer, "riverside_kiln");
+                return InteractionResultHolder.success(player.getItemInHand(hand));
+            }
             boolean unlocked = CodexProgress.unlock(serverPlayer, CodexProgress.AZURE_DRAGON);
             serverPlayer.displayClientMessage(Component.translatable(unlocked
                     ? "message.sevenstars.codex.azure_dragon_unlocked"

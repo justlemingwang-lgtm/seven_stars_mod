@@ -1,0 +1,109 @@
+package com.example.examplemod.codex;
+
+import java.util.List;
+
+/** Ordered reading list shared by the progress packet and the client. IDs are stable across saves. */
+public final class CodexIndex {
+    private CodexIndex() {}
+
+    public enum Kind { TOPIC, CRAFT, WRITE, SKILL }
+    public record Entry(Kind kind, String id) {}
+    public record Chapter(int stage, String id, String icon, List<Entry> entries) {
+        public String unlockKey() {
+            return stage >= 3 ? CodexProgress.AZURE_DRAGON : id;
+        }
+    }
+
+    private static Entry topic(String id) { return new Entry(Kind.TOPIC, id); }
+    private static Entry craft(String id) { return new Entry(Kind.CRAFT, id); }
+    private static Entry write(String id) { return new Entry(Kind.WRITE, id); }
+    private static Entry skill(String id) { return new Entry(Kind.SKILL, id); }
+
+    public static final List<Chapter> CHAPTERS = List.of(
+            new Chapter(0, "stage0.introduction", "seven_stars_codex", List.of(
+                    topic("route"), topic("route_end"),
+                    topic("manual"), craft("seven_stars_codex"))),
+            new Chapter(0, "stage0.qi", "qi_crystal_shard", List.of(
+                    topic("ore"), topic("collapse"),
+                    craft("qi_crystal_block_from_shards"), craft("qi_crystal_shards_from_block"),
+                    craft("qi_crystal_bricks"), craft("qi_crystal_lamp"))),
+            new Chapter(0, "stage0.spellcasting", "seven_star_scroll", List.of(
+                    topic("scrolls"), craft("writing_table"),
+                    topic("copy"), topic("controls"))),
+            new Chapter(0, "stage0.basic_spells", "light_wave_scroll", List.of(
+                    skill("light_wave"), write("light_wave"),
+                    skill("seven_star"), write("seven_star"),
+                    skill("six_meridian_sword"), write("six_meridian_sword"),
+                    skill("golden_finger"), write("golden_finger"))),
+            new Chapter(0, "stage0.supplies", "qi_crystal_candy", List.of(
+                    topic("food"), craft("qi_crystal_candy"),
+                    craft("star_mane_apple"), craft("frost_crystal_cake_slice"),
+                    craft("hound_jerky_from_beef"), craft("hound_jerky_from_porkchop"))),
+            new Chapter(1, "stage1.journey", "spell_fragment", List.of(
+                    topic("tier1"), topic("tier2"))),
+            new Chapter(1, "stage1.pegasus", "star_rein_bell", List.of(
+                    topic("stable"), skill("pegasus_step"),
+                    write("pegasus_step"), topic("horse_kit"),
+                    craft("star_hoof_fragments_from_complete_star_hoof"), craft("star_rein_bell"),
+                    craft("star_hoof_spear"), craft("star_hoof_charm_block"))),
+            new Chapter(1, "stage1.ice_dipper", "ice_dipper_gauge", List.of(
+                    topic("observatory"), skill("ice_dipper_shot"),
+                    write("ice_dipper_shot"), topic("ice_kit"),
+                    craft("frost_powder_from_frost_marrow_crystal"), craft("ice_dipper_gauge"),
+                    craft("frost_marrow_wand"), craft("frost_marrow_candle"))),
+            new Chapter(1, "stage1.hound_claw", "cracked_claw_dagger", List.of(
+                    topic("kennel"), skill("hound_claw"),
+                    write("hound_claw"), topic("hound_kit"),
+                    craft("cracked_claw_bone_from_hound_fang"), craft("qi_hunter_collar"),
+                    craft("cracked_claw_dagger"), craft("claw_trophy_rack"))),
+            new Chapter(2, "stage2.overview", "goat_horn_armor", List.of(
+                    topic("curios"), topic("counter"))),
+            new Chapter(2, "stage2.goat_temple", "goat_horn_altar", List.of(
+                    topic("temple"), topic("altar"))),
+            new Chapter(2, "stage2.goat_horn", "complete_goat_horn", List.of(
+                    topic("horn_cost"), craft("goat_horn_armor"),
+                    skill("goat_horn"), write("goat_horn"),
+                    craft("goat_horn_pedestal"))),
+            new Chapter(2, "stage2.triangle_town", "soul_calming_lamp", List.of(
+                    topic("town"), topic("wraith"),
+                    craft("soul_calming_lamp"))),
+            new Chapter(2, "stage2.triangle", "triangle_armor", List.of(
+                    topic("vault"), craft("triangle_armor"),
+                    skill("seven_scattered_strikes"), write("seven_scattered_strikes"),
+                    craft("cracked_triangle_stone_bricks"), craft("triangle_core_pillar"))),
+            new Chapter(2, "stage2.chop", "bloody_cleaver", List.of(
+                    topic("butcher"), topic("echo"),
+                    skill("chop"), write("chop"))),
+            new Chapter(3, "stage3.azure_dragon", "azure_dragon_scale", List.of(
+                    topic("sky"), topic("seals"))),
+            new Chapter(3, "stage3.battle", "azure_soul_container", List.of(
+                    topic("dragon_one"), topic("dragon_two"),
+                    topic("dragon_three"))),
+            new Chapter(3, "stage3.arts", "azure_dragon_scroll", List.of(
+                    topic("learn_dragon"), write("azure_cleave"),
+                    skill("azure_cleave"), skill("azure_tail"),
+                    topic("breath"), skill("azure_eightfold"))),
+            new Chapter(4, "stage4.kiln", "suspicious_clay", List.of(
+                    topic("dig"), topic("clay"),
+                    topic("kiln_loot"))),
+            new Chapter(4, "stage4.furnace", "magic_kiln", List.of(
+                    topic("build_kiln"), craft("magic_kiln"),
+                    craft("azure_flame"), topic("fire"))),
+            new Chapter(4, "stage4.bowl", "pottery_bowl", List.of(
+                    craft("pottery_bowl"), skill("full_bowl"),
+                    topic("gold"))),
+            new Chapter(4, "stage4.warship", "ship_hatch", List.of(
+                    topic("ship"), topic("trial"),
+                    topic("waves"), topic("reward"))),
+            new Chapter(4, "stage4.chain", "iron_chain", List.of(
+                    topic("chain_use"), skill("chain_whip"),
+                    skill("chain_bond"), topic("boss_link"),
+                    topic("targets"))),
+            new Chapter(0, "stage0.tools", "qi_helmet", List.of(
+                    topic("test"), craft("qi_helmet"),
+                    craft("cooldown_chestplate"), craft("absorber"),
+                    craft("consumer"))),
+            new Chapter(0, "stage0.collection", "star_rune_tiles", List.of(
+                    topic("decor"), topic("technical")))
+    );
+}

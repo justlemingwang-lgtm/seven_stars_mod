@@ -1,6 +1,8 @@
 package com.example.examplemod.registry;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.entity.SkillEffectEntity;
+import com.example.examplemod.entity.AzureEchoEntity;
 import com.example.examplemod.entity.BlackManeHoundEntity;
 import com.example.examplemod.entity.AncientCultistEntity;
 import com.example.examplemod.entity.AltarCultistEntity;
@@ -25,6 +27,16 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ExampleMod.MODID);
+
+    public static final RegistryObject<EntityType<AzureEchoEntity>> AZURE_ECHO = ENTITIES.register("azure_echo",
+            () -> EntityType.Builder.<AzureEchoEntity>of(AzureEchoEntity::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(5).updateInterval(2).build("azure_echo"));
+
+    public static final RegistryObject<EntityType<SkillEffectEntity>> SKILL_EFFECT = ENTITIES.register("skill_effect",
+            () -> EntityType.Builder.<SkillEffectEntity>of(SkillEffectEntity::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(5).updateInterval(20).build("skill_effect"));
 
     public static final RegistryObject<EntityType<LightWaveProjectileEntity>> LIGHT_WAVE_PROJECTILE = ENTITIES.register("light_wave_projectile",
             () -> EntityType.Builder.<LightWaveProjectileEntity>of(LightWaveProjectileEntity::new, MobCategory.MISC)

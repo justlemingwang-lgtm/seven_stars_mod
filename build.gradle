@@ -1,3 +1,8 @@
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.ow2.asm:asm-tree:9.8' }
+}
+
 plugins {
     id 'eclipse'
     id 'idea'
@@ -16,6 +21,13 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+def devIMBlocker = file('run/dev-libs/imblocker-5.4.6.1.jar')
+def requestedRuns = gradle.startParameter.taskNames.collect { it.tokenize(':').last().toLowerCase(Locale.ROOT) }
+if ('rungametestserver' in requestedRuns) {
+    sourceSets.main.java.srcDir('src/gametest/java')
+    sourceSets.main.resources.srcDir('src/gametest/resources')
+}
+
 minecraft {
     // The mappings can be changed at any time and must be in the following format.
     // Channel:   Version:
@@ -61,6 +73,9 @@ minecraft {
         // applies to all the run configs below
         configureEach {
             workingDirectory project.file('run')
+            // Curios uses SRG mixin targets. Map them to the named Forge development classes.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', file('build/createSrgToMcp/output.srg').absolutePath
 
             // Recommended logging data for a userdev environment
             // The markers can be added/remove as needed separated by commas.
@@ -95,6 +110,7 @@ minecraft {
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
+            workingDirectory project.file('build/game-test-run')
             property 'forge.enabledGameTestNamespaces', mod_id
         }
 
@@ -112,6 +128,15 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
+    maven {
+        name = 'Curios'
+        url = 'https://maven.theillusivec4.top/'
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
+    flatDir {
+        dirs devIMBlocker.parentFile
+        content { includeGroup 'local.dev' }
+    }
     // Put repositories for dependencies here
     // ForgeGradle automatically adds the Forge maven and Maven Central for you
     maven {
@@ -126,6 +151,50 @@ repositories {
     // }
 }
 
+// IMBlocker 5.4.6.1 supports both int and double Window.setGuiScale methods.
+// With SRG refmap remapping enabled for Curios, Mixin 0.8.5 retries the absent
+// int target by name and injects it into the double method. Keep only the 1.20.1
+// callback in a local, disposable copy, after ForgeGradle has mapped the mod.
+def devClientIMBlocker = devIMBlocker.isFile() &&
+        !requestedRuns.any { it in ['runserver', 'rungametestserver', 'rundata'] }
+if (devClientIMBlocker) {
+    def mappedIMBlocker = configurations.create('mappedIMBlocker') {
+        canBeConsumed = false
+        transitive = false
+    }
+    dependencies.add('mappedIMBlocker', fg.deobf('local.dev:imblocker:5.4.6.1'))
+    def clientJar = layout.buildDirectory.file('dev-libs/imblocker-5.4.6.1-mc1.20.1.jar')
+    def prepareIMBlocker = tasks.register('prepareDevIMBlocker') {
+        inputs.files(mappedIMBlocker)
+        outputs.file(clientJar)
+        doLast {
+            def path = 'io/github/reserveword/imblocker/mixin/WindowMixin.class'
+            new java.util.zip.ZipFile(mappedIMBlocker.singleFile).withCloseable { source ->
+                def node = new org.objectweb.asm.tree.ClassNode()
+                new org.objectweb.asm.ClassReader(source.getInputStream(source.getEntry(path))).accept(node, 0)
+                def callback = 'Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V'
+                def removed = node.methods.removeIf {
+                    it.name == 'onScaleFactorChanged' && it.desc == '(I' + callback
+                }
+                if (!removed || !node.methods.any { it.name == 'onScaleFactorChanged' && it.desc == '(D' + callback }) {
+                    throw new GradleException('Unexpected IMBlocker 5.4.6.1 WindowMixin callbacks')
+                }
+                def writer = new org.objectweb.asm.ClassWriter(0)
+                node.accept(writer)
+                new java.util.zip.ZipOutputStream(clientJar.get().asFile.newOutputStream()).withCloseable { out ->
+                    source.entries().each { entry ->
+                        out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                        if (entry.name == path) out.write(writer.toByteArray())
+                        else source.getInputStream(entry).withCloseable { it.transferTo(out) }
+                        out.closeEntry()
+                    }
+                }
+            }
+        }
+    }
+    dependencies.add('runtimeOnly', files(prepareIMBlocker))
+}
+
 dependencies {
     // Specify the version of Minecraft to use.
     // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
@@ -134,6 +203,7 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
+    implementation fg.deobf("top.theillusivec4.curios:curios-forge:5.14.1+${minecraft_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
     runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
@@ -153,6 +223,8 @@ dependencies {
 // When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
 // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
 tasks.named('processResources', ProcessResources).configure {
+    // Editable Blockbench source. The client bakes the generated Java layer.
+    exclude 'assets/sevenstars/models/entity/azure_dragon.bbmodel'
     var replaceProperties = [
             minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
             forge_version: forge_version, forge_version_range: forge_version_range,
@@ -169,6 +241,7 @@ tasks.named('processResources', ProcessResources).configure {
 
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
+    exclude 'com/example/examplemod/SpellCheck*.class', 'data/sevenstars/structures/spellcheck.nbt'
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,

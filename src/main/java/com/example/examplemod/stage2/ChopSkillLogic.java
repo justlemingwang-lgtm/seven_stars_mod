@@ -1,6 +1,9 @@
 package com.example.examplemod.stage2;
 
 import com.example.examplemod.registry.ModItems;
+import com.example.examplemod.entity.SkillEffectEntity;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.sounds.SoundEvents;
 import com.example.examplemod.skill.SkillManager;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,10 +35,12 @@ public final class ChopSkillLogic {
         if (!(attacker.level() instanceof ServerLevel level)) {
             return 0;
         }
-        spawnChopArc(level, attacker, range, halfAngleDegrees);
+        SkillEffectEntity.spawn(attacker, SkillEffectEntity.Art.CHOP, attacker.position(), range);
+        attacker.swing(InteractionHand.MAIN_HAND, true);
+        level.playSound(null, attacker.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, attacker.getSoundSource(), 1F, 0.62F);
         int hits = 0;
         for (LivingEntity target : findTargetsInCone(level, attacker, range, halfAngleDegrees)) {
-            applyChopDamage(attacker, target, damage);
+            if (!applyChopDamage(attacker, target, damage)) continue;
             applyKnockback(attacker, target, knockback);
             applyGoatHornDisableIfNeeded(target, goatHornDisableTicks);
             hits++;
@@ -62,18 +67,20 @@ public final class ChopSkillLogic {
         });
     }
 
-    public static void applyChopDamage(LivingEntity attacker, LivingEntity target, float damage) {
+    public static boolean applyChopDamage(LivingEntity attacker, LivingEntity target, float damage) {
         if (attacker instanceof ServerPlayer player) {
-            SkillManager.applySkillDamage(player, target, damage);
+            if (!SkillManager.applySkillDamage(player, target, damage)) return false;
+            SkillManager.applySkillQiDrain(player, target, Stage2Constants.CHOP_QI_COST);
+            return true;
         } else if (attacker instanceof Mob mob) {
-            target.hurt(mob.damageSources().mobAttack(mob), damage);
+            return target.hurt(mob.damageSources().mobAttack(mob), damage);
         } else {
-            target.hurt(attacker.damageSources().magic(), damage);
+            return target.hurt(attacker.damageSources().magic(), damage);
         }
     }
 
     public static void applyGoatHornDisableIfNeeded(LivingEntity target, int disableTicks) {
-        if (target.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.GOAT_HORN_ARMOR.get()) && target instanceof Player playerTarget
+        if (target instanceof Player playerTarget && QiDamageRules.wears(playerTarget, ModItems.GOAT_HORN_ARMOR.get())
                 && !SkillDisableManager.isSkillDisabled(playerTarget, SkillIds.GOAT_HORN)) {
             // Chop is targeted counterplay: it disables Goat Horn's Qi-loss protection without negating health damage.
             SkillDisableManager.disableSkill(playerTarget, SkillIds.GOAT_HORN, disableTicks);

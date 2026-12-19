@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "sevenstars:magic_kiln",
     "sevenstars:qi_crystal_ore",
     "sevenstars:deepslate_qi_crystal_ore",
     "sevenstars:qi_crystal_block",

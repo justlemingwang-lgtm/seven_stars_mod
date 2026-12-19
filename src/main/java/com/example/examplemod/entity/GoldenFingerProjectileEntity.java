@@ -8,7 +8,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.HitResult;
 
 public class GoldenFingerProjectileEntity extends ThrowableItemProjectile {
@@ -37,32 +41,58 @@ public class GoldenFingerProjectileEntity extends ThrowableItemProjectile {
         return ModItems.SPELL_FRAGMENT.get();
     }
 
-    @Override
-    protected void onHitEntity(EntityHitResult result) {
-        super.onHitEntity(result);
-        if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && result.getEntity() != getOwner()) {
-            if (getOwner() instanceof ServerPlayer caster) {
-                SkillManager.applySkillDamage(caster, target, damage);
-                SkillManager.applySkillQiDrain(caster, target, drainQi);
-            } else {
-                target.hurt(damageSources().magic(), damage);
-            }
-            discard();
-        }
-    }
+    private static final double RADIUS = 1.5;
 
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!level().isClientSide() && result.getType() == HitResult.Type.BLOCK) {
-            discard();
+        if (level().isClientSide || result.getType() == HitResult.Type.MISS) return;
+        if (getOwner() instanceof LivingEntity source) {
+            Vec3 point = result.getLocation();
+            if (result instanceof BlockHitResult block) {
+                point = point.add(Vec3.atLowerCornerOf(block.getDirection().getNormal()).scale(0.02));
+            } else if (result instanceof EntityHitResult entity) {
+                point = new Vec3(point.x, entity.getEntity().getY() + 0.1, point.z);
+            }
+            BlockHitResult floor = SkillEffectEntity.blockHit(source, point, point.add(0, -6, 0));
+            erupt(source, floor.getType() == HitResult.Type.BLOCK ? floor.getLocation() : point);
+        }
+        discard();
+    }
+
+    private void erupt(LivingEntity source, Vec3 base) {
+        SkillEffectEntity.spawn(source, SkillEffectEntity.Art.GOLD, base, RADIUS);
+        level().playSound(null, base.x, base.y, base.z, SoundEvents.AMETHYST_BLOCK_BREAK,
+                source.getSoundSource(), 1.1F, 0.65F);
+        AABB area = new AABB(base, base.add(0, 2.6, 0)).inflate(RADIUS, 0.05, RADIUS);
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, area,
+                t -> t != source && t.isAlive() && !t.isSpectator())) {
+            if (target.position().subtract(base).horizontalDistanceSqr() > RADIUS * RADIUS) continue;
+            if (SkillEffectEntity.blockHit(source, base.add(0, 0.12, 0), target.getBoundingBox().getCenter())
+                    .getType() == HitResult.Type.BLOCK) continue;
+            if (source instanceof ServerPlayer caster) {
+                if (SkillManager.applySkillDamage(caster, target, damage))
+                    SkillManager.applySkillQiDrain(caster, target, drainQi);
+            } else {
+                target.hurt(damageSources().magic(), damage);
+            }
         }
     }
 
     @Override
     public void tick() {
+        try (var attack = com.example.examplemod.relic.TrialAttack.resume(this)) {
+            tickCast();
+        }
+    }
+
+    private void tickCast() {
         super.tick();
-        if (!level().isClientSide() && distanceToSqr(startX, startY, startZ) > maxRange * maxRange) {
+        if (!level().isClientSide && !isRemoved() && (tickCount > 100 || distanceToSqr(startX, startY, startZ) >= maxRange * maxRange)) {
+            if (getOwner() instanceof LivingEntity source) {
+                BlockHitResult floor = SkillEffectEntity.blockHit(source, position(), position().add(0, -6, 0));
+                if (floor.getType() == HitResult.Type.BLOCK) erupt(source, floor.getLocation());
+            }
             discard();
         }
     }

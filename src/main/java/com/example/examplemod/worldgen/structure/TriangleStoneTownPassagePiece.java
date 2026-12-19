@@ -228,6 +228,14 @@ public final class TriangleStoneTownPassagePiece extends StructurePiece {
         fillEntranceBox(level, chunkBounds, BRICKS, centerX - 1, 1, centerZ - 1,
                 centerX + 1, height - 2, centerZ + 1);
 
+        // Recess the lights in the central shaft, outside the headroom of the flight.
+        for (int y = 3; y < height - 2; y += 5) {
+            for (int side : new int[]{-1, 1}) {
+                placeEntranceBlock(level, chunkBounds, Blocks.SEA_LANTERN.defaultBlockState(), centerX + side, y, centerZ);
+                placeEntranceBlock(level, chunkBounds, Blocks.SEA_LANTERN.defaultBlockState(), centerX, y, centerZ + side);
+            }
+        }
+
         // Landings are placed first so the route can retain a transition stair on
         // either end when the height distribution calls for one.
         fillEntranceBox(level, chunkBounds, TILES, centerX - 2, highStanding - 1, centerZ + 4,

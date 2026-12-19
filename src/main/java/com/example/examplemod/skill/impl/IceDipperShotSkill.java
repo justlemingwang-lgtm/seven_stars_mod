@@ -77,7 +77,9 @@ public class IceDipperShotSkill implements Skill {
         projectile.setOwner(player);
         projectile.setPos(player.getX(), player.getEyeY() - 0.15D, player.getZ());
         projectile.setSkillValues(damage, Config.iceDipperRange, Config.iceDipperDrainQi, Config.iceDipperSlowTicks);
-        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, (float) Config.iceDipperProjectileSpeed, 0.25F);
+        projectile.setDeltaMovement(player.getLookAngle().scale(Config.iceDipperProjectileSpeed));
+        level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.TRIDENT_THROW,
+                player.getSoundSource(), 0.72F, 1.55F);
         level.addFreshEntity(projectile);
         AdvancedSkillStateManager.resetIceCharge(player);
         return true;

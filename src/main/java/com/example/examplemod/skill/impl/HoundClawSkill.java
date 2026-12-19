@@ -95,7 +95,7 @@ public class HoundClawSkill implements Skill {
             drain += Config.houndLowQiBonusDrain;
         }
 
-        SkillManager.applySkillDamage(player, target, damage);
+        if (!SkillManager.applySkillDamage(player, target, damage)) return true;
         SkillManager.applySkillQiDrain(player, target, drain);
         AdvancedSkillStateManager.markHoundTarget(player, target, Config.houndMarkTicks);
         return true;

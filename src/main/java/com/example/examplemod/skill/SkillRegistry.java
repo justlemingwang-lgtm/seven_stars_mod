@@ -1,5 +1,6 @@
 package com.example.examplemod.skill;
 
+import com.example.examplemod.skill.impl.AzureDragonSkill;
 import com.example.examplemod.skill.impl.ChopSkill;
 import com.example.examplemod.skill.impl.GoldenFingerSkill;
 import com.example.examplemod.skill.impl.GoatHornSkill;
@@ -23,6 +24,7 @@ public class SkillRegistry {
     public static final String SEVEN_STAR = "seven_star";
     public static final String SIX_MERIDIAN_SWORD = "six_meridian_sword";
     public static final String GOLDEN_FINGER = "golden_finger";
+    public static final String AZURE_CLEAVE = "azure_cleave";
     public static final String PEGASUS_STEP = "pegasus_step";
     public static final String PEGASUS_LEAP = "pegasus_leap";
     public static final String PEGASUS_STARFALL = "pegasus_starfall";
@@ -56,6 +58,8 @@ public class SkillRegistry {
         register(new GoatHornSkill());
         register(new ChopSkill());
         register(new TriangleSkill());
+        for (var relic : com.example.examplemod.relic.RelicSkill.values()) register(relic);
+        for (SkillRank rank : SkillRank.values()) register(new AzureDragonSkill(rank));
     }
 
     private static void register(Skill skill) {

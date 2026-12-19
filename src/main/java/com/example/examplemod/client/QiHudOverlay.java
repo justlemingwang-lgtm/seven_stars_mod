@@ -2,6 +2,8 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.stage2.SkillIds;
+import com.example.examplemod.stage2.QiDamageRules;
+import com.example.examplemod.relic.RelicSkill;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -26,7 +28,7 @@ public class QiHudOverlay {
 
     private static void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int screenWidth, int screenHeight) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.options.hideGui) {
+        if (minecraft.player == null || minecraft.options.hideGui || SkillWheelOverlay.isActive()) {
             return;
         }
 
@@ -41,6 +43,13 @@ public class QiHudOverlay {
         graphics.drawString(minecraft.font,
                 Component.translatable("hud.sevenstars.current_rank", ClientSelectedSkillData.getRankDisplayName()),
                 x, y - 24, 0xFFCC99, true);
+
+        var defense = QiDamageRules.equipped(minecraft.player);
+        if (!defense.isEmpty()) {
+            var label = Component.literal("[").append(SkillKeyMappings.CAST_DEFENSE.getTranslatedKeyMessage())
+                    .append("] ").append(defense.getHoverName());
+            graphics.drawString(minecraft.font, label, x, y - 36, 0x87E6C8, true);
+        }
 
         HitResult hitResult = minecraft.hitResult;
         if (hitResult instanceof EntityHitResult entityHitResult && entityHitResult.getEntity() instanceof LivingEntity living
@@ -59,6 +68,7 @@ public class QiHudOverlay {
 
     private static void renderSkillStates(GuiGraphics graphics, Minecraft minecraft, int screenWidth, int screenHeight) {
         int y = screenHeight - 72;
+        y = drawCooldown(graphics, minecraft, screenWidth, y, RelicSkill.BOWL.id(), RelicSkill.BOWL.displayName());
         y = drawDisabled(graphics, minecraft, screenWidth, y, SkillIds.GOAT_HORN, Component.translatable("skill.sevenstars.goat_horn"));
         y = drawCooldown(graphics, minecraft, screenWidth, y, SkillIds.GOAT_HORN, Component.translatable("skill.sevenstars.goat_horn"));
         int goatHornDisabled = ClientSkillStateData.getDisabledTicks(SkillIds.GOAT_HORN);

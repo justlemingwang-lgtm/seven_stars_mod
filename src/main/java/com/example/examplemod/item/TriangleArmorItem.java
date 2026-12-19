@@ -1,10 +1,10 @@
 package com.example.examplemod.item;
 
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterials;
+import net.minecraft.world.item.Item;
+import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
-public class TriangleArmorItem extends ArmorItem {
+public class TriangleArmorItem extends Item implements ICurioItem {
     public TriangleArmorItem(Properties properties) {
-        super(ArmorMaterials.IRON, Type.HELMET, properties);
+        super(properties);
     }
 }

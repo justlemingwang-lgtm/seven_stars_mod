@@ -28,6 +28,11 @@ public class SpellScrollRecipes {
                 List.of(new ItemStack(ModItems.SPELL_FRAGMENT.get(), 2), new ItemStack(Items.PAPER, 3), new ItemStack(ModItems.QI_CRYSTAL_SHARD.get(), 4), new ItemStack(ModItems.FROST_SHELL_FRAGMENT.get(), 2), new ItemStack(ModItems.FROST_POWDER.get(), 2)));
         register(SkillRegistry.HOUND_CLAW, new ItemStack(ModItems.HOUND_CLAW_SCROLL.get()), 1, SkillSeries.HOUND_CLAW, SkillRank.NORMAL,
                 List.of(new ItemStack(ModItems.SPELL_FRAGMENT.get(), 2), new ItemStack(Items.PAPER, 3), new ItemStack(ModItems.QI_CRYSTAL_SHARD.get(), 5), new ItemStack(ModItems.BLACK_MANE.get(), 2), new ItemStack(ModItems.CRACKED_CLAW_BONE.get(), 1)));
+        // One proof, one scroll for the entire series. Page 3, independent of the other tier gates.
+        RECIPES.put(SkillRegistry.AZURE_CLEAVE, new Recipe(SkillRegistry.AZURE_CLEAVE,
+                new ItemStack(ModItems.AZURE_DRAGON_SCROLL.get()), 3, SkillSeries.AZURE_DRAGON, SkillRank.NORMAL,
+                List.of(new ItemStack(ModItems.LOST_STAR_MAGIC_TOKEN.get()), new ItemStack(Items.PAPER, 2)), 0,
+                Component.translatable("screen.sevenstars.azure_copy")));
         register(SkillRegistry.GOAT_HORN, new ItemStack(ModItems.GOAT_HORN_SCROLL.get()), 2, SkillSeries.BASIC, SkillRank.NORMAL,
                 List.of(new ItemStack(ModItems.SPELL_FRAGMENT.get(), 2), new ItemStack(Items.PAPER, 3), new ItemStack(ModItems.GOAT_HORN_CORE.get(), 1), new ItemStack(ModItems.COMPLETE_GOAT_HORN.get(), 1), new ItemStack(ModItems.STAR_RUNE_SHARD.get(), 2)));
         register(SkillRegistry.CHOP, new ItemStack(ModItems.CHOP_SCROLL.get()), 2, SkillSeries.BASIC, SkillRank.NORMAL,

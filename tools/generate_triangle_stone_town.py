@@ -10,6 +10,7 @@ import json
 import struct
 import copy
 from pathlib import Path
+from triangle_architecture import finish
 
 ROOT = Path(__file__).resolve().parents[1]
 STRUCTURES = ROOT / "src/main/resources/data/sevenstars/structures/triangle_stone_town"
@@ -233,18 +234,6 @@ def floor_rect(t, x1, z1, x2, z2, block, y=0):
             t.put(px, y, pz, block)
 
 
-def framed_arch(t, side, offset=0, block="minecraft:polished_deepslate"):
-    x, y, z = t.size
-    cx, cz = (x//2 + offset, 0 if side == "north" else z-1) if side in ("north", "south") else (0 if side == "west" else x-1, z//2 + offset)
-    for d in (-3, 3):
-        for yy in range(1, min(6, y-1)):
-            px, pz = (cx+d, cz) if side in ("north", "south") else (cx, cz+d)
-            t.put(px, yy, pz, block)
-    for d in range(-3, 4):
-        px, pz = (cx+d, cz) if side in ("north", "south") else (cx, cz+d)
-        t.put(px, min(5, y-2), pz, block)
-
-
 def slab_surface(t, x, z, surface_half, headroom=4):
     """Place a walkable surface measured in half-blocks and solidly support it."""
     block_y = max(0, (surface_half - 1) // 2)
@@ -400,7 +389,6 @@ def macro_extension_templates():
     for pz in range(5,44,8):
         for px in (1,7): column(t,px,pz,1,6,"minecraft:chiseled_deepslate")
         t.put(1,3,pz,"minecraft:soul_lantern"); t.put(7,3,pz,"minecraft:soul_lantern")
-    for side in ("north","south","east","west"): framed_arch(t,side)
     result[t.name]=t
 
     t=Template("extension_crossroads",31,31,12); t.box(); entry(t,"south",name="sevenstars:town/extension_entry")
@@ -410,7 +398,6 @@ def macro_extension_templates():
     for px,pz in ((8,8),(22,8),(8,22),(22,22)): column(t,px,pz,1,8,"sevenstars:triangle_core_pillar")
     for px,pz in ((15,8),(8,15),(22,15),(15,22)): t.put(px,2,pz,"minecraft:soul_lantern")
     column(t,15,15,1,4,"minecraft:chiseled_deepslate"); t.put(15,5,15,"sevenstars:soul_calming_lamp")
-    for side in ("north","south","east","west"): framed_arch(t,side)
     result[t.name]=t
 
     t=Template("extension_vertical_descent",15,31,21); t.box(); entry(t,"south",17,"sevenstars:town/extension_entry")
@@ -585,8 +572,6 @@ def decorate(t):
     # A continuous rune route is the visual navigation language of the town.
     for zz in range(2, z-2):
         t.put(x//2, 0, zz, "sevenstars:triangle_rune_tiles")
-    for side in ("north","south","west","east"):
-        framed_arch(t,side)
 
     if t.name == "tutorial_lamp_room":
         floor_rect(t,4,5,10,10,"minecraft:polished_deepslate")
@@ -748,13 +733,7 @@ def generate_templates():
     templates = {name: Template(name,*dims) for name,dims in DIMS.items()}
     for t in templates.values():
         t.box(ceiling=t.name != "entrance", clear_interior=t.name != "entrance")
-    # Surface landmark: triangular rune outline and three unequal pillars.
     e = templates["entrance"]
-    for n in range(10):
-        for px,pz in ((15-n,6+n),(15+n,6+n),(6+n*2,16)):
-            e.put(px,0,pz,"sevenstars:triangle_rune_tiles")
-    for px,pz,height in ((15,6,8),(6,16,6),(24,16,10)):
-        for yy in range(1,height): e.put(px,yy,pz,"sevenstars:triangle_stone_bricks")
     exit_to(e,"north","sevenstars:town/entrance_descent_entry","entrance_descent_pool")
 
     d=templates["entrance_descent"]; entry(d,"south",13,"sevenstars:town/entrance_descent_entry"); exit_to(d,"north","sevenstars:town/town_square_entry","town_square_pool",1)
@@ -789,6 +768,8 @@ def generate_templates():
     templates.update(extensions)
     templates.update(macro_extension_templates())
     templates.update(vertical_district_templates())
+    for t in templates.values():
+        finish(t)
     validate_connector_graph(templates)
     for t in templates.values():
         if t.name != "entrance":

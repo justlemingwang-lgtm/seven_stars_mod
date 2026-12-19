@@ -1,7 +1,8 @@
 package com.example.examplemod.registry;
 
 import com.example.examplemod.ExampleMod;
-import com.example.examplemod.block.PlaceholderStructureBlock;
+import com.example.examplemod.relic.*;
+import com.example.examplemod.block.FirstStarSiteBlock;
 import com.example.examplemod.block.GoatHornAltarBlock;
 import com.example.examplemod.block.QiSappingTriangleTileBlock;
 import com.example.examplemod.block.SoulCalmingLampBlock;
@@ -19,6 +20,15 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModBlocks {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ExampleMod.MODID);
+
+    public static final RegistryObject<Block> SUSPICIOUS_CLAY = BLOCKS.register("suspicious_clay", BuriedClay::new);
+    public static final RegistryObject<Block> MAGIC_KILN = BLOCKS.register("magic_kiln", MagicKiln::new);
+    public static final RegistryObject<Block> SEALED_HULL = BLOCKS.register("sealed_hull", () -> new SealedBlock(0));
+    public static final RegistryObject<Block> SEALED_RIB = BLOCKS.register("sealed_rib", () -> new SealedBlock(0));
+    public static final RegistryObject<Block> SEALED_LAMP = BLOCKS.register("sealed_lamp", () -> new SealedBlock(15));
+    public static final RegistryObject<Block> TRIAL_ALTAR = BLOCKS.register("trial_altar", TrialAltar::new);
+    public static final RegistryObject<Block> SHIP_SEAL = BLOCKS.register("ship_seal", ShipSeal::new);
+    public static final RegistryObject<Block> SHIP_HATCH = BLOCKS.register("ship_hatch", ShipHatch::new);
 
     public static final RegistryObject<Block> WRITING_TABLE = BLOCKS.register("writing_table",
             () -> new WritingTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0F, 3.0F)));
@@ -65,11 +75,11 @@ public class ModBlocks {
     public static final RegistryObject<Block> CLEAVER_RACK = BLOCKS.register("cleaver_rack",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F, 4.0F)));
     public static final RegistryObject<Block> ABANDONED_STABLE = BLOCKS.register("abandoned_stable",
-            () -> new PlaceholderStructureBlock(PlaceholderStructureBlock.Kind.STABLE, BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F)));
+            () -> new FirstStarSiteBlock("abandoned_stable", BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F)));
     public static final RegistryObject<Block> FROZEN_OBSERVATORY = BLOCKS.register("frozen_observatory",
-            () -> new PlaceholderStructureBlock(PlaceholderStructureBlock.Kind.OBSERVATORY, BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F)));
+            () -> new FirstStarSiteBlock("frozen_observatory", BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F)));
     public static final RegistryObject<Block> ABANDONED_KENNEL = BLOCKS.register("abandoned_kennel",
-            () -> new PlaceholderStructureBlock(PlaceholderStructureBlock.Kind.KENNEL, BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F)));
+            () -> new FirstStarSiteBlock("abandoned_kennel", BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F)));
     public static final RegistryObject<Block> AZURE_SEAL_CHAIN = BLOCKS.register("azure_seal_chain",
             () -> new AzureSealChainBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(-1.0F, 3600000.0F).noOcclusion().lightLevel(state -> state.getValue(AzureSealChainBlock.BROKEN) ? 2 : 7)));

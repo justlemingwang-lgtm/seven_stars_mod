@@ -2,6 +2,7 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.network.CastSkillPacket;
+import com.example.examplemod.network.CastDefensePacket;
 import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.network.RequestTargetQiPacket;
 import com.example.examplemod.skill.SkillRank;
@@ -13,6 +14,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -23,12 +25,22 @@ public class ClientEvents {
     private static boolean wasWheelKeyDown;
 
     @SubscribeEvent
+    public static void onScroll(InputEvent.MouseScrollingEvent event) {
+        if (SkillWheelOverlay.isActive() && Minecraft.getInstance().screen == null) {
+            event.setCanceled(true);
+            SkillWheelOverlay.scroll(event.getScrollDelta());
+        }
+    }
+
+    @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) {
+            wasWheelKeyDown = false;
+            SkillWheelOverlay.cancel();
             return;
         }
         HitResult hitResult = minecraft.hitResult;
@@ -60,9 +72,15 @@ public class ClientEvents {
             SkillWheelOverlay.update();
         }
         if (!wheelKeyDown && wasWheelKeyDown) {
-            SkillWheelOverlay.finish();
+            if (minecraft.screen == null) SkillWheelOverlay.finish();
+            else SkillWheelOverlay.cancel();
         }
         wasWheelKeyDown = wheelKeyDown;
+
+        while (SkillKeyMappings.CAST_DEFENSE.consumeClick()) {
+            if (minecraft.screen == null && minecraft.player.isAlive() && !minecraft.player.isSpectator())
+                ModNetwork.CHANNEL.sendToServer(new CastDefensePacket());
+        }
 
         while (SkillKeyMappings.CAST_SELECTED_SKILL.consumeClick()) {
             if (SkillWheelOverlay.isActive()) {

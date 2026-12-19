@@ -6,5 +6,7 @@ public enum SkillSeries {
     ICE_DIPPER,
     HOUND_CLAW,
     DEFENSE,
-    UTILITY
+    UTILITY,
+    AZURE_DRAGON,
+    IRON_CHAIN
 }

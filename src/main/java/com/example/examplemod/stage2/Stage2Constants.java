@@ -1,8 +1,8 @@
 package com.example.examplemod.stage2;
 
 public final class Stage2Constants {
-    public static final int GOAT_HORN_SPIKES_QI_COST = 30;
-    public static final int GOAT_HORN_SPIKES_COOLDOWN_TICKS = 1000;
+    public static final int GOAT_HORN_SPIKES_QI_COST = 24;
+    public static final int GOAT_HORN_SPIKES_COOLDOWN_TICKS = 360;
     public static final int GOAT_HORN_SPIKES_COUNT = 6;
     public static final float GOAT_HORN_SPIKE_DAMAGE = 4.0F;
     public static final int GOAT_HORN_SPIKE_DRAIN_QI = 8;
@@ -10,9 +10,9 @@ public final class Stage2Constants {
     public static final float GOAT_HORN_SPIKE_SPEED = 1.4F;
     public static final float GOAT_HORN_SPIKE_INACCURACY = 0.1F;
     public static final float GOAT_HORN_SPIKE_SPREAD_DEGREES = 4.0F;
-    public static final int CHOP_QI_COST = 10;
+    public static final int CHOP_QI_COST = 6;
     public static final int CHOP_COOLDOWN_TICKS = 10;
-    public static final float CHOP_DAMAGE = 2.0F;
+    public static final float CHOP_DAMAGE = 4.0F;
     public static final double CHOP_RANGE = 3.5D;
     public static final double BUTCHER_CHOP_RANGE = 3.8D;
     public static final double CHOP_VERTICAL_RANGE = 2.8D;
@@ -57,7 +57,7 @@ public final class Stage2Constants {
     public static final int TRIANGLE_TRAP_QI_DRAIN = 2;
     public static final int TRIANGLE_TRAP_TRIGGER_COOLDOWN = 20;
     public static final int SEVEN_SCATTERED_STRIKES_QI_COST = 8;
-    public static final int SEVEN_SCATTERED_STRIKES_COOLDOWN_TICKS = 200;
+    public static final int SEVEN_SCATTERED_STRIKES_COOLDOWN_TICKS = 120;
     public static final int SEVEN_SCATTERED_STRIKES_PROJECTILE_COUNT = 8;
     public static final float SEVEN_SCATTERED_STRIKES_DAMAGE = 2.5F;
     public static final int SEVEN_SCATTERED_STRIKES_QI_DAMAGE = 3;

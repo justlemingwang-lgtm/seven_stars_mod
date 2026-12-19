@@ -85,6 +85,13 @@ public class QiManager {
         }).orElse(0);
     }
 
+    public static void syncGolden(ServerPlayer player) {
+        boolean active = player.hasEffect(com.example.examplemod.registry.ModEffects.GOLDEN_BOWL.get());
+        getData(player).ifPresent(data -> {
+            if (data.setGolden(active)) syncChanged(player);
+        });
+    }
+
     public static void syncSelf(ServerPlayer player) {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new SyncSelfQiPacket(getQi(player), getMaxQi(player)));
