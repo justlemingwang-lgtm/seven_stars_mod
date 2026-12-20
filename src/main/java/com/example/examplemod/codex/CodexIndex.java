@@ -99,6 +99,20 @@ public final class CodexIndex {
                     topic("chain_use"), skill("chain_whip"),
                     skill("chain_bond"), topic("boss_link"),
                     topic("targets"))),
+            new Chapter(4, "stage4.warden", "duel_bell", List.of(
+                    topic("warden"), topic("winch"), topic("pyre"))),
+            new Chapter(4, "stage4.forge", "reinforced_scale", List.of(
+                    topic("azure_forge"), craft("reinforced_scale"), craft("copy_azure_template"),
+                    craft("azure_scale_helmet"), craft("azure_scale_chestplate"), craft("azure_scale_leggings"), craft("azure_scale_boots"))),
+            new Chapter(4, "stage4.steel", "magic_steel", List.of(
+                    topic("steel"), craft("magic_steel_helmet"), craft("magic_steel_chestplate"), craft("magic_steel_leggings"),
+                    craft("magic_steel_boots"), craft("magic_steel_sword"), craft("magic_steel_pickaxe"),
+                    craft("magic_steel_axe"), craft("magic_steel_shovel"), craft("magic_steel_hoe"))),
+            new Chapter(4, "stage4.flight", "qi_jetpack", List.of(
+                    topic("liquefy"), craft("qi_coil"), craft("qi_condenser"), craft("fluid_tank"),
+                    topic("jetpack"), craft("qi_jetpack"))),
+            new Chapter(4, "stage4.guilds", "binding_chain", List.of(
+                    topic("binding"), craft("binding_chain"), topic("guilds"))),
             new Chapter(0, "stage0.tools", "qi_helmet", List.of(
                     topic("test"), craft("qi_helmet"),
                     craft("cooldown_chestplate"), craft("absorber"),

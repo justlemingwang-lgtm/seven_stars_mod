@@ -1,6 +1,5 @@
 package com.example.examplemod.stage2;
 
-import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage3.ArmorDisableManager;
 import net.minecraft.world.entity.player.Player;
@@ -31,6 +30,6 @@ public final class QiDamageRules {
             return !SkillDisableManager.isSkillDisabled(player, SkillIds.GOAT_HORN);
         if (stack.is(ModItems.TRIANGLE_ARMOR.get()))
             return !SkillDisableManager.isSkillDisabled(player, SkillIds.TRIANGLE);
-        return stack.is(ModItems.POTTERY_BOWL.get()) && !player.hasEffect(ModEffects.BOWL_SEALED.get());
+        return stack.is(ModItems.POTTERY_BOWL.get()) && !SkillDisableManager.isSkillDisabled(player, SkillIds.FULL_BOWL);
     }
 }

@@ -9,6 +9,8 @@ public interface IQiData {
 
     int getMaxQi();
 
+    boolean setSteel(boolean active);
+
     boolean setGolden(boolean active);
 
     void setQi(int value);

@@ -88,7 +88,10 @@ public class QiManager {
     public static void syncGolden(ServerPlayer player) {
         boolean active = player.hasEffect(com.example.examplemod.registry.ModEffects.GOLDEN_BOWL.get());
         getData(player).ifPresent(data -> {
-            if (data.setGolden(active)) syncChanged(player);
+            boolean steel = com.example.examplemod.workshop.Workshop.steelSet(player)
+                    && !com.example.examplemod.stage3.ArmorDisableManager.isArmorDisabled(player);
+            boolean changed = data.setSteel(steel);
+            if (data.setGolden(active) || changed) syncChanged(player);
         });
     }
 

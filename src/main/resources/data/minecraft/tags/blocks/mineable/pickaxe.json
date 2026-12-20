@@ -19,6 +19,8 @@
     "sevenstars:qi_sapping_triangle_tile",
     "sevenstars:azure_seal_chain",
     "sevenstars:azure_soul_container",
-    "sevenstars:azure_butcher_spawn_rune"
+    "sevenstars:azure_butcher_spawn_rune",
+    "sevenstars:fluid_tank",
+    "sevenstars:qi_condenser"
   ]
 }

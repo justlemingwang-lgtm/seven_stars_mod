@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SFS",
+    "CGC",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "item": "sevenstars:magic_steel"
+    },
+    "F": {
+      "item": "sevenstars:frost_marrow_crystal"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "sevenstars:qi_coil"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "item": "sevenstars:qi_condenser",
+    "count": 1
+  }
+}

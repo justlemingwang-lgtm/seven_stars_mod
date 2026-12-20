@@ -35,9 +35,6 @@ public class ModEffects {
     public static final RegistryObject<MobEffect> GOLDEN_BOWL = EFFECTS.register("golden_bowl",
             () -> new SimpleQiEffect(MobEffectCategory.BENEFICIAL, 0xFFCB48));
 
-    public static final RegistryObject<MobEffect> BOWL_SEALED = EFFECTS.register("bowl_sealed",
-            () -> new SimpleQiEffect(MobEffectCategory.HARMFUL, 0x935C39));
-
     public static void register(IEventBus eventBus) {
         EFFECTS.register(eventBus);
     }

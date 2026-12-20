@@ -7,11 +7,42 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotResult;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class SevenStarScrollHelper {
+    public static final String SLOT = "sevenstars_scroll";
+
+    public enum Source {
+        MAIN_HAND, OFF_HAND, EQUIPPED;
+
+        public ItemStack get(Player player) {
+            return switch (this) {
+                case MAIN_HAND -> player.getMainHandItem();
+                case OFF_HAND -> player.getOffhandItem();
+                case EQUIPPED -> CuriosApi.getCuriosInventory(player).resolve()
+                        .flatMap(inv -> inv.findCurio(SLOT, 0))
+                        .map(SlotResult::stack).orElse(ItemStack.EMPTY);
+            };
+        }
+    }
+
+    // The HUD and server must resolve the same scroll, even when several copies exist.
+    public static ItemStack active(Player player) {
+        ItemStack equipped = Source.EQUIPPED.get(player);
+        if (getSlotCount(equipped) > 0) return equipped;
+        if (getSlotCount(player.getMainHandItem()) > 0) return player.getMainHandItem();
+        if (getSlotCount(player.getOffhandItem()) > 0) return player.getOffhandItem();
+        for (ItemStack stack : player.getInventory().items) {
+            if (getSlotCount(stack) > 0) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
     private static final String SKILLS_TAG = "SevenStarSkills";
 
     public static int getSlotCount(ItemStack stack) {

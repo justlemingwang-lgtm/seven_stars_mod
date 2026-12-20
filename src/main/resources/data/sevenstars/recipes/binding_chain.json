@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " IC",
+    "ISI",
+    "CI "
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:chain"
+    },
+    "C": {
+      "item": "sevenstars:qi_coil"
+    },
+    "S": {
+      "item": "sevenstars:shieldbreaker_bone"
+    }
+  },
+  "result": {
+    "item": "sevenstars:binding_chain",
+    "count": 1
+  }
+}

@@ -6,6 +6,7 @@ import com.example.examplemod.network.CastDefensePacket;
 import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.network.RequestTargetQiPacket;
 import com.example.examplemod.skill.SkillRank;
+import com.example.examplemod.skill.SevenStarScrollHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +23,7 @@ import net.minecraftforge.fml.common.Mod;
 public class ClientEvents {
     private static int requestCooldown;
     private static int lastTargetId = -1;
-    private static boolean wasWheelKeyDown;
+    private static boolean wasWheelKeyDown, thrusting;
 
     @SubscribeEvent
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
@@ -43,6 +44,11 @@ public class ClientEvents {
             SkillWheelOverlay.cancel();
             return;
         }
+        boolean fly = minecraft.screen == null && SkillKeyMappings.JETPACK.isDown();
+        if (fly != thrusting || fly && minecraft.player.tickCount % 4 == 0) {
+            ModNetwork.CHANNEL.sendToServer(new com.example.examplemod.workshop.Jetpack.Input(fly));
+            thrusting = fly;
+        }
         HitResult hitResult = minecraft.hitResult;
         if (hitResult instanceof EntityHitResult entityHitResult && entityHitResult.getEntity() instanceof LivingEntity living) {
             int entityId = living.getId();
@@ -61,6 +67,11 @@ public class ClientEvents {
 
         boolean wheelKeyDown = SkillKeyMappings.OPEN_SKILL_WHEEL.isDown() && minecraft.screen == null;
         if (wheelKeyDown && !wasWheelKeyDown) {
+            if (minecraft.player.isShiftKeyDown()
+                    && SevenStarScrollHelper.getSlotCount(SevenStarScrollHelper.Source.EQUIPPED.get(minecraft.player)) > 0) {
+                SevenStarScrollClientHooks.open(SevenStarScrollHelper.Source.EQUIPPED);
+                return;
+            }
             ItemStack scroll = ClientSelectedSkillData.findClientScroll();
             if (scroll.isEmpty()) {
                 minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.no_scroll"), true);

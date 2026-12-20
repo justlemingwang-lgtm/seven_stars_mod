@@ -1,0 +1,11 @@
+{
+  "size": 1,
+  "operation": "SET",
+  "order": 46,
+  "icon": "curios:slot/empty_charm_slot",
+  "validators": [
+    "curios:tag"
+  ],
+  "add_cosmetic": false,
+  "render_toggle": false
+}

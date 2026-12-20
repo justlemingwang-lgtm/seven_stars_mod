@@ -22,7 +22,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
+import com.example.examplemod.skill.SevenStarScrollHelper.Source;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -115,8 +115,8 @@ public class SkillManager {
         }));
     }
 
-    public static void writeSkill(ServerPlayer player, InteractionHand hand, int slot, String skillId) {
-        ItemStack stack = player.getItemInHand(hand);
+    public static void writeSkill(ServerPlayer player, Source source, int slot, String skillId) {
+        ItemStack stack = source.get(player);
         if (!stack.is(ModItems.SEVEN_STAR_SCROLL.get())) {
             return;
         }
@@ -138,8 +138,8 @@ public class SkillManager {
         });
     }
 
-    public static void removeSkill(ServerPlayer player, InteractionHand hand, int slot) {
-        ItemStack stack = player.getItemInHand(hand);
+    public static void removeSkill(ServerPlayer player, Source source, int slot) {
+        ItemStack stack = source.get(player);
         if (!stack.is(ModItems.SEVEN_STAR_SCROLL.get())) {
             return;
         }
@@ -246,14 +246,20 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
             return;
         }
-        if (!skill.canCast(player)) {
+        // Aimed casts charge the condenser instead of creating damaging spell entities.
+        var condenser = skill.qiCost() > 0 && skill != RelicSkill.BOND
+                ? com.example.examplemod.workshop.Reservoir.aimed(player) : null;
+        if (condenser != null && !condenser.canConvert(skill.qiCost())) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.tank_full"), true);
             return;
         }
+        if (!skill.canCast(player)) return;
         if (!QiManager.consumeQi(player, skill.qiCost())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
             return;
         }
-        if (skill.cast(player)) {
+        if (condenser != null) condenser.convert(player, skill.qiCost());
+        if (condenser != null || skill.cast(player)) {
             int cooldown = effectiveCooldown(player, skill);
             if (cooldown > 0) {
                 data.setCooldown(skill.id(), gameTime + cooldown);
@@ -316,20 +322,7 @@ public class SkillManager {
     }
 
     public static ItemStack findUsableScroll(ServerPlayer player) {
-        ItemStack main = player.getMainHandItem();
-        if (main.is(ModItems.SEVEN_STAR_SCROLL.get())) {
-            return main;
-        }
-        ItemStack offhand = player.getOffhandItem();
-        if (offhand.is(ModItems.SEVEN_STAR_SCROLL.get())) {
-            return offhand;
-        }
-        for (ItemStack stack : player.getInventory().items) {
-            if (stack.is(ModItems.SEVEN_STAR_SCROLL.get())) {
-                return stack;
-            }
-        }
-        return ItemStack.EMPTY;
+        return SevenStarScrollHelper.active(player);
     }
 
     public static void writeSpellScroll(ServerPlayer player, String skillId, BlockPos tablePos) {

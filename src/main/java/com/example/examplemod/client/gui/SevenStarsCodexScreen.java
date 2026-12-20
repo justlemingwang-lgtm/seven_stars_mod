@@ -251,6 +251,8 @@ public class SevenStarsCodexScreen extends Screen {
             case "triangle_stone_bricks" -> "town";
             case "soul_lamp_wick" -> "wraith";
             case "dull_blade_fragment", "shieldbreaker_bone" -> "butcher";
+            case "magic_steel" -> "steel";
+            case "azure_upgrade_smithing_template" -> "azure_forge";
             case "azure_dragon_scale", "lost_star_magic_token" -> "dragon_three";
             case "bowl_core" -> "clay";
             case "magic_pottery_sherd" -> "fire";

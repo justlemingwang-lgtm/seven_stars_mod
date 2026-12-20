@@ -1107,7 +1107,11 @@ public class AzureDragonEntity extends Monster {
             if (player == null) continue;
             CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
             player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
-            if (persisted.getBoolean("sevenstars_azure_dragon_reward")) continue;
+            if (persisted.getBoolean("sevenstars_azure_dragon_reward")) {
+                player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 4));
+                player.getInventory().placeItemBackInInventory(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()));
+                continue;
+            }
             persisted.putBoolean("sevenstars_azure_dragon_reward", true);
             com.example.examplemod.relic.RelicEvents.grantScales(player);
             ItemStack reward = new ItemStack(ModItems.LOST_STAR_MAGIC_TOKEN.get());

@@ -12,6 +12,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -69,6 +72,7 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
 
     @Override
     protected void onHit(HitResult result) {
+        if (!level().isClientSide) extinguish(position(), result.getLocation());
         if (!level().isClientSide && !isRemoved() && getOwner() instanceof LivingEntity caster) {
             SkillEffectEntity.spawn(caster, SkillEffectEntity.Art.SHATTER, result.getLocation(), 0.85);
             level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.GLASS_BREAK,
@@ -87,6 +91,18 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
         }
     }
 
+    private void extinguish(Vec3 from, Vec3 to) {
+        int samples = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 5));
+        for (int i = 0; i <= samples; i++) {
+            BlockPos pos = BlockPos.containing(from.lerp(to, i / (double) samples));
+            if (level().getBlockState(pos).is(BlockTags.FIRE)
+                    && (!(getOwner() instanceof ServerPlayer player) || level().mayInteract(player, pos))) {
+                level().removeBlock(pos, false);
+                level().levelEvent(1009, pos, 0);
+            }
+        }
+    }
+
     private void tickCast() {
         if (!level().isClientSide) {
             double remaining = maxRange - Math.sqrt(distanceToSqr(startX, startY, startZ));
@@ -96,7 +112,9 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
             }
             if (getDeltaMovement().length() > remaining) setDeltaMovement(getDeltaMovement().normalize().scale(remaining));
         }
+        Vec3 before = position();
         super.tick();
+        if (!level().isClientSide && !isRemoved()) extinguish(before, position());
         if (!level().isClientSide() && distanceToSqr(startX, startY, startZ) > maxRange * maxRange) {
             discard();
         }

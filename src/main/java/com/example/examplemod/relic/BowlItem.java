@@ -4,6 +4,8 @@ import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage2.QiDamageRules;
+import com.example.examplemod.stage2.SkillDisableManager;
+import com.example.examplemod.stage2.SkillIds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -40,6 +42,15 @@ public final class BowlItem extends Item implements ICurioItem {
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
+    // Keep the lock on the player across Curios swaps. Only announce an actual break, not refreshes.
+    static void disable(ServerPlayer p) {
+        if (!p.isAlive() || p.isSpectator() || p.isCreative()) return;
+        boolean broken = active(p);
+        SkillDisableManager.disableSkill(p, SkillIds.FULL_BOWL, 15 * 20, broken);
+        cancel(p);
+        if (broken) p.level().playSound(null, p.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, .8F, 1.2F);
+    }
+
     private static boolean active(ServerPlayer p) {
         return QiDamageRules.wears(p, ModItems.POTTERY_BOWL.get()) && QiDamageRules.blocksRegularQiDrain(p);
     }
@@ -61,6 +72,7 @@ public final class BowlItem extends Item implements ICurioItem {
     }
 
     static boolean activate(ServerPlayer p) {
+        if (!active(p)) return false;
         var tag = p.getPersistentData();
         long now = p.level().getGameTime();
         if (tag.getInt(CHARGES) >= MAX_CHARGES) {

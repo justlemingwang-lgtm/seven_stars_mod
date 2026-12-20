@@ -3,6 +3,11 @@ package com.example.examplemod.relic;
 import com.example.examplemod.registry.ModBlockEntities;
 import com.example.examplemod.registry.ModBlocks;
 import com.example.examplemod.registry.ModItems;
+import com.example.examplemod.registry.ModEntities;
+import com.example.examplemod.skill.SkillManager;
+import com.example.examplemod.skill.SkillSeries;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import com.example.examplemod.stage2.QiDamageRules;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -37,11 +42,13 @@ public final class ShipTrial extends BlockEntity {
     private final Set<UUID> punished = new HashSet<>();
     private record Death(UUID attack, boolean credited) {}
     private int wave, wait, warmup;
-    private boolean armed;
+    private boolean armed, cleared, duel, won;
+    private UUID warden;
+    private static final ResourceLocation TROPHY = ResourceLocation.fromNamespaceAndPath("sevenstars", "chests/warship/warden");
 
     public ShipTrial(BlockPos pos, BlockState state) { super(ModBlockEntities.SHIP_SEAL.get(), pos, state); }
     private ServerLevel world() { return (ServerLevel) level; }
-    private BlockPos local(int side, int forward, int height) {
+    BlockPos local(int side, int forward, int height) {
         Direction dir = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
         return worldPosition.relative(dir, forward).relative(dir.getClockWise(), side).above(height);
     }
@@ -63,11 +70,73 @@ public final class ShipTrial extends BlockEntity {
 
     private void ensureAltar() {
         // Upgrade older ships without replacing any player-placed blocks.
+        fixture(local(0, 22, 2), ModBlocks.DUEL_BELL.get());
+        for (int side : new int[]{-8, 8}) fixture(local(side, 13, 1), ModBlocks.MOORING_POST.get());
         BlockPos pos = center();
         if (!level.hasChunkAt(pos)) return;
         BlockState floor = level.getBlockState(pos);
         if (floor.is(ModBlocks.SEALED_HULL.get()) || floor.is(ModBlocks.SEALED_RIB.get()))
             level.setBlock(pos, ModBlocks.TRIAL_ALTAR.get().defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    private void fixture(BlockPos pos, Block device) {
+        if (!level.hasChunkAt(pos)) return;
+        BlockState old = level.getBlockState(pos);
+        if (old.is(ModBlocks.SEALED_RIB.get()) || old.is(ModBlocks.SEALED_HULL.get()))
+            level.setBlock(pos, device.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    void challenge(ServerPlayer player) {
+        if (!room().contains(player.position()) || !RelicEvents.eligible(player)) return;
+        if (won) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.duel_won"), true);
+            return;
+        }
+        if (!cleared && !SkillManager.getData(player).map(data -> data.isSeriesUnlocked(SkillSeries.IRON_CHAIN)).orElse(false)) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.duel_locked"), true);
+            return;
+        }
+        if (armed || !party.isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.trial_busy"), true);
+            return;
+        }
+        start(player, true);
+    }
+
+    void releasePost(ServerPlayer player, BlockPos pos) {
+        if (warden != null && party.contains(player.getUUID()) && room().contains(player.position())
+                && (pos.equals(local(-8, 13, 1)) || pos.equals(local(8, 13, 1)))
+                && world().getEntity(warden) instanceof ChainWarden guard) guard.breakRing();
+    }
+
+    private void duelTick(List<ServerPlayer> present) {
+        if (warden == null) {
+            ChainWarden guard = ModEntities.CHAIN_WARDEN.get().create(world());
+            if (guard == null) { reset(false); return; }
+            prepare(guard, new int[]{0, 10});
+            if (!world().noCollision(guard) || !world().addFreshEntity(guard)) { reset(false); return; }
+            warden = guard.getUUID();
+            warmup = 0;
+            setChanged();
+        }
+        if (pending.containsKey(warden)) {
+            won = true;
+            BlockPos chest = local(2, 21, 1);
+            if (level.isEmptyBlock(chest) && level.isEmptyBlock(chest.above())
+                    && level.setBlock(chest, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,
+                    getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()), Block.UPDATE_ALL)
+                    && level.getBlockEntity(chest) instanceof ChestBlockEntity box) {
+                box.setLootTable(TROPHY, level.random.nextLong());
+            } else {
+                giveLoot(present.get(0), TROPHY);
+            }
+            present.forEach(p -> p.displayClientMessage(Component.translatable("message.sevenstars.duel_clear"), false));
+            reset(false);
+        } else if (world().getEntity(warden) instanceof ChainWarden guard && guard.isAlive()) {
+            warmup = 0;
+            if (!room().contains(guard.position())) move(guard, 0, 13);
+            guard.fight(present);
+        } else if (++warmup > 100) reset(false);
     }
 
     private boolean ready(ServerPlayer p) {
@@ -94,33 +163,43 @@ public final class ShipTrial extends BlockEntity {
 
     void activate(ServerPlayer p) {
         if (!room().contains(p.position()) || !ready(p)) return;
+        start(p, false);
+    }
+
+    private void start(ServerPlayer p, boolean challenge) {
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
             p.displayClientMessage(Component.translatable("message.sevenstars.peaceful"), true);
             return;
         }
+        duel = challenge;
+        if (duel) level.playSound(null, local(0,22,2), SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 1, .65F);
         armed = true;
         warmup = 0;
         wait = 600;
         level.playSound(null, center(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1, 1.25F);
-        players().forEach(member -> member.displayClientMessage(Component.translatable("message.sevenstars.trial_start"), true));
+        players().forEach(member -> member.displayClientMessage(Component.translatable(duel ? "message.sevenstars.duel_start" : "message.sevenstars.trial_start"), true));
         setChanged();
     }
 
     static void reward(ServerPlayer player) {
+        giveLoot(player, REWARD);
+    }
+
+    private static void giveLoot(ServerPlayer player, ResourceLocation loot) {
         var level = player.serverLevel();
         var params = new LootParams.Builder(level)
                 .withParameter(LootContextParams.ORIGIN, player.position())
                 .withParameter(LootContextParams.THIS_ENTITY, player)
                 .create(LootContextParamSets.GIFT);
-        var table = level.getServer().getLootData().getLootTable(REWARD);
+        var table = level.getServer().getLootData().getLootTable(loot);
         for (var stack : table.getRandomItems(params)) player.getInventory().placeItemBackInInventory(stack);
     }
 
     void death(LivingEntity victim, UUID attack, boolean credited) {
-        if (enemies.containsKey(victim.getUUID())) pending.put(victim.getUUID(), new Death(attack, credited));
+        if (victim.getUUID().equals(warden) || enemies.containsKey(victim.getUUID())) pending.put(victim.getUUID(), new Death(attack, credited));
     }
 
-    boolean owns(UUID id) { return enemies.containsKey(id) || mounts.containsValue(id); }
+    boolean owns(UUID id) { return id.equals(warden) || enemies.containsKey(id) || mounts.containsValue(id); }
 
     private List<ServerPlayer> players() {
         return world().getEntitiesOfClass(ServerPlayer.class, room(), p -> p.isAlive() && !p.isSpectator()
@@ -157,6 +236,7 @@ public final class ShipTrial extends BlockEntity {
             return;
         }
         if (wait > 0 && --wait > 0) return;
+        if (duel) { duelTick(present); return; }
         if (enemies.isEmpty()) {
             if (!spawn(present)) reset(false);
             return;
@@ -230,6 +310,10 @@ public final class ShipTrial extends BlockEntity {
             if (rider.getTarget() != target) rider.setTarget(target);
             TrialWave.steer(mount, rider, target, center, now);
         }
+        if (wave == 1) {
+            TrialWave.spread(enemies.keySet().stream().map(server::getEntity)
+                    .filter(Mob.class::isInstance).map(Mob.class::cast).filter(Mob::isAlive).toList());
+        }
         if (now % 4 == 0) {
             for (var e : enemies.entrySet()) {
                 if (!(server.getEntity(e.getKey()) instanceof Mob mob)) continue;
@@ -263,7 +347,10 @@ public final class ShipTrial extends BlockEntity {
 
     private boolean spawn(List<ServerPlayer> players) {
         ServerLevel server = world();
-        int[][] positions = {{-5,16},{5,16},{-4,10},{4,10},{0,18},{0,12},{-6,13},{6,13}};
+        // Stagger wave two along the outside of the hold. Slot four is the mounted captain.
+        int[][] positions = wave == 1
+                ? new int[][]{{-5,16},{5,16},{-5,10},{5,10},{0,20},{0,6}}
+                : new int[][]{{-5,16},{5,16},{-4,10},{4,10},{0,18},{0,12},{-6,13},{6,13}};
         int count = 4 + 2 * wave;
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < count; i++) order.add(i);
@@ -295,6 +382,10 @@ public final class ShipTrial extends BlockEntity {
     }
 
     private void reset(boolean completed) {
+        if (warden != null && world().getEntity(warden) instanceof ChainWarden guard) guard.discard();
+        warden = null;
+        duel = false;
+        if (completed) cleared = true;
         for (UUID rider : List.copyOf(mounts.keySet())) removeMount(rider);
         for (UUID id : enemies.keySet()) if (world().getEntity(id) instanceof Mob mob) mob.discard();
         enemies.clear();
@@ -311,6 +402,10 @@ public final class ShipTrial extends BlockEntity {
 
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
+        tag.putBoolean("Cleared", cleared);
+        tag.putBoolean("Duel", duel);
+        tag.putBoolean("WardenDefeated", won);
+        if (warden != null) tag.putUUID("Warden", warden);
         tag.putInt("Wave", wave);
         tag.putInt("Wait", wait);
         tag.putBoolean("Armed", armed);
@@ -332,6 +427,10 @@ public final class ShipTrial extends BlockEntity {
     }
     @Override public void load(CompoundTag tag) {
         super.load(tag);
+        cleared = tag.getBoolean("Cleared");
+        won = tag.getBoolean("WardenDefeated");
+        duel = tag.getBoolean("Duel");
+        warden = tag.hasUUID("Warden") ? tag.getUUID("Warden") : null;
         wave = tag.getInt("Wave");
         wait = tag.getInt("Wait");
         armed = tag.getBoolean("Armed");

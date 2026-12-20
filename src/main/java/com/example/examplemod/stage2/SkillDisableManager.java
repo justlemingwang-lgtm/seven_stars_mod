@@ -17,12 +17,16 @@ public final class SkillDisableManager {
     }
 
     public static void disableSkill(Player player, String skillId, int ticks) {
+        disableSkill(player, skillId, ticks, true);
+    }
+
+    public static void disableSkill(Player player, String skillId, int ticks, boolean notify) {
         if (player.level().isClientSide() || ticks <= 0) {
             return;
         }
         disabledSkills(player).putInt(skillId, ticks);
-        player.displayClientMessage(Component.translatable("message.sevenstars.skill_disabled", skillDisplayName(skillId), ticks / 20), true);
-        // TODO sync this map to clients if/when a disabled-skill HUD is added.
+        if (notify) player.displayClientMessage(Component.translatable("message.sevenstars.skill_disabled",
+                skillDisplayName(skillId), ticks / 20), true);
     }
 
     public static boolean isSkillDisabled(Player player, String skillId) {
@@ -116,6 +120,7 @@ public final class SkillDisableManager {
 
     private static Component skillDisplayName(String skillId) {
         return switch (skillId) {
+            case SkillIds.FULL_BOWL -> Component.translatable("skill.sevenstars.full_bowl");
             case SkillIds.GOAT_HORN -> Component.translatable("skill.sevenstars.goat_horn");
             case SkillIds.TRIANGLE -> Component.translatable("skill.sevenstars.triangle");
             case SkillIds.GOAT_HORN_SPIKES -> Component.translatable("skill.sevenstars.goat_horn_spikes");

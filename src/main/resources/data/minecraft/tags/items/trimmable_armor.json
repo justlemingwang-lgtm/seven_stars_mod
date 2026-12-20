@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "sevenstars:azure_scale_helmet",
+    "sevenstars:magic_steel_helmet",
+    "sevenstars:azure_scale_chestplate",
+    "sevenstars:magic_steel_chestplate",
+    "sevenstars:azure_scale_leggings",
+    "sevenstars:magic_steel_leggings",
+    "sevenstars:azure_scale_boots",
+    "sevenstars:magic_steel_boots"
+  ]
+}

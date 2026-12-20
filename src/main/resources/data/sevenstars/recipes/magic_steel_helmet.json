@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "S S"
+  ],
+  "key": {
+    "S": {
+      "item": "sevenstars:magic_steel"
+    }
+  },
+  "result": {
+    "item": "sevenstars:magic_steel_helmet",
+    "count": 1
+  }
+}

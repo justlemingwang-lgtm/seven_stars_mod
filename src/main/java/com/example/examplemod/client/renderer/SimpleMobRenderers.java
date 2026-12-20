@@ -10,7 +10,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
 
-public final class SimpleMobRenderers<T extends Mob> extends MobRenderer<T, CreatureModel<T>> {
+public class SimpleMobRenderers<T extends Mob> extends MobRenderer<T, CreatureModel<T>> {
     private static final ResourceLocation ARMORED_BUTCHER = ResourceLocation.fromNamespaceAndPath(
             "sevenstars", "textures/entity/goat_hunter_butcher_diamond.png");
     private final Rig rig;

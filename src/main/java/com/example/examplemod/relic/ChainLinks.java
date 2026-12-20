@@ -7,7 +7,6 @@ import com.example.examplemod.entity.AzureDragonEntity;
 import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.network.ChainPacket;
 import com.example.examplemod.network.ModNetwork;
-import com.example.examplemod.registry.ModEffects;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -43,6 +42,7 @@ public final class ChainLinks {
         p.level().playSound(null, p.blockPosition(), SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 1, 1);
         if (SkillManager.applySkillDamage(p, target, 7)) {
             SkillManager.applySkillQiDrain(p, target, 8);
+            if (target instanceof ChainWarden warden) warden.breakRing();
             seal(target);
         }
         return true;
@@ -160,11 +160,8 @@ public final class ChainLinks {
         return true;
     }
 
-    static void seal(LivingEntity e) {
-        if (!e.isAlive()) return;
-        MobEffectInstance debuff = new MobEffectInstance(ModEffects.BOWL_SEALED.get(), 300, 0, false, false, true);
-        debuff.setCurativeItems(new ArrayList<>());
-        e.addEffect(debuff);
+    static void seal(LivingEntity target) {
+        if (target instanceof ServerPlayer player) BowlItem.disable(player);
     }
 
     static void draw(ServerLevel level, LivingEntity a, LivingEntity b) {

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SRS",
+    "CTC",
+    "B B"
+  ],
+  "key": {
+    "S": {
+      "item": "sevenstars:magic_steel"
+    },
+    "R": {
+      "item": "sevenstars:star_rune_shard"
+    },
+    "C": {
+      "item": "sevenstars:qi_coil"
+    },
+    "T": {
+      "item": "minecraft:blast_furnace"
+    },
+    "B": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "result": {
+    "item": "sevenstars:qi_jetpack",
+    "count": 1
+  }
+}

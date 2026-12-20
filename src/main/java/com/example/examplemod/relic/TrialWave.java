@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
+import java.util.List;
 
 /** A rider owns the trial link. A mount can be killed independently to dismount it. */
 final class TrialWave {
@@ -71,6 +72,39 @@ final class TrialWave {
             phantom.setNoGravity(true);
         }
         return phantom;
+    }
+
+    // Separating foot soldiers move under collision checks. Leave the mounted captain in control of its mount.
+    static void spread(List<Mob> fighters) {
+        for (int i = 0; i < fighters.size(); i++) {
+            Mob mob = fighters.get(i);
+            if (mob.isPassenger()) continue;
+            Vec3 step = Vec3.ZERO;
+            for (int j = 0; j < fighters.size(); j++) {
+                if (i == j) continue;
+                Mob other = fighters.get(j);
+                Vec3 delta = mob.position().subtract(other.position()).multiply(1, 0, 1);
+                double distance = delta.length();
+                double gap = other.isPassenger() ? 3.8 : 3.1;
+                if (distance >= gap) continue;
+                Vec3 away = distance < 0.001 ? new Vec3(i < j ? -1 : 1, 0, 0) : delta.scale(1 / distance);
+                step = step.add(away.scale((gap - distance) * 0.18));
+            }
+            if (step.lengthSqr() < 0.0001) continue;
+            step = step.scale(Math.min(1, 0.16 / step.length()));
+            if (!mob.level().noCollision(mob, mob.getBoundingBox().move(step))) {
+                // Slide along bulkheads instead of forcing the mob through them.
+                step = new Vec3(-step.z, 0, step.x);
+                if (!mob.level().noCollision(mob, mob.getBoundingBox().move(step))) step = step.reverse();
+            }
+            // Damp only momentum back into the crowd. Keep tangential pursuit and vertical motion.
+            Vec3 velocity = mob.getDeltaMovement();
+            Vec3 outward = step.normalize();
+            double inward = -velocity.dot(outward);
+            if (inward > 0) mob.setDeltaMovement(velocity.add(outward.scale(Math.min(inward, step.length()))));
+            // A purely horizontal Entity.move clears the ground flag, disrupting walking and attacks.
+            mob.move(MoverType.SELF, mob.onGround() ? step.add(0, -1.0e-5, 0) : step);
+        }
     }
 
     static void steer(Mob mount, Mob rider, ServerPlayer target, Vec3 center, long now) {

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " Q ",
+    "DSD",
+    " Q "
+  ],
+  "key": {
+    "Q": {
+      "item": "sevenstars:qi_crystal_shard"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "S": {
+      "item": "sevenstars:azure_dragon_scale"
+    }
+  },
+  "result": {
+    "item": "sevenstars:reinforced_scale",
+    "count": 1
+  }
+}

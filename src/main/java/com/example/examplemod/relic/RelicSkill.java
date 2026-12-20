@@ -2,13 +2,14 @@ package com.example.examplemod.relic;
 
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.skill.*;
+import com.example.examplemod.stage2.SkillIds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 public enum RelicSkill implements Skill {
-    BOWL("full_bowl", SkillRank.NORMAL, 100), WHIP("chain_whip", SkillRank.NORMAL, 14),
+    BOWL(SkillIds.FULL_BOWL, SkillRank.NORMAL, 100), WHIP("chain_whip", SkillRank.NORMAL, 14),
     BOND("chain_bond", SkillRank.ULTIMATE, 600);
 
     private final String id;

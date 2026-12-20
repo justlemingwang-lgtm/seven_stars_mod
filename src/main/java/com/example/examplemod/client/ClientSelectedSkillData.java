@@ -80,19 +80,6 @@ public class ClientSelectedSkillData {
         if (minecraft.player == null) {
             return ItemStack.EMPTY;
         }
-        ItemStack main = minecraft.player.getMainHandItem();
-        if (SevenStarScrollHelper.getSlotCount(main) > 0) {
-            return main;
-        }
-        ItemStack offhand = minecraft.player.getOffhandItem();
-        if (SevenStarScrollHelper.getSlotCount(offhand) > 0) {
-            return offhand;
-        }
-        for (ItemStack stack : minecraft.player.getInventory().items) {
-            if (SevenStarScrollHelper.getSlotCount(stack) > 0) {
-                return stack;
-            }
-        }
-        return ItemStack.EMPTY;
+        return SevenStarScrollHelper.active(minecraft.player);
     }
 }

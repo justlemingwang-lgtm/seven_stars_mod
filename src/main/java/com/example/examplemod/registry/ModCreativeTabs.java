@@ -24,6 +24,7 @@ public class ModCreativeTabs {
                 output.accept(ModItems.CONSUMER.get());
                 output.accept(ModItems.SEVEN_STARS_CODEX.get());
                 output.accept(ModItems.AZURE_DRAGON_SCALE.get());
+                com.example.examplemod.workshop.Workshop.display(output);
                 output.accept(ModItems.AZURE_DRAGON_EYE.get());
                 output.accept(ModItems.AZURE_DRAGON_SPAWN_EGG.get());
                 output.accept(ModItems.LOST_STAR_MAGIC_TOKEN.get());
@@ -39,6 +40,9 @@ public class ModCreativeTabs {
                 output.accept(ModItems.SEALED_LAMP.get());
                 output.accept(ModItems.SHIP_SEAL.get());
                 output.accept(ModItems.TRIAL_ALTAR.get());
+                output.accept(ModItems.DUEL_BELL.get());
+                output.accept(ModItems.MOORING_POST.get());
+                output.accept(ModItems.CHAIN_WARDEN_SPAWN_EGG.get());
                 output.accept(ModItems.SHIP_HATCH.get());
 
                 output.accept(ModItems.AZURE_SEAL_CHAIN.get());

@@ -6,6 +6,7 @@ import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.skill.SkillManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -22,10 +23,18 @@ import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.MissingMappingsEvent;
 import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public final class RelicEvents {
+    // Old worlds stored a short-lived mob effect. New hits only use the skill disable timer.
+    @SubscribeEvent public static void retiredBowlEffect(MissingMappingsEvent event) {
+        for (var mapping : event.getMappings(Registries.MOB_EFFECT, ExampleMod.MODID)) {
+            if (mapping.getKey().getPath().equals("bowl_sealed")) mapping.ignore();
+        }
+    }
+
     public static boolean hasWon(ServerPlayer player) {
         return player.isCreative() || player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG)
                 .getBoolean("sevenstars_azure_dragon_reward");
@@ -50,9 +59,16 @@ public final class RelicEvents {
 
     public static void grantScales(ServerPlayer p) {
         CompoundTag tag = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
-        if (!tag.getBoolean("sevenstars_azure_dragon_reward") || tag.getBoolean("sevenstars_kiln_scales")) return;
-        tag.putBoolean("sevenstars_kiln_scales", true);
-        p.getInventory().placeItemBackInInventory(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 3));
+        if (!tag.getBoolean("sevenstars_azure_dragon_reward")) return;
+        if (!tag.getBoolean("sevenstars_kiln_scales")) {
+            tag.putBoolean("sevenstars_kiln_scales", true);
+            p.getInventory().placeItemBackInInventory(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 3));
+        }
+        if (!tag.getBoolean("sevenstars_workshop_reward")) {
+            tag.putBoolean("sevenstars_workshop_reward", true);
+            p.getInventory().placeItemBackInInventory(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 6));
+            p.getInventory().placeItemBackInInventory(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()));
+        }
     }
 
     public static boolean learn(ServerPlayer player, RelicSkill skill) {

@@ -380,6 +380,8 @@ def ship():
     for y in (4,11):s.set(c,y,seal+3,MOD+'ship_hatch')
     s.set(c,4,seal,MOD+'ship_seal',facing='north')
     s.set(c,4,seal-13,MOD+'trial_altar')
+    s.set(c,6,seal-22,MOD+'duel_bell')
+    for side in (-8,8):s.set(c+side,5,seal-13,MOD+'mooring_post')
     for dx,dz in ((1,0),(-1,0),(0,1),(0,-1)):
         s.set(c+dx,4,seal-13+dz,LAMP)
     chests={(c-4,12,12):('bow','south'), (a+1,10,30):('escort','west'), (c+2,14,46):('captain','west')}
@@ -408,12 +410,13 @@ def ship():
     assert all(blocks[c+dx,y,seal-4]==RIB for dx in (-1,0,1) for y in (5,6,7))
     # Check all adjacent faces, not just the bounding box. Replacing one seal block
     # with a waterloggable stair or a missing block would flood the entire hold.
-    dry={'minecraft:air',HULL,RIB,LAMP,MOD+'ship_hatch',MOD+'ship_seal',MOD+'trial_altar'}
+    dry={'minecraft:air',HULL,RIB,LAMP,MOD+'ship_hatch',MOD+'ship_seal',MOD+'trial_altar',MOD+'duel_bell',MOD+'mooring_post'}
     for (x,y,z),name in blocks.items():
         if name!='minecraft:air':continue
         for dx,dy,dz in ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)):
             assert blocks.get((x+dx,y+dy,z+dz)) in dry,(x,y,z)
-    for x,z in [(-5,16),(5,16),(-4,10),(4,10),(0,18),(0,12),(-6,13),(6,13)]:
+    for x,z in [(-5,16),(5,16),(-4,10),(4,10),(0,18),(0,12),(-6,13),(6,13),
+                (-5,16),(5,16),(-5,10),(5,10),(0,20),(0,6)]:
         for dx in (-1,0,1):
             for dz in (-1,0,1):
                 for y in range(5,9):assert blocks[c+x+dx,y,seal-z+dz]=='minecraft:air',(x,z,y)

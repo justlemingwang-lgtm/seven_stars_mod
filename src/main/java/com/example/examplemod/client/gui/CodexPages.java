@@ -126,6 +126,14 @@ final class CodexPages {
             add(pages, id, "", tr("missing"), null);
             return;
         }
+        if (recipe instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe smith) {
+            var slots = List.of(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()),
+                    net.minecraftforge.registries.ForgeRegistries.ITEMS.getValues().stream().filter(i -> i instanceof net.minecraft.world.item.ArmorItem)
+                            .map(ItemStack::new).filter(smith::isBaseIngredient).findFirst().orElse(ItemStack.EMPTY),
+                    new ItemStack(com.example.examplemod.workshop.Workshop.SCALE.get()));
+            diagram(pages, tr("smithing"), new Diagram(slots, 3, smith.getResultItem(level.registryAccess())));
+            return;
+        }
         boolean cooking = recipe instanceof AbstractCookingRecipe;
         String type = recipe instanceof AbstractCookingRecipe furnace ? tr("smelt", seconds(furnace.getCookingTime()))
                 : recipe instanceof ShapedRecipe ? tr("grid") : tr("loose");

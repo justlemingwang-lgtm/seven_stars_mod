@@ -24,6 +24,7 @@ public final class CreatureModel<T extends Mob> extends EntityModel<T> {
         ANCIENT("ancient_cultist", CreatureLayers::ancient_cultist, 0.5F),
         ALTAR("altar_cultist", CreatureLayers::altar_cultist, 0.55F),
         ECHO("cultist_echo", CreatureLayers::cultist_echo, 0.35F),
+        WARDEN("chain_warden", WardenModel::layer, 0.65F),
         BUTCHER("goat_hunter_butcher", CreatureLayers::goat_hunter_butcher, 0.6F),
         WRAITH("tormented_wraith", CreatureLayers::tormented_wraith, 0.25F);
 
@@ -113,6 +114,8 @@ public final class CreatureModel<T extends Mob> extends EntityModel<T> {
             root.getChild("leg_right").xRot -= step * 0.84F;
             right.xRot += step * 0.5F + breath * 0.05F;
             left.xRot -= step * 0.5F + breath * 0.05F;
+            if (mob instanceof com.example.examplemod.relic.ChainWarden warden)
+                WardenModel.animate(root, warden, age);
             if (mob instanceof GoatHunterButcherEntity butcher && butcher.chopWindup() > 0) {
                 float remaining = butcher.chopWindup() - (age - mob.tickCount);
                 float raise = Mth.clamp((Stage2Constants.BUTCHER_CHOP_WINDUP_TICKS - remaining) / 8, 0, 1);

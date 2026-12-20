@@ -57,6 +57,12 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.SEALED_RIB.get(), new Item.Properties()));
     public static final RegistryObject<Item> SEALED_LAMP = ITEMS.register("sealed_lamp",
             () -> new BlockItem(ModBlocks.SEALED_LAMP.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUEL_BELL = ITEMS.register("duel_bell",
+            () -> new BlockItem(ModBlocks.DUEL_BELL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> MOORING_POST = ITEMS.register("mooring_post",
+            () -> new BlockItem(ModBlocks.MOORING_POST.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CHAIN_WARDEN_SPAWN_EGG = ITEMS.register("chain_warden_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.CHAIN_WARDEN, 0x6B2425, 0xE6A45B, new Item.Properties()));
     public static final RegistryObject<Item> TRIAL_ALTAR = ITEMS.register("trial_altar",
             () -> new BlockItem(ModBlocks.TRIAL_ALTAR.get(), new Item.Properties()));
     public static final RegistryObject<Item> SHIP_SEAL = ITEMS.register("ship_seal",

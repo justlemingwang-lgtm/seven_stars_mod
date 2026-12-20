@@ -13,6 +13,7 @@ import org.lwjgl.glfw.GLFW;
 public class SkillKeyMappings {
     public static final KeyMapping OPEN_SKILL_WHEEL = key("open_skill_wheel", GLFW.GLFW_KEY_Z);
     public static final KeyMapping CAST_SELECTED_SKILL = key("cast_selected_skill", GLFW.GLFW_KEY_R);
+    public static final KeyMapping JETPACK = key("jetpack", GLFW.GLFW_KEY_V);
     public static final KeyMapping CAST_DEFENSE = key("cast_defense", GLFW.GLFW_KEY_G);
     public static final KeyMapping CYCLE_SKILL_RANK = key("cycle_skill_rank", GLFW.GLFW_KEY_X);
 
@@ -21,6 +22,7 @@ public class SkillKeyMappings {
         event.register(OPEN_SKILL_WHEEL);
         event.register(CAST_SELECTED_SKILL);
         event.register(CAST_DEFENSE);
+        event.register(JETPACK);
         event.register(CYCLE_SKILL_RANK);
     }
 

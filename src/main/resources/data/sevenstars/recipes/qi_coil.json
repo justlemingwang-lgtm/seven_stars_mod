@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CQC",
+    " S "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "Q": {
+      "item": "sevenstars:qi_crystal_shard"
+    },
+    "S": {
+      "item": "sevenstars:magic_steel"
+    }
+  },
+  "result": {
+    "item": "sevenstars:qi_coil",
+    "count": 2
+  }
+}

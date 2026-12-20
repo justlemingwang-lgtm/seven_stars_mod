@@ -51,6 +51,7 @@ public class ExampleMod
         modEventBus.addListener(this::commonSetup);
 
         ModItems.register(modEventBus);
+        com.example.examplemod.workshop.Workshop.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModEntities.register(modEventBus);
         ModBlocks.register(modEventBus);

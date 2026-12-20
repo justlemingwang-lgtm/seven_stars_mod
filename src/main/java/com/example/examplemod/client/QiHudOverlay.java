@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage2.SkillIds;
 import com.example.examplemod.stage2.QiDamageRules;
 import com.example.examplemod.relic.RelicSkill;
@@ -51,6 +52,13 @@ public class QiHudOverlay {
             graphics.drawString(minecraft.font, label, x, y - 36, 0x87E6C8, true);
         }
 
+        var pack = com.example.examplemod.workshop.Jetpack.worn(minecraft.player);
+        if (!pack.isEmpty()) {
+            int fuel = com.example.examplemod.workshop.Jetpack.fuel(pack);
+            graphics.drawString(minecraft.font, Component.literal("[").append(SkillKeyMappings.JETPACK.getTranslatedKeyMessage())
+                    .append("] ").append(Component.translatable("message.sevenstars.pack_fuel", fuel)),
+                    x, y - 48, fuel < 5 ? 0xFF5544 : 0x58DEC6, true);
+        }
         HitResult hitResult = minecraft.hitResult;
         if (hitResult instanceof EntityHitResult entityHitResult && entityHitResult.getEntity() instanceof LivingEntity living
                 && ClientQiData.hasTarget(living.getId())) {
@@ -58,7 +66,7 @@ public class QiHudOverlay {
                     Component.translatable("hud.sevenstars.target_qi", ClientQiData.getTargetQi(), ClientQiData.getTargetMaxQi()),
                     screenWidth / 2 + 12, screenHeight / 2 + 12, 0xFFDD66, true);
         }
-        renderSkillStates(graphics, minecraft, screenWidth, screenHeight);
+        renderSkillStates(graphics, minecraft, screenWidth, screenHeight, defense.is(ModItems.POTTERY_BOWL.get()));
         if (ClientArmorDisableData.getRemainingTicks() > 0) {
             Component disabled = Component.translatable("hud.sevenstars.armor_disabled",
                     formatSeconds(ClientArmorDisableData.getRemainingTicks()));
@@ -66,9 +74,14 @@ public class QiHudOverlay {
         }
     }
 
-    private static void renderSkillStates(GuiGraphics graphics, Minecraft minecraft, int screenWidth, int screenHeight) {
+    private static void renderSkillStates(GuiGraphics graphics, Minecraft minecraft, int screenWidth, int screenHeight, boolean wearingBowl) {
         int y = screenHeight - 72;
-        y = drawCooldown(graphics, minecraft, screenWidth, y, RelicSkill.BOWL.id(), RelicSkill.BOWL.displayName());
+        if (ClientSkillStateData.getDisabledTicks(SkillIds.FULL_BOWL) > 0) {
+            if (wearingBowl)
+                y = drawDisabled(graphics, minecraft, screenWidth, y, SkillIds.FULL_BOWL, RelicSkill.BOWL.displayName());
+        } else {
+            y = drawCooldown(graphics, minecraft, screenWidth, y, SkillIds.FULL_BOWL, RelicSkill.BOWL.displayName());
+        }
         y = drawDisabled(graphics, minecraft, screenWidth, y, SkillIds.GOAT_HORN, Component.translatable("skill.sevenstars.goat_horn"));
         y = drawCooldown(graphics, minecraft, screenWidth, y, SkillIds.GOAT_HORN, Component.translatable("skill.sevenstars.goat_horn"));
         int goatHornDisabled = ClientSkillStateData.getDisabledTicks(SkillIds.GOAT_HORN);

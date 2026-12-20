@@ -28,6 +28,7 @@ public class ModEntityEvents {
         event.put(ModEntities.BLACK_MANE_HOUND.get(), BlackManeHoundEntity.createAttributes().build());
         event.put(ModEntities.CULTIST_ECHO.get(), CultistEchoEntity.createAttributes().build());
         event.put(ModEntities.ANCIENT_CULTIST.get(), AncientCultistEntity.createAttributes().build());
+        event.put(ModEntities.CHAIN_WARDEN.get(), com.example.examplemod.relic.ChainWarden.attributes().build());
         event.put(ModEntities.ALTAR_CULTIST.get(), AltarCultistEntity.createAttributes().build());
         event.put(ModEntities.GOAT_HUNTER_BUTCHER.get(), GoatHunterButcherEntity.createAttributes().build());
         event.put(ModEntities.TORMENTED_WRAITH.get(), TormentedWraithEntity.createAttributes().build());

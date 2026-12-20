@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S",
+    "I",
+    "I"
+  ],
+  "key": {
+    "S": {
+      "item": "sevenstars:magic_steel"
+    },
+    "I": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "sevenstars:magic_steel_shovel",
+    "count": 1
+  }
+}

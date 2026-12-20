@@ -12,21 +12,21 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
+import com.example.examplemod.skill.SevenStarScrollHelper.Source;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
 public class SkillTreeScreen extends Screen {
-    private final InteractionHand hand;
+    private final Source source;
     private Skill selectedSkill;
     private int selectedSlot, pageTier, left, top, span;
     private int revision;
     private List<String> slots = List.of();
 
-    public SkillTreeScreen(Component title, InteractionHand hand) {
+    public SkillTreeScreen(Component title, Source source) {
         super(title);
-        this.hand = hand;
+        this.source = source;
     }
 
     @Override
@@ -39,12 +39,12 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     public void tick() {
-        // Read the current stack, including server slot replacements and off-hand writes.
+        // Read the current stack, including server slot replacements and equipped scroll writes.
         if (revision != ClientSkillData.revision() || !slots.equals(currentSlots())) rebuild();
     }
 
     private List<String> currentSlots() {
-        return minecraft.player == null ? List.of() : SevenStarScrollHelper.getSkills(minecraft.player.getItemInHand(hand));
+        return minecraft.player == null ? List.of() : SevenStarScrollHelper.getSkills(source.get(minecraft.player));
     }
 
     private boolean unlocked(Skill skill) {
@@ -94,10 +94,10 @@ public class SkillTreeScreen extends Screen {
                 b -> ModNetwork.CHANNEL.sendToServer(new UnlockSkillPacket(selectedSkill.id())))
                 .bounds(left + 8, top + 189, action, 20).build()).active = selectedSkill != null && !learned;
         addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.write"),
-                b -> ModNetwork.CHANNEL.sendToServer(new WriteSkillToScrollPacket(hand, selectedSlot, selectedSkill.id())))
+                b -> ModNetwork.CHANNEL.sendToServer(new WriteSkillToScrollPacket(source, selectedSlot, selectedSkill.id())))
                 .bounds(left + 12 + action, top + 189, action, 20).build()).active = learned && !slots.isEmpty();
         addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.clear"),
-                b -> ModNetwork.CHANNEL.sendToServer(new RemoveSkillFromScrollPacket(hand, selectedSlot)))
+                b -> ModNetwork.CHANNEL.sendToServer(new RemoveSkillFromScrollPacket(source, selectedSlot)))
                 .bounds(left + 16 + 2 * action, top + 189, action, 20).build()).active =
                 !slots.isEmpty() && !slots.get(selectedSlot).isBlank();
 

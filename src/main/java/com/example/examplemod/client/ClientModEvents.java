@@ -4,6 +4,8 @@ import com.example.examplemod.ExampleMod;
 import com.example.examplemod.client.renderer.SkillEffectRenderer;
 import com.example.examplemod.client.renderer.AzureEchoRenderer;
 import com.example.examplemod.client.renderer.SimpleMobRenderers;
+import com.example.examplemod.client.renderer.WardenRenderer;
+import com.example.examplemod.client.renderer.ChainPostRenderer;
 import com.example.examplemod.client.renderer.AzureDragonRenderer;
 import com.example.examplemod.client.model.AzureDragonModel;
 import com.example.examplemod.client.model.CreatureModel.Rig;
@@ -33,6 +35,8 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BLACK_MANE_HOUND.get(), context -> new SimpleMobRenderers<>(context, Rig.HOUND));
         event.registerEntityRenderer(ModEntities.CULTIST_ECHO.get(), context -> new SimpleMobRenderers<>(context, Rig.ECHO));
         event.registerEntityRenderer(ModEntities.ANCIENT_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ANCIENT));
+        event.registerEntityRenderer(ModEntities.CHAIN_POST.get(), ChainPostRenderer::new);
+        event.registerEntityRenderer(ModEntities.CHAIN_WARDEN.get(), WardenRenderer::new);
         event.registerEntityRenderer(ModEntities.ALTAR_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ALTAR));
         event.registerEntityRenderer(ModEntities.GOAT_HUNTER_BUTCHER.get(), context -> new SimpleMobRenderers<>(context, Rig.BUTCHER));
         event.registerEntityRenderer(ModEntities.TORMENTED_WRAITH.get(), context -> new SimpleMobRenderers<>(context, Rig.WRAITH));

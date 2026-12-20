@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "sevenstars:azure_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "minecraft:netherite_boots"
+  },
+  "addition": {
+    "item": "sevenstars:reinforced_scale"
+  },
+  "result": {
+    "item": "sevenstars:azure_scale_boots"
+  }
+}

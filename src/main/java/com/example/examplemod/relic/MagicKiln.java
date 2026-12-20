@@ -13,6 +13,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import com.example.examplemod.workshop.Workshop;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
@@ -79,7 +81,7 @@ public final class MagicKiln extends BaseEntityBlock {
             }
         }
         user.displayClientMessage(formed(level, pos) ? Component.translatable("message.sevenstars.kiln_stock",
-                kiln.getItem(0).getCount(), kiln.getItem(1).getCount() * 2 + kiln.heat, kiln.getItem(2).getCount())
+                kiln.getItem(0).getCount(), kiln.getItem(1).getCount() * 16 + kiln.heat, kiln.getItem(2).getCount())
                 : Component.translatable("message.sevenstars.kiln_frame"), true);
         return InteractionResult.CONSUME;
     }
@@ -95,22 +97,26 @@ public final class MagicKiln extends BaseEntityBlock {
         public Furnace(BlockPos pos, BlockState state) { super(ModBlockEntities.MAGIC_KILN.get(), pos, state); }
         private static void cook(Level level, BlockPos pos, BlockState state, Furnace k) {
             if (level.getGameTime() % 5 != 0) return;
-            boolean working = k.getItem(0).is(ModItems.MAGIC_CLAY.get()) && k.getItem(2).getCount() < 64
-                    && (k.heat > 0 || k.getItem(1).is(ModItems.AZURE_FLAME.get())) && formed(level, pos);
+            boolean steel = k.getItem(0).is(Items.IRON_INGOT);
+            var product = steel ? Workshop.STEEL.get() : ModItems.MAGIC_POTTERY_SHERD.get();
+            int cost = steel ? 1 : 8;
+            boolean working = (steel || k.getItem(0).is(ModItems.MAGIC_CLAY.get()))
+                    && (k.getItem(2).isEmpty() || k.getItem(2).is(product) && k.getItem(2).getCount() < 64)
+                    && (k.heat >= cost || k.getItem(1).is(ModItems.AZURE_FLAME.get())) && formed(level, pos);
             if (working != state.getValue(BlockStateProperties.LIT))
                 level.setBlock(pos, state.setValue(BlockStateProperties.LIT, working), Block.UPDATE_CLIENTS);
             if (!working) return;
-            if (k.heat == 0) {
+            if (k.heat < cost) {
                 k.removeItem(1, 1);
-                k.heat = 2;
+                k.heat += 16;
                 level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 1.1F);
             }
             k.progress += 5;
             if (k.progress >= 100) {
                 k.progress = 0;
-                k.heat--;
+                k.heat -= cost;
                 k.removeItem(0, 1);
-                if (k.getItem(2).isEmpty()) k.setItem(2, new ItemStack(ModItems.MAGIC_POTTERY_SHERD.get()));
+                if (k.getItem(2).isEmpty()) k.setItem(2, new ItemStack(product));
                 else k.getItem(2).grow(1);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1, 1);
             }
@@ -121,7 +127,9 @@ public final class MagicKiln extends BaseEntityBlock {
             return new int[]{face == Direction.UP ? 0 : face == Direction.DOWN ? 2 : 1};
         }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-            return slot == 0 && stack.is(ModItems.MAGIC_CLAY.get()) || slot == 1 && stack.is(ModItems.AZURE_FLAME.get());
+            return (slot == 0 && (stack.is(ModItems.MAGIC_CLAY.get()) || stack.is(Items.IRON_INGOT))
+                    || slot == 1 && stack.is(ModItems.AZURE_FLAME.get()))
+                    && (getItem(slot).isEmpty() || ItemStack.isSameItemSameTags(getItem(slot), stack));
         }
         @Override public boolean canPlaceItemThroughFace(int i, ItemStack stack, Direction face) { return canPlaceItem(i, stack); }
         @Override public boolean canTakeItemThroughFace(int i, ItemStack stack, Direction face) { return i == 2; }
@@ -130,6 +138,7 @@ public final class MagicKiln extends BaseEntityBlock {
         @Override public ItemStack getItem(int i) { return slots.get(i); }
         @Override public ItemStack removeItem(int i, int count) {
             ItemStack stack = ContainerHelper.removeItem(slots, i, count);
+            if (i == 0 && slots.get(i).isEmpty()) progress = 0;
             setChanged();
             return stack;
         }
@@ -141,13 +150,13 @@ public final class MagicKiln extends BaseEntityBlock {
             super.load(tag);
             ContainerHelper.loadAllItems(tag, slots);
             progress = tag.getInt("Progress");
-            heat = tag.getInt("Heat");
+            heat = tag.contains("FuelUnits") ? tag.getInt("FuelUnits") : 8 * tag.getInt("Heat");
         }
         @Override protected void saveAdditional(CompoundTag tag) {
             super.saveAdditional(tag);
             ContainerHelper.saveAllItems(tag, slots);
             tag.putInt("Progress", progress);
-            tag.putInt("Heat", heat);
+            tag.putInt("FuelUnits", heat);
         }
     }
 }

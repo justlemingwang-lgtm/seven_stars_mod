@@ -1,6 +1,7 @@
 package com.example.examplemod.item;
 
 import net.minecraft.world.InteractionHand;
+import top.theillusivec4.curios.api.type.capability.ICurioItem;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -9,7 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 
-public class SevenStarScrollItem extends Item {
+public class SevenStarScrollItem extends Item implements ICurioItem {
     public SevenStarScrollItem(Properties properties) {
         super(properties);
     }

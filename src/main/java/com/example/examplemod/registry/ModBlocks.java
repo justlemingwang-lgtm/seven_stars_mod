@@ -26,6 +26,8 @@ public class ModBlocks {
     public static final RegistryObject<Block> SEALED_HULL = BLOCKS.register("sealed_hull", () -> new SealedBlock(0));
     public static final RegistryObject<Block> SEALED_RIB = BLOCKS.register("sealed_rib", () -> new SealedBlock(0));
     public static final RegistryObject<Block> SEALED_LAMP = BLOCKS.register("sealed_lamp", () -> new SealedBlock(15));
+    public static final RegistryObject<Block> DUEL_BELL = BLOCKS.register("duel_bell", () -> new DuelFixture(true));
+    public static final RegistryObject<Block> MOORING_POST = BLOCKS.register("mooring_post", () -> new DuelFixture(false));
     public static final RegistryObject<Block> TRIAL_ALTAR = BLOCKS.register("trial_altar", TrialAltar::new);
     public static final RegistryObject<Block> SHIP_SEAL = BLOCKS.register("ship_seal", ShipSeal::new);
     public static final RegistryObject<Block> SHIP_HATCH = BLOCKS.register("ship_hatch", ShipHatch::new);

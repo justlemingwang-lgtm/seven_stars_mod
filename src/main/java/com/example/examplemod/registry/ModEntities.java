@@ -1,6 +1,8 @@
 package com.example.examplemod.registry;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.relic.ChainWarden;
+import com.example.examplemod.relic.ChainPost;
 import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.entity.AzureEchoEntity;
 import com.example.examplemod.entity.BlackManeHoundEntity;
@@ -27,6 +29,15 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ExampleMod.MODID);
+
+    public static final RegistryObject<EntityType<ChainPost>> CHAIN_POST = ENTITIES.register("chain_post",
+            () -> EntityType.Builder.<ChainPost>of(ChainPost::new, MobCategory.MISC)
+                    .sized(1F, 2.4F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(8).updateInterval(1).build("chain_post"));
+
+    public static final RegistryObject<EntityType<ChainWarden>> CHAIN_WARDEN = ENTITIES.register("chain_warden",
+            () -> EntityType.Builder.of(ChainWarden::new, MobCategory.MONSTER)
+                    .sized(0.85F, 2.25F).clientTrackingRange(10).build("chain_warden"));
 
     public static final RegistryObject<EntityType<AzureEchoEntity>> AZURE_ECHO = ENTITIES.register("azure_echo",
             () -> EntityType.Builder.<AzureEchoEntity>of(AzureEchoEntity::new, MobCategory.MISC)
