@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "sevenstars:item/liquid_qi_bucket"
+    "layer0": "minecraft:item/water_bucket_sevenstars_liquid_qi"
   }
 }

@@ -28,7 +28,29 @@ def canvas():
     pen = ImageDraw.Draw(img)
 
 
+def shade_facets(surface):
+    """Light the exposed pixels of the drawing without expanding the silhouette."""
+    pixels=surface.load()
+    def exposed(x,y):
+        return not (0<=x<16 and 0<=y<16) or not pixels[x,y][3]
+    for y in range(16):
+        for x in range(16):
+            if exposed(x,y): continue
+            light=exposed(x,y-1)+exposed(x-1,y)
+            dark=exposed(x,y+1)+exposed(x+1,y)
+            if not (light or dark): continue
+            r,g,b,a=pixels[x,y]
+            # Group highlights, leave thin strokes and internal details intact.
+            value=light-dark
+            if value>0:
+                pixels[x,y]=tuple(c+(255-c)*value//10 for c in (r,g,b))+(a,)
+            elif value<0 and max(r,g,b)>105:
+                pixels[x,y]=tuple(c*(10+value)//10 for c in (r,g,b))+(a,)
+
+
 def save(name, folder='block'):
+    if folder in ('item','mob_effect') and img.getextrema()[3][0]==0:
+        shade_facets(img)
     sprites[folder+'/'+name] = img
     img.save(ROOT/'textures'/folder/(name+'.png'))
 
@@ -45,6 +67,15 @@ def line(points,c): pen.line(points,c)
 def dot(x,y,c): pen.point((x,y),c)
 def poly(points,c): pen.polygon(points,c)
 def border(k,c): pen.rectangle((k,k,15-k,15-k),outline=c)
+
+
+def bevel(p):
+    # Two lit faces and two shaded faces, broken into short pixel runs.
+    for i in range(16):
+        dot(i,0,p[4 if 2<=i<=7 else 3])
+        dot(0,i,p[3 if i<10 else 2])
+        dot(15,i,p[2 if i<9 else 1])
+        dot(i,15,p[2 if i<4 else 1])
 
 
 def tile(palette, bricks=False, planks=False):
@@ -67,7 +98,7 @@ def tile(palette, bricks=False, planks=False):
 def panel(palette, metal='gold'):
     p = tile(palette)
     m = PAL[metal]
-    border(0,p[0]); border(1,p[4]); border(2,p[1])
+    bevel(p); border(1,p[3]); border(2,p[1])
     for x in (1,13):
         for y in (1,13):
             rect((x,y,x+1,y+1),m[2]); dot(x,y,m[4])
@@ -171,7 +202,7 @@ def lights():
         canvas()
         for y in (-3,3,9,15):
             p=PAL['steel' if broken else 'gold' if y==3 else 'teal']
-            pen.rounded_rectangle((5,y,10,y+7),radius=2,outline=p[0],width=2)
+            pen.rounded_rectangle((5,y,10,y+7),radius=2,outline=p[1],width=2)
             line([(6,y+5),(6,y+1),(9,y+1),(9,y+6),(7,y+6)],p[3])
             line([(6,y+3),(6,y+1),(8,y+1)],p[5])
         if broken: rect((4,6,11,9),(0,0,0,0))
@@ -182,7 +213,7 @@ def carpentry():
     g,b,s=PAL['gold'],PAL['bone'],PAL['steel']
     for side in ('top','bottom','front','left','right','back'):
         p=tile('wood',planks=True)
-        border(0,p[0])
+        bevel(p)
         if side=='top':
             rect((2,2,10,12),b[2]); rect((3,3,9,11),b[4])
             for y in (5,7,9): line([(4,y),(8-(y%3),y)],b[2])
@@ -207,7 +238,7 @@ def carpentry():
     for i in (0,2,4,6): border(i,p[1 if i==0 else 2])
     line([(2,0),(6,5),(5,7),(9,11)],p[0]); dot(8,8,PAL['red'][2]);save('chopping_stump')
     for name in ('cleaver_rack','claw_trophy_rack'):
-        p=tile('wood',planks=True); border(0,p[0])
+        p=tile('wood',planks=True); bevel(p)
         for y in (3,11): rect((1,y,14,y+1),p[1])
         if name=='cleaver_rack':
             rect((2,7,12,8),p[4]); rect((7,5,13,10),s[1]); rect((8,6,12,9),s[3])
@@ -216,13 +247,6 @@ def carpentry():
             for x in (3,7,11):
                 poly([(x,4),(x+2,4),(x+2,9),(x,12)],b[2]); line([(x,11),(x+1,5)],b[4])
         save(name)
-
-
-def outline():
-    points=[(x,y) for y in range(16) for x in range(16) if img.getpixel((x,y))[3]]
-    for x,y in points:
-        for a,b in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
-            if 0<=a<16 and 0<=b<16 and not img.getpixel((a,b))[3]: dot(a,b,PAL['steel'][0])
 
 
 def equipment():
@@ -234,7 +258,6 @@ def equipment():
             dot(i,16-i,b[1]); dot(i-1,15-i,b[2])
         dot(1,14,g[4])
     def emit(name,remap=False):
-        outline()
         save(name,'item')
         if remap: model('item',name,layer0=name)
     rod(6)
@@ -318,7 +341,7 @@ def scrolls(only=None):
         for y in (1,12):
             rect((2,y,13,y+2),b[1]);rect((3,y,12,y+1),c[2]);line([(4,y),(11,y)],c[3])
             for x in (2,13): dot(x,y+1,g[4])
-        outline();save(name,'item')
+        save(name,'item')
 
 
 if __name__ == '__main__':

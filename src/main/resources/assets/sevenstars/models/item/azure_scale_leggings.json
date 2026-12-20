@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "sevenstars:item/azure_scale_leggings"
+    "layer0": "minecraft:item/iron_leggings_sevenstars_azure",
+    "layer1": "sevenstars:item/azure_scale_leggings_inlay"
   }
 }

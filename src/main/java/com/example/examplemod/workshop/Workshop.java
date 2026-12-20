@@ -1,6 +1,7 @@
 package com.example.examplemod.workshop;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.item.TintedIronArmorItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -99,7 +100,9 @@ public final class Workshop {
 
     public static void register(IEventBus bus) {
         for (Metal metal : Metal.values()) for (ArmorItem.Type type : ArmorItem.Type.values()) {
-            ITEMS.register(metal.id + "_" + type.getName(), () -> new ArmorItem(metal, type, new Item.Properties().fireResistant()));
+            ITEMS.register(metal.id + "_" + type.getName(), () ->
+                    new TintedIronArmorItem(metal, type, new Item.Properties().fireResistant(),
+                            metal == Metal.AZURE ? 0x58F3DC : 0xC4BCFF));
         }
         ITEMS.register("magic_steel_sword", () -> new SwordItem(TOOL, 3, -2.4F, new Item.Properties().fireResistant()));
         ITEMS.register("magic_steel_pickaxe", () -> new PickaxeItem(TOOL, 1, -2.8F, new Item.Properties().fireResistant()));

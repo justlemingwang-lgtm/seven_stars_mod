@@ -12,7 +12,6 @@ def asset(path, data):
 
 
 def item(name, folder='item'):
-    art.outline()
     art.save(name,folder)
 
 
@@ -97,26 +96,13 @@ def relics():
     diamond(7,9,2,g[3]);gleam(7,9,v);dot(7,12,b[4])
     item('goat_horn_armor')
     canvas()
-    box((2,5,13,11),s[2]);box((3,3,12,8),s[3]);box((4,2,11,5),s[4])
-    box((4,9,11,11),s[0]);box((3,4,4,8),s[4])
-    line([(2,7),(7,8),(13,7)],g[2]);line([(3,6),(7,7),(12,6)],g[4])
-    diamond(7,6,2,t[2]);gleam(7,6,t)
-    for x in (2,12):box((x,9,x+1,12),s[3]);dot(x,12,g[4])
-    item('qi_helmet')
-    canvas()
-    shape([(1,3),(4,2),(7,5),(8,5),(11,2),(14,3),(14,7),(12,7),(12,13),(3,13),(3,7),(1,7)],s[2])
-    for x in (1,11):box((x,3,x+3,5),s[4]);line([(x,6),(x+3,6)],t[3])
-    for y in (7,9,11):line([(3,y),(12,y)],s[3])
-    diamond(7,9,4,g[1]);diamond(7,9,3,g[4]);diamond(7,9,2,t[1]);line([(7,7),(7,9),(9,9)],t[5])
-    item('cooldown_chestplate')
-    canvas()
     box((2,2,12,13),b[2]);box((3,5,13,12),b[4])
     shape([(2,2),(12,1),(13,10),(3,12)],v[1])
     line([(2,2),(12,1),(13,10),(3,12),(2,2)],g[3])
     line([(4,3),(5,10)],v[4]);diamond(8,6,3,t[2]);gleam(8,6,g)
     line([(10,11),(10,14),(11,13),(12,14),(12,11)],r[3])
     item('seven_stars_codex')
-    for n in ['triangle_armor','goat_horn_armor','qi_helmet','cooldown_chestplate','seven_stars_codex','black_mane']:
+    for n in ['triangle_armor','goat_horn_armor','seven_stars_codex','black_mane']:
         asset('models/item/'+n,dict(parent='minecraft:item/generated',textures={'layer0':'sevenstars:item/'+n}))
 
 
@@ -249,7 +235,7 @@ def effects():
 def fixtures():
     for name in ('duel_bell','mooring_post'):
         canvas()
-        box((0,0,15,15),k[0]);box((1,1,14,14),k[2]);box((2,2,13,13),w[0])
+        art.bevel(k);box((1,1,14,14),k[2]);box((2,2,13,13),w[0])
         for x in (1,14):
             for y in (1,14):dot(x,y,g[3])
         if name=='duel_bell':

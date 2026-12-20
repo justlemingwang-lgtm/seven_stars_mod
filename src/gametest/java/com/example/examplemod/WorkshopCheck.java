@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.*;
@@ -182,15 +183,23 @@ public class WorkshopCheck {
 
     @GameTest(template = "spellcheck")
     public static void binding(GameTestHelper t) {
+        // Let the fixture chunk finish loading entities from earlier GameTest runs.
+        t.runAfterDelay(5, () -> checkBinding(t));
+    }
+
+    private static void checkBinding(GameTestHelper t) {
         var p = player(t);
         var level = t.getLevel();
         level.addNewPlayer(p);
         p.moveTo(t.absolutePos(new BlockPos(8, 3, 2)), 0, 0);
         var chain = new ItemStack(Workshop.CHAIN.get());
-        var drop = new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getEyeY() - .08, p.getZ() + 6,
+        var drop = new ItemEntity(level, p.getX(), p.getEyeY() - .08, p.getZ() + 6,
                 new ItemStack(Items.EMERALD));
         drop.setDeltaMovement(Vec3.ZERO);
         drop.setNoGravity(true);
+        // A failed run may have left an identical stationary target in this fixture.
+        level.getEntitiesOfClass(ItemEntity.class, drop.getBoundingBox(),
+                e -> e.isNoGravity() && e.getItem().is(Items.EMERALD)).forEach(Entity::discard);
         t.assertTrue(level.addFreshEntity(drop), "Drop spawn failed");
         var selected = BindingChain.aimed(p);
         t.assertTrue(selected == drop, "Item targeting picked " + selected + " from " + p.getEyePosition() + " to " + drop.position());
@@ -211,7 +220,10 @@ public class WorkshopCheck {
                 t.assertTrue(!drop.isAlive() || drop.distanceTo(p) < 2, "Failed to reel in drop");
                 t.assertTrue(b.getZ() < t.absoluteVec(new Vec3(5.5, 2, 7.5)).z, "Trailer did not move");
                 t.succeed();
-            } finally { level.removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+            } finally {
+                drop.discard();
+                level.removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
+            }
         });
     }
 

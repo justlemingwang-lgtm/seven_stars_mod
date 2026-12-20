@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "sevenstars:item/magic_steel_boots"
+    "layer0": "minecraft:item/iron_boots_sevenstars_steel",
+    "layer1": "sevenstars:item/magic_steel_boots_inlay"
   }
 }

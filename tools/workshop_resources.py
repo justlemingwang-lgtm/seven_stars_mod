@@ -1,6 +1,8 @@
 """Generate the post-dragon recipes, tags, models and localized guide pages."""
 from pathlib import Path
 import json
+from PIL import Image
+import gear_inlays
 root=Path('src/main/resources')
 data=root/'data/sevenstars'
 assets=root/'assets/sevenstars'
@@ -44,9 +46,58 @@ for kind,pattern,zh in [('sword','S/S/I','剑'),('pickaxe','SSS/ I / I ','镐'),
     name='magic_steel_'+kind
     names[name]=('魔钢'+zh,'Magic Steel '+kind.title())
     shaped(name,pattern,dict(S=S,I='stick'))
-for name in names:
-    tool=name.split('_')[-1] in ('sword','pickaxe','axe','shovel','hoe')
-    save(assets/'models/item'/f'{name}.json',dict(parent='minecraft:item/'+('handheld' if tool else 'generated'),textures=dict(layer0=m+'item/'+name)))
+# Let the client apply the material ramps to its own sprites, just like trim palettes.
+# Only map metal shades. Wood, alpha, and all other pixels come from the active pack.
+armor=['helmet','chestplate','leggings','boots']
+tools=['sword','axe','pickaxe','shovel','hoe']
+material_models={}
+sources=[]
+def palette(key,colors):
+    path=assets/'textures/palettes'/(key+'.png')
+    path.parent.mkdir(parents=True,exist_ok=True)
+    swatches=colors.split()
+    strip=Image.new('RGB',(len(swatches),1))
+    strip.putdata([tuple(bytes.fromhex(c)) for c in swatches])
+    strip.save(path)
+    return m+'palettes/'+key
+
+def material(key,parts,base,colors):
+    assert len(base.split())==len(colors.split())
+    suffix='sevenstars_'+key
+    sources.append(dict(type='minecraft:paletted_permutations',
+                        textures=['minecraft:item/'+name for name in parts],
+                        palette_key=palette(key+'_source',base),
+                        permutations={suffix:palette(key,colors)}))
+    for name,target in parts.items():
+        parent='handheld' if name.removeprefix('iron_') in tools else 'generated'
+        material_models[target]=dict(parent='minecraft:item/'+parent,
+            textures=dict(layer0='minecraft:item/'+name+'_'+suffix))
+
+iron='181818 191919 2d2d2d 353535 444444 585858 5e5e5e 6b6b6b 727272 828282 969696 a8a8a8 bebebe c1c1c1 c6c6c6 d8d8d8 ffffff'
+steel={'iron_'+part:'magic_steel_'+part for part in armor+tools}
+steel['iron_ingot']='magic_steel'
+material('steel',steel,iron,
+    '3e365b 3e365b 524970 4c4369 5f557e 69608b 655b86 766e9a 7d74a4 887fb3 948cc3 a49cd2 adaada b4b0e0 bcb9e4 cfd1f2 f3f7ff')
+armor_shades='191919 2d2d2d 6b6b6b 969696 c6c6c6 d8d8d8 ffffff'
+material('azure',{'iron_'+part:'azure_scale_'+part for part in armor},armor_shades,
+    '145065 1b6279 237e93 26a8aa 58d4c1 88e9d4 dffff0')
+material('qi',{'iron_helmet':'qi_helmet'},armor_shades,
+    '375966 446b75 5c8b93 75b3b4 a7d8ce cdf2e5 f5fffd')
+material('cooldown',{'iron_chestplate':'cooldown_chestplate'},armor_shades,
+    '57412e 715036 936237 bb894e e7b976 f7d99c fff9de')
+material('liquid_qi',{'water_bucket':'liquid_qi_bucket'},
+    '234fcc 2e58d3 345fda 446fe9 5a82f3','107a80 11999a 1eb6aa 41d9bd 89f2db')
+material('azure_upgrade',{'netherite_upgrade_smithing_template':'azure_upgrade_smithing_template'},
+    '340e0e 511515 652828 723232 854242 209ab8 4bc9c9 60e8e8',
+    '154c61 1b6474 247d86 309a99 5fbab0 b5702f f1bd58 fff1aa')
+gear_inlays.generate()
+for name in material_models:
+    if name.startswith(('magic_steel_', 'azure_scale_')):
+        material_models[name]['textures']['layer1']=m+'item/'+name+'_inlay'
+save(root/'assets/minecraft/atlases/blocks.json',dict(sources=sources))
+for name in sorted(set(names)|set(material_models)):
+    model=material_models.get(name,dict(parent='minecraft:item/generated',textures=dict(layer0=m+'item/'+name)))
+    save(assets/'models/item'/f'{name}.json',model)
 for name in ['fluid_tank','qi_condenser']:
     save(assets/'blockstates'/f'{name}.json',dict(variants={'':dict(model=m+'block/'+name)}))
     save(assets/'models/block'/f'{name}.json',dict(parent='minecraft:block/cube_bottom_top',textures=dict(

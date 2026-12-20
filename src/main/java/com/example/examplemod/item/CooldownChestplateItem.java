@@ -1,11 +1,10 @@
 package com.example.examplemod.item;
 
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterials;
 
-public class CooldownChestplateItem extends ArmorItem {
+public class CooldownChestplateItem extends TintedIronArmorItem {
     public CooldownChestplateItem(Properties properties) {
-        super(ArmorMaterials.IRON, Type.CHESTPLATE, properties);
+        super(ArmorMaterials.IRON, Type.CHESTPLATE, properties, 0xFFD080);
     }
 
     @Override

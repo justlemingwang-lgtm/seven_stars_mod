@@ -1,0 +1,76 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/iron_helmet",
+        "minecraft:item/iron_chestplate",
+        "minecraft:item/iron_leggings",
+        "minecraft:item/iron_boots",
+        "minecraft:item/iron_sword",
+        "minecraft:item/iron_axe",
+        "minecraft:item/iron_pickaxe",
+        "minecraft:item/iron_shovel",
+        "minecraft:item/iron_hoe",
+        "minecraft:item/iron_ingot"
+      ],
+      "palette_key": "sevenstars:palettes/steel_source",
+      "permutations": {
+        "sevenstars_steel": "sevenstars:palettes/steel"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/iron_helmet",
+        "minecraft:item/iron_chestplate",
+        "minecraft:item/iron_leggings",
+        "minecraft:item/iron_boots"
+      ],
+      "palette_key": "sevenstars:palettes/azure_source",
+      "permutations": {
+        "sevenstars_azure": "sevenstars:palettes/azure"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/iron_helmet"
+      ],
+      "palette_key": "sevenstars:palettes/qi_source",
+      "permutations": {
+        "sevenstars_qi": "sevenstars:palettes/qi"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/iron_chestplate"
+      ],
+      "palette_key": "sevenstars:palettes/cooldown_source",
+      "permutations": {
+        "sevenstars_cooldown": "sevenstars:palettes/cooldown"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/water_bucket"
+      ],
+      "palette_key": "sevenstars:palettes/liquid_qi_source",
+      "permutations": {
+        "sevenstars_liquid_qi": "sevenstars:palettes/liquid_qi"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/netherite_upgrade_smithing_template"
+      ],
+      "palette_key": "sevenstars:palettes/azure_upgrade_source",
+      "permutations": {
+        "sevenstars_azure_upgrade": "sevenstars:palettes/azure_upgrade"
+      }
+    }
+  ]
+}

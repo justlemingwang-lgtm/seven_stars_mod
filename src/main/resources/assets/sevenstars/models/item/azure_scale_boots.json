@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "sevenstars:item/azure_scale_boots"
+    "layer0": "minecraft:item/iron_boots_sevenstars_azure",
+    "layer1": "sevenstars:item/azure_scale_boots_inlay"
   }
 }

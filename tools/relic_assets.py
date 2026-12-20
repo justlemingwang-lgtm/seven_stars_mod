@@ -12,7 +12,14 @@ def sprite(name,rows,colors,kind='item'):
     for y,row in enumerate(rows):
         assert len(row)<=16,(name,row)
         for x,c in enumerate(row):
-            if c!='.':image.putpixel((x,y),tuple(bytes.fromhex(colors[int(c,16)][1:]))+(255,))
+            if c=='.':continue
+            shade=int(c,16)
+            if shade==0:
+                # Color the clay lip, individual links, and flames with their own material.
+                above=y==0 or rows[y-1][x]=='.'
+                left=x==0 or row[x-1]=='.'
+                shade=3 if above and left else 2 if above or left else 1
+            image.putpixel((x,y),tuple(bytes.fromhex(colors[shade][1:]))+(255,))
     image.save(ROOT/'textures'/kind/(name+'.png'))
     if kind=='item':asset('models/item/'+name,dict(parent='minecraft:item/generated',textures={'layer0':'sevenstars:item/'+name}))
 
@@ -85,12 +92,12 @@ for name in ['suspicious_clay','magic_kiln','sealed_hull','sealed_rib','sealed_l
             pen.rectangle((6,10,9,11),j[5] if variant else s[1])
             pen.line((3,14,12,14),g[3])
         elif name=='sealed_rib':
-            pen.rectangle((0,0,15,15),outline=s[0])
+            pen.line([(0,15),(0,0),(15,0)],s[3])
             pen.rectangle((2,0,13,15),outline=s[3])
             for x in (4,11):
                 for y in (3,11):pen.rectangle((x,y,x+1,y+1),g[2])
         elif name!='sealed_hull':
-            pen.rectangle((0,0,15,15),outline=s[0])
+            pen.line([(0,15),(0,0),(15,0)],s[3])
             pen.rectangle((2,2,13,13),outline=g[3])
             pen.polygon([(7,2),(13,8),(8,13),(2,7)],j[1],j[4])
             if name=='ship_hatch':

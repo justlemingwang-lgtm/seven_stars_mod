@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "sevenstars:item/qi_helmet"
+    "layer0": "minecraft:item/iron_helmet_sevenstars_qi"
   }
 }

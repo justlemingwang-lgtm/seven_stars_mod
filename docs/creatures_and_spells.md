@@ -27,7 +27,26 @@
 
 ![武器和建筑方块](pixel_equipment.png)
 
-执行 `python -B tools/pixel_equipment.py` 可重新生成 16×16 贴图、关联模型引用和像素画图集。
+自制物品直接在 16×16 画布上绘制，左上受光，右下用同材质的暗色收边。绘制时保留透明区域，不在物品外加整圈黑线。
+
+液化气桶、魔钢锭与工具、两套护甲、测试头盔和胸甲、青龙升级模板共 18 个图标，由客户端通过 `minecraft:paletted_permutations` 加载。工具保留木柄色阶，液化气桶只替换水面色阶。穿戴时取用原版铁甲的两层材质，附魔和锻造纹饰单独渲染。
+
+魔钢武器、工具和两套护甲在原版轮廓内叠加独立的 16×16 镶嵌图案。魔钢剑以绿松石色剑脊和星核护手为标志，四种工具在接柄处以金色束环收口。魔钢甲胸前镶嵌星核，背部为四芒星。青龙甲由金色额饰、玉扣与背脊鳞片呼应。以下为纹样平铺示意图，左侧为魔钢，右侧为青龙，每组依次为正面与背面。
+
+![魔钢与青龙鳞甲纹样示意](armor_inlays.png)
+
+`python -B tools/gear_inlays.py` 可单独生成装备镶嵌图层、两套护甲的穿戴纹样和示意图。穿戴纹样使用两张 64×32 透明图，第一张对应头盔、胸甲和靴子，第二张对应护腿。
+
+在工程根目录执行 `python -B tools/workshop_resources.py` 可重新生成调色板、图集定义和物品模型。原版图标的形状跟随当前资源包。资源包如果更换了原版色值，调色板只会替换仍然匹配的颜色。
+
+以下脚本生成自制像素图和预览，使用 Python 3.9 以上版本和 Pillow。
+
+```powershell
+python -B tools/pixel_equipment.py
+python -B tools/early_sprites.py
+python -B tools/relic_assets.py
+python -B tools/workshop_pixels.py
+```
 
 ![石阵房间剖面示意](triangle_rooms.png)
 

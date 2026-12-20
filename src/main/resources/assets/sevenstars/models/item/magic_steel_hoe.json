@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "sevenstars:item/magic_steel_hoe"
+    "layer0": "minecraft:item/iron_hoe_sevenstars_steel",
+    "layer1": "sevenstars:item/magic_steel_hoe_inlay"
   }
 }
