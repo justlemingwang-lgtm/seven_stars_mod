@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "sevenstars:block/balance_sentry",
+    "side": "sevenstars:block/balance_sentry_side",
+    "top": "sevenstars:block/balance_sentry_top"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sevenstars:block/inlaid_weight",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sevenstars:block/inlaid_weight",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sevenstars:block/inlaid_weight",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sevenstars:block/inlaid_weight",
+      "y": 270
+    }
+  }
+}

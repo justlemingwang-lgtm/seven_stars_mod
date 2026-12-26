@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "minecraft:piston"
+    },
+    {
+      "item": "minecraft:piston"
+    },
+    {
+      "item": "sevenstars:qi_crystal_block"
+    },
+    {
+      "item": "minecraft:ender_pearl"
+    },
+    {
+      "item": "minecraft:gilded_blackstone"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:moving_stamp",
+    "count": 1
+  }
+}

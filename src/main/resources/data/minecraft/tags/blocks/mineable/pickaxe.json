@@ -21,6 +21,13 @@
     "sevenstars:azure_soul_container",
     "sevenstars:azure_butcher_spawn_rune",
     "sevenstars:fluid_tank",
-    "sevenstars:qi_condenser"
+    "sevenstars:qi_condenser",
+    "sevenstars:stranded_buoy",
+    "sevenstars:inlaid_weight",
+    "sevenstars:balance_sentry",
+    "sevenstars:diverter",
+    "sevenstars:mooring",
+    "sevenstars:copper_winch",
+    "sevenstars:woven_cloud"
   ]
 }

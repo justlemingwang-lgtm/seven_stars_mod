@@ -27,8 +27,9 @@ public class ClientSelectedSkillData {
     }
 
     public static SkillRank cycleRank() {
-        if (selectedSlot >= 0 && SkillEntryHelper.parseSeriesEntry(
-                SevenStarScrollHelper.getSkill(findClientScroll(), selectedSlot)).orElse(null) == SkillSeries.IRON_CHAIN) {
+        SkillSeries series = selectedSlot < 0 ? null : SkillEntryHelper.parseSeriesEntry(
+                SevenStarScrollHelper.getSkill(findClientScroll(), selectedSlot)).orElse(null);
+        if (series == SkillSeries.IRON_CHAIN || series == SkillSeries.BALANCE) {
             selectedRank = selectedRank == SkillRank.ULTIMATE ? SkillRank.NORMAL : SkillRank.ULTIMATE;
             return selectedRank;
         }
@@ -64,13 +65,13 @@ public class ClientSelectedSkillData {
     }
 
     public static SkillRank rankFor(SkillSeries series) {
-        if (series == SkillSeries.IRON_CHAIN) return selectedRank == SkillRank.ULTIMATE ? selectedRank : SkillRank.NORMAL;
+        if (series == SkillSeries.IRON_CHAIN || series == SkillSeries.BALANCE) return selectedRank == SkillRank.ULTIMATE ? selectedRank : SkillRank.NORMAL;
         return series == SkillSeries.AZURE_DRAGON ? selectedRank : SkillRank.NORMAL;
     }
 
     public static Component displayName(String entry) {
         return SkillEntryHelper.parseSeriesEntry(entry)
-                .filter(series -> series == SkillSeries.AZURE_DRAGON || series == SkillSeries.IRON_CHAIN)
+                .filter(series -> series == SkillSeries.AZURE_DRAGON || series == SkillSeries.IRON_CHAIN || series == SkillSeries.BALANCE)
                 .flatMap(series -> SkillRegistry.getBySeriesRank(series, rankFor(series)))
                 .map(Skill::displayName).orElseGet(() -> SkillEntryHelper.displayName(entry));
     }

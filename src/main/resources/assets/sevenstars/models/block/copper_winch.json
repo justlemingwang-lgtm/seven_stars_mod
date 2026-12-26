@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "sevenstars:block/copper_winch",
+    "side": "sevenstars:block/copper_winch_side",
+    "top": "sevenstars:block/copper_winch_top"
+  }
+}

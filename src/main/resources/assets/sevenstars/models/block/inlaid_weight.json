@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "sevenstars:block/inlaid_weight",
+    "side": "sevenstars:block/inlaid_weight_side",
+    "top": "sevenstars:block/inlaid_weight_top"
+  }
+}

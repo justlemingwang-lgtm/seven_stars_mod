@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sevenstars:block/balance_sentry",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sevenstars:block/balance_sentry",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sevenstars:block/balance_sentry",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sevenstars:block/balance_sentry",
+      "y": 270
+    }
+  }
+}

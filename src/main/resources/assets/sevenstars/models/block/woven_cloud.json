@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "sevenstars:block/woven_cloud",
+    "side": "sevenstars:block/woven_cloud_side",
+    "top": "sevenstars:block/woven_cloud_top"
+  }
+}

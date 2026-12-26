@@ -113,6 +113,17 @@ public final class CodexIndex {
                     topic("jetpack"), craft("qi_jetpack"))),
             new Chapter(4, "stage4.guilds", "binding_chain", List.of(
                     topic("binding"), craft("binding_chain"), topic("guilds"))),
+            new Chapter(5, "stage5.road", "balance_seal", List.of(
+                    topic("nether_route"), topic("foundry"), topic("sluice"), topic("depot"), topic("arbiter"))),
+            new Chapter(5, "stage5.arts", "level_guard", List.of(
+                    write("balance"), skill("balance"), craft("water_copper"), craft("copy_level_core"),
+                    craft("recover_level_core"), craft("level_guard"), skill("level_guard"), skill("balance_fist"))),
+            new Chapter(5, "stage5.tools", "moving_stamp", List.of(
+                    craft("cloud_shuttle"), topic("shuttle"), craft("moving_stamp"), topic("moving"), topic("moving_more"),
+                    craft("pixiu"), topic("pixiu"), craft("river_gourd"), topic("gourd"), craft("diverter"), topic("valve"))),
+            new Chapter(5, "stage5.smith", "ferry_boots", List.of(
+                    craft("winch_plan"), craft("winch_crossbow"), topic("hook"), craft("ferry_plan"),
+                    craft("ferry_boots"), topic("ferry"), craft("copy_balance_trim"), topic("trim"))),
             new Chapter(0, "stage0.tools", "qi_helmet", List.of(
                     topic("test"), craft("qi_helmet"),
                     craft("cooldown_chestplate"), craft("absorber"),

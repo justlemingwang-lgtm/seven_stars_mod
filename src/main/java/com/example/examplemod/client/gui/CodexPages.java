@@ -101,6 +101,15 @@ final class CodexPages {
                     SkillKeyMappings.CYCLE_SKILL_RANK.getTranslatedKeyMessage(),
                     SkillKeyMappings.CAST_DEFENSE.getTranslatedKeyMessage()) + "\n\n" + body;
         }
+        var route = switch(id) {
+            case "nether_route" -> "chain_waystation";
+            case "foundry" -> "balance_foundry";
+            case "sluice" -> "three_basin_sluice";
+            case "depot" -> "tilted_depot";
+            default -> "";
+        };
+        if (!route.isEmpty() && !ClientCodexData.visited(route).isEmpty())
+            body += "\n\n◆ " + ClientCodexData.visited(route);
         if (id.equals("collapse")) body += "\n\n" + tr("default");
         add(pages, content[0], "", body, null, id);
     }
@@ -127,10 +136,16 @@ final class CodexPages {
             return;
         }
         if (recipe instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe smith) {
-            var slots = List.of(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()),
-                    net.minecraftforge.registries.ForgeRegistries.ITEMS.getValues().stream().filter(i -> i instanceof net.minecraft.world.item.ArmorItem)
+            var slots = switch (smith.getId().getPath()) {
+                case "winch_crossbow" -> List.of(new ItemStack(com.example.examplemod.balance.Road.HOOK.get()),
+                        new ItemStack(Items.CROSSBOW),new ItemStack(com.example.examplemod.workshop.Workshop.COIL.get()));
+                case "ferry_boots" -> List.of(new ItemStack(com.example.examplemod.balance.Road.SHORE.get()),
+                        new ItemStack(Items.GOLDEN_BOOTS),new ItemStack(com.example.examplemod.workshop.Workshop.STEEL.get()));
+                default -> List.of(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()),
+                        net.minecraftforge.registries.ForgeRegistries.ITEMS.getValues().stream().filter(i -> i instanceof net.minecraft.world.item.ArmorItem)
                             .map(ItemStack::new).filter(smith::isBaseIngredient).findFirst().orElse(ItemStack.EMPTY),
-                    new ItemStack(com.example.examplemod.workshop.Workshop.SCALE.get()));
+                        new ItemStack(com.example.examplemod.workshop.Workshop.SCALE.get()));
+            };
             diagram(pages, tr("smithing"), new Diagram(slots, 3, smith.getResultItem(level.registryAccess())));
             return;
         }

@@ -2,13 +2,14 @@ package com.example.examplemod.network;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.workshop.Jetpack;
+import com.example.examplemod.balance.Balance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "5";
+    private static final String PROTOCOL_VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ExampleMod.MODID, "main"),
             () -> PROTOCOL_VERSION,
@@ -90,6 +91,12 @@ public class ModNetwork {
         CHANNEL.messageBuilder(Jetpack.Input.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
                 .encoder((packet, buf) -> buf.writeBoolean(packet.thrust())).decoder(buf -> new Jetpack.Input(buf.readBoolean()))
                 .consumerMainThread(Jetpack.Input::handle).add();
+        CHANNEL.messageBuilder(Balance.State.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((packet,buf)->buf.writeVarInt(packet.bits())).decoder(buf->new Balance.State(buf.readVarInt()))
+                .consumerMainThread((packet,ctx)->{Balance.client=packet.bits();ctx.get().setPacketHandled(true);}).add();
+        CHANNEL.messageBuilder(Balance.Miss.class,nextId(),NetworkDirection.PLAY_TO_SERVER)
+                .encoder((packet,buf)->{}).decoder(buf->new Balance.Miss())
+                .consumerMainThread((packet,ctx)->{Balance.miss(ctx.get().getSender());ctx.get().setPacketHandled(true);}).add();
         CHANNEL.messageBuilder(ChainPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ChainPacket::encode).decoder(ChainPacket::decode).consumerMainThread(ChainPacket::handle).add();
     }

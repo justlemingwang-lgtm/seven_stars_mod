@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "sevenstars:winch_plan"
+  },
+  "base": {
+    "item": "minecraft:crossbow"
+  },
+  "addition": {
+    "item": "sevenstars:qi_coil"
+  },
+  "result": {
+    "item": "sevenstars:winch_crossbow"
+  }
+}

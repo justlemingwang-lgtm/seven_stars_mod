@@ -28,6 +28,10 @@ public class SpellScrollRecipes {
                 List.of(new ItemStack(ModItems.SPELL_FRAGMENT.get(), 2), new ItemStack(Items.PAPER, 3), new ItemStack(ModItems.QI_CRYSTAL_SHARD.get(), 4), new ItemStack(ModItems.FROST_SHELL_FRAGMENT.get(), 2), new ItemStack(ModItems.FROST_POWDER.get(), 2)));
         register(SkillRegistry.HOUND_CLAW, new ItemStack(ModItems.HOUND_CLAW_SCROLL.get()), 1, SkillSeries.HOUND_CLAW, SkillRank.NORMAL,
                 List.of(new ItemStack(ModItems.SPELL_FRAGMENT.get(), 2), new ItemStack(Items.PAPER, 3), new ItemStack(ModItems.QI_CRYSTAL_SHARD.get(), 5), new ItemStack(ModItems.BLACK_MANE.get(), 2), new ItemStack(ModItems.CRACKED_CLAW_BONE.get(), 1)));
+        RECIPES.put("balance", new Recipe("balance", new ItemStack(com.example.examplemod.balance.Road.SCROLL.get()),
+                5, SkillSeries.BALANCE, SkillRank.NORMAL, List.of(new ItemStack(com.example.examplemod.balance.Road.SEAL.get()),
+                new ItemStack(Items.PAPER, 2), new ItemStack(Items.GOLD_INGOT, 2), new ItemStack(ModItems.QI_CRYSTAL_SHARD.get(), 4)),
+                0, Component.translatable("series.sevenstars.balance")));
         // One proof, one scroll for the entire series. Page 3, independent of the other tier gates.
         RECIPES.put(SkillRegistry.AZURE_CLEAVE, new Recipe(SkillRegistry.AZURE_CLEAVE,
                 new ItemStack(ModItems.AZURE_DRAGON_SCROLL.get()), 3, SkillSeries.AZURE_DRAGON, SkillRank.NORMAL,

@@ -58,6 +58,7 @@ public class SkillRegistry {
         register(new GoatHornSkill());
         register(new ChopSkill());
         register(new TriangleSkill());
+        for (var art : com.example.examplemod.balance.BalanceArt.values()) register(art);
         for (var relic : com.example.examplemod.relic.RelicSkill.values()) register(relic);
         for (SkillRank rank : SkillRank.values()) register(new AzureDragonSkill(rank));
     }

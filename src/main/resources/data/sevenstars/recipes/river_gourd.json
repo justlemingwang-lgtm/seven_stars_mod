@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:sponge"
+    },
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "sevenstars:qi_coil"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:river_gourd",
+    "count": 1
+  }
+}

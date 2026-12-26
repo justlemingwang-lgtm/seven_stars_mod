@@ -21,6 +21,10 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
 public class ClientEvents {
+    @SubscribeEvent public static void miss(net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty event) {
+        if ((com.example.examplemod.balance.Balance.client & 256) != 0)
+            ModNetwork.CHANNEL.sendToServer(new com.example.examplemod.balance.Balance.Miss());
+    }
     private static int requestCooldown;
     private static int lastTargetId = -1;
     private static boolean wasWheelKeyDown, thrusting;
@@ -107,6 +111,11 @@ public class ClientEvents {
 
         while (SkillKeyMappings.CYCLE_SKILL_RANK.consumeClick()) {
             SkillRank rank = ClientSelectedSkillData.cycleRank();
+            int slot = ClientSelectedSkillData.getSelectedSlot();
+            if (rank == SkillRank.ULTIMATE && slot >= 0 && minecraft.screen == null
+                    && "series:balance".equals(com.example.examplemod.skill.SevenStarScrollHelper.getSkill(
+                        ClientSelectedSkillData.findClientScroll(), slot)))
+                ModNetwork.CHANNEL.sendToServer(new CastSkillPacket(slot, rank));
             minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.current_rank",
                     ClientSelectedSkillData.getRankDisplayName()), true);
         }

@@ -95,7 +95,7 @@ public class SkillTreeScreen extends Screen {
                 .bounds(left + 8, top + 189, action, 20).build()).active = selectedSkill != null && !learned;
         addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.write"),
                 b -> ModNetwork.CHANNEL.sendToServer(new WriteSkillToScrollPacket(source, selectedSlot, selectedSkill.id())))
-                .bounds(left + 12 + action, top + 189, action, 20).build()).active = learned && !slots.isEmpty();
+                .bounds(left + 12 + action, top + 189, action, 20).build()).active = learned && selectedSkill != com.example.examplemod.balance.BalanceArt.GUARD && !slots.isEmpty();
         addRenderableWidget(Button.builder(Component.translatable("button.sevenstars.clear"),
                 b -> ModNetwork.CHANNEL.sendToServer(new RemoveSkillFromScrollPacket(source, selectedSlot)))
                 .bounds(left + 16 + 2 * action, top + 189, action, 20).build()).active =
@@ -139,7 +139,7 @@ public class SkillTreeScreen extends Screen {
         int x = left + 148, available = span - 162;
         g.fill(x - 6, top + 31, left + span - 8, top + 140, 0xff172131);
         if (selectedSkill != null) {
-            if (selectedSkill instanceof AzureDragonSkill || selectedSkill.series() == SkillSeries.IRON_CHAIN) {
+            if (selectedSkill instanceof AzureDragonSkill || selectedSkill.series() == SkillSeries.BALANCE || selectedSkill.series() == SkillSeries.IRON_CHAIN) {
                 g.drawString(font, SkillEntryHelper.seriesDisplayName(selectedSkill.series()), x, top + 37, 0xffda8a);
                 int row = top + 53;
                 for (SkillRank rank : SkillRank.values()) {
@@ -173,7 +173,7 @@ public class SkillTreeScreen extends Screen {
                         ? "screen.sevenstars.azure_proof" : "screen.sevenstars.unlock_cost"), x, top + 120, 0xffda8a);
                 for (ItemStack cost : selectedSkill.unlockCost()) g.renderItem(cost, left + span - 32, top + 116);
             }
-            if (!(selectedSkill instanceof AzureDragonSkill) && selectedSkill.series() != SkillSeries.IRON_CHAIN && mouseX >= x && mouseX < x + available && mouseY >= top + 76 && mouseY < top + 113)
+            if (!(selectedSkill instanceof AzureDragonSkill) && selectedSkill.series() != SkillSeries.IRON_CHAIN && selectedSkill.series() != SkillSeries.BALANCE && mouseX >= x && mouseX < x + available && mouseY >= top + 76 && mouseY < top + 113)
                 g.renderTooltip(font, font.split(selectedSkill.description(), 200), mouseX, mouseY);
         }
         if (!slots.isEmpty()) {

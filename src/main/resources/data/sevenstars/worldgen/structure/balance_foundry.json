@@ -1,0 +1,7 @@
+{
+  "type": "sevenstars:road_site",
+  "site": "balance_foundry",
+  "biomes": "#minecraft:is_nether",
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

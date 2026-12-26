@@ -52,6 +52,7 @@ public class ExampleMod
 
         ModItems.register(modEventBus);
         com.example.examplemod.workshop.Workshop.register(modEventBus);
+        com.example.examplemod.balance.Road.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModEntities.register(modEventBus);
         ModBlocks.register(modEventBus);

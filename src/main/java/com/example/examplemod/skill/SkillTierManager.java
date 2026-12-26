@@ -16,6 +16,7 @@ public class SkillTierManager {
     );
 
     public static boolean canAccessTier(Set<String> unlockedSkills, int tier) {
+        if (tier == 5) return unlockedSkills.contains("chain_whip");
         if (tier <= 0) {
             return true;
         }
@@ -29,6 +30,7 @@ public class SkillTierManager {
     }
 
     public static boolean canAccessTier(PlayerSkillData data, int tier) {
+        if (tier == 5) return data.isSeriesUnlocked(SkillSeries.IRON_CHAIN);
         if (tier <= 1) {
             return canAccessTier(data.getUnlockedSkills(), tier);
         }

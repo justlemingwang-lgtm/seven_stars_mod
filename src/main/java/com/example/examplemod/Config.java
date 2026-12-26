@@ -42,12 +42,12 @@ public class Config
             .defineInRange("qi.maxQiDefault", 100.0D, 1.0D, Double.MAX_VALUE);
 
     private static final ForgeConfigSpec.DoubleValue QI_REGEN_PERCENT_PER_SECOND = BUILDER
-            .comment("Percent of max Qi regenerated every second. 0.02 means 2%.")
-            .defineInRange("qi.qiRegenPercentPerSecond", 0.06D, 0.0D, 1.0D);
+            .comment("Percent of max Qi regenerated every second. 0.04 means 4%.")
+            .defineInRange("qi.qiRegenPercentPerSecond", 0.04D, 0.0D, 1.0D);
 
     private static final ForgeConfigSpec.DoubleValue QI_REGEN_BASE_PERCENT_PER_SECOND = BUILDER
             .comment("Base percent of max Qi regenerated every second.")
-            .defineInRange("qi.qiRegenBasePercentPerSecond", 0.06D, 0.0D, 1.0D);
+            .defineInRange("qi.qiRegenBasePercentPerSecond", 0.04D, 0.0D, 1.0D);
 
     private static final ForgeConfigSpec.DoubleValue QI_SURGE_ONE_PERCENT_PER_SECOND = BUILDER
             .comment("Percent of max Qi regenerated every second with Qi Surge I.")
@@ -103,11 +103,11 @@ public class Config
 
     private static final ForgeConfigSpec.IntValue PLAYER_HURT_QI_LOSS_MIN = BUILDER
             .comment("Minimum Qi lost when a player actually takes damage.")
-            .defineInRange("combat.playerHurtQiLossMin", 2, 0, Integer.MAX_VALUE);
+            .defineInRange("combat.playerHurtQiLossMin", 6, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.IntValue PLAYER_HURT_QI_LOSS_MAX = BUILDER
             .comment("Maximum Qi lost when a player actually takes damage.")
-            .defineInRange("combat.playerHurtQiLossMax", 4, 0, Integer.MAX_VALUE);
+            .defineInRange("combat.playerHurtQiLossMax", 10, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.BooleanValue PLAYER_HURT_QI_LOSS_CAN_TRIGGER_COLLAPSE = BUILDER
             .comment("Whether player hurt Qi loss can trigger negative Qi collapse.")
@@ -211,8 +211,8 @@ public class Config
     public static String magicNumberIntroduction;
     public static Set<Item> items;
     public static double maxQiDefault = 100.0D;
-    public static double qiRegenPercentPerSecond = 0.06D;
-    public static double qiRegenBasePercentPerSecond = 0.06D;
+    public static double qiRegenPercentPerSecond = 0.04D;
+    public static double qiRegenBasePercentPerSecond = 0.04D;
     public static double qiSurgeOnePercentPerSecond = 0.08D;
     public static double qiSurgeTwoPercentPerSecond = 0.1D;
     public static double qiExhaustionPercentPerSecond = 0.02D;
@@ -226,8 +226,8 @@ public class Config
     public static double negativeQiHealthPercentDamage = 0.33D;
     public static double negativeQiProtectionRecoverPercent = 0.50D;
     public static boolean toolsTriggerNegativeQiPenalty = false;
-    public static int playerHurtQiLossMin = 2;
-    public static int playerHurtQiLossMax = 4;
+    public static int playerHurtQiLossMin = 6;
+    public static int playerHurtQiLossMax = 10;
     public static boolean playerHurtQiLossCanTriggerCollapse = true;
     public static double crackedClawComboDamageBonusPerStack = 0.20D;
     public static int crackedClawComboMaxStacks = 5;

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "sevenstars:balance_foundry",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 38,
+    "separation": 19,
+    "salt": 57034121
+  }
+}

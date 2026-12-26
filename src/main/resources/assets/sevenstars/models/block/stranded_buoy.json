@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "sevenstars:block/stranded_buoy",
+    "side": "sevenstars:block/stranded_buoy_side",
+    "top": "sevenstars:block/stranded_buoy_top"
+  }
+}

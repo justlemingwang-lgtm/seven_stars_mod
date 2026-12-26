@@ -19,6 +19,7 @@ public final class ArmorDisableManager {
     public static void disableArmor(ServerPlayer player, int ticks) {
         if (ticks <= 0) return;
         int previous = getRemainingTicks(player);
+        com.example.examplemod.balance.Balance.seal(player);
         player.getPersistentData().putInt(TAG, Math.max(previous, ticks));
         removeLegacyGlobalModifiers(player);
         if (previous <= 0) player.displayClientMessage(Component.translatable("message.sevenstars.armor_disabled"), true);

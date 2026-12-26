@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:quartz"
+    },
+    {
+      "item": "sevenstars:qi_crystal_shard"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:water_copper",
+    "count": 2
+  }
+}

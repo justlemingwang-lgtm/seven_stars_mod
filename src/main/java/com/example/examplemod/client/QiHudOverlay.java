@@ -52,6 +52,15 @@ public class QiHudOverlay {
             graphics.drawString(minecraft.font, label, x, y - 36, 0x87E6C8, true);
         }
 
+        int state = com.example.examplemod.balance.Balance.client;
+        if (state != 0 || defense.is(com.example.examplemod.balance.Road.LEVEL.get())) {
+            var status = Component.translatable("hud.sevenstars.level",state & 63,(state >> 6)&3);
+            if ((state & 1024)!=0) status.append(" ◇");
+            if ((state >> 11)>0) status.append(" × " + (state >> 11) + "s");
+            if ((state & 256)!=0) status.append(Component.translatable((state&512)!=0
+                    ? "hud.sevenstars.fist" : "hud.sevenstars.balance", SkillKeyMappings.CYCLE_SKILL_RANK.getTranslatedKeyMessage()));
+            graphics.drawString(minecraft.font,status,x,y-60,0x70e8ff,true);
+        }
         var pack = com.example.examplemod.workshop.Jetpack.worn(minecraft.player);
         if (!pack.isEmpty()) {
             int fuel = com.example.examplemod.workshop.Jetpack.fuel(pack);
@@ -65,6 +74,12 @@ public class QiHudOverlay {
             graphics.drawString(minecraft.font,
                     Component.translatable("hud.sevenstars.target_qi", ClientQiData.getTargetQi(), ClientQiData.getTargetMaxQi()),
                     screenWidth / 2 + 12, screenHeight / 2 + 12, 0xFFDD66, true);
+            if ((state & 256) != 0 && ClientQiData.getSelfQi()>=20) {
+                var hit=com.example.examplemod.balance.Balance.strike(ClientQiData.getSelfQi(), ClientQiData.getTargetQi());
+                graphics.drawString(minecraft.font,Component.translatable("hud.sevenstars.estimate",
+                        hit.drain()>20 ? "↗" : hit.cost()>20 ? "↘" : "=",hit.cost(),hit.drain()),
+                        screenWidth/2+12,screenHeight/2+24,0xffce85,true);
+            }
         }
         renderSkillStates(graphics, minecraft, screenWidth, screenHeight, defense.is(ModItems.POTTERY_BOWL.get()));
         if (ClientArmorDisableData.getRemainingTicks() > 0) {
@@ -76,6 +91,8 @@ public class QiHudOverlay {
 
     private static void renderSkillStates(GuiGraphics graphics, Minecraft minecraft, int screenWidth, int screenHeight, boolean wearingBowl) {
         int y = screenHeight - 72;
+        y=drawCooldown(graphics,minecraft,screenWidth,y,"balance",Component.translatable("skill.sevenstars.balance"));
+        y=drawCooldown(graphics,minecraft,screenWidth,y,"level_guard",Component.translatable("skill.sevenstars.level_guard"));
         if (ClientSkillStateData.getDisabledTicks(SkillIds.FULL_BOWL) > 0) {
             if (wearingBowl)
                 y = drawDisabled(graphics, minecraft, screenWidth, y, SkillIds.FULL_BOWL, RelicSkill.BOWL.displayName());

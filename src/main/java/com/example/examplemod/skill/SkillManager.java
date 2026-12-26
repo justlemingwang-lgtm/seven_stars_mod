@@ -1,6 +1,7 @@
 package com.example.examplemod.skill;
 
 import com.example.examplemod.Config;
+import com.example.examplemod.balance.*;
 import com.example.examplemod.relic.BowlItem;
 import com.example.examplemod.relic.RelicSkill;
 import com.example.examplemod.stage2.QiDamageRules;
@@ -60,6 +61,10 @@ public class SkillManager {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_already_unlocked"), true);
                 return;
             }
+            if (skill == BalanceArt.GUARD || skill == BalanceArt.FIST) {
+                if (skill == BalanceArt.GUARD) Balance.learn(player);
+                return;
+            }
             if (skill instanceof RelicSkill relic) {
                 if (relic != RelicSkill.BOWL && !player.isCreative()) {
                     player.displayClientMessage(Component.translatable("screen.sevenstars.chain_trial"), true);
@@ -82,7 +87,7 @@ public class SkillManager {
                 return;
             }
             if (!SkillTierManager.canAccessTier(data, skill.tier())) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.need_unlock_all_basic"), true);
+                player.displayClientMessage(Component.translatable(skill.tier()==5?"message.sevenstars.need_chain":"message.sevenstars.need_unlock_all_basic"), true);
                 return;
             }
             if (!hasMaterials(player, skill)) {
@@ -103,7 +108,7 @@ public class SkillManager {
                 return;
             }
             if (skill.series() != SkillSeries.AZURE_DRAGON && !SkillTierManager.canAccessTier(data, skill.tier())) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.need_unlock_all_basic"), true);
+                player.displayClientMessage(Component.translatable(skill.tier()==5?"message.sevenstars.need_chain":"message.sevenstars.need_unlock_all_basic"), true);
                 return;
             }
             unlockResolved(data, skill);
@@ -125,6 +130,7 @@ public class SkillManager {
             if (skill.isEmpty()) {
                 return;
             }
+            if (skill.get() == BalanceArt.GUARD) return;
             String entry = skill.get().unlocksSeries() ? SkillEntryHelper.seriesEntry(skill.get().series()) : skillId;
             if (skill.get().unlocksSeries() ? !data.isSeriesUnlocked(skill.get().series()) : !data.isUnlocked(skillId)) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.write_locked"), true);
@@ -177,7 +183,8 @@ public class SkillManager {
         if (!player.isAlive() || player.isSpectator()) return;
         ItemStack stack = QiDamageRules.equipped(player);
         String id;
-        if (stack.is(ModItems.POTTERY_BOWL.get())) id = RelicSkill.BOWL.id();
+        if (stack.is(Road.LEVEL.get())) { Balance.learn(player); id = "level_guard"; }
+        else if (stack.is(ModItems.POTTERY_BOWL.get())) id = RelicSkill.BOWL.id();
         else if (stack.is(ModItems.GOAT_HORN_ARMOR.get())) id = SkillRegistry.GOAT_HORN;
         else if (stack.is(ModItems.TRIANGLE_ARMOR.get())) id = SkillRegistry.SEVEN_SCATTERED_STRIKES;
         else {
@@ -223,7 +230,7 @@ public class SkillManager {
                 return;
             }
             Optional<Skill> skillOptional = SkillRegistry.getBySeriesRank(series,
-                    series == SkillSeries.IRON_CHAIN && rank == SkillRank.MEDIUM ? SkillRank.NORMAL : rank);
+                    (series == SkillSeries.IRON_CHAIN || series == SkillSeries.BALANCE) && rank == SkillRank.MEDIUM ? SkillRank.NORMAL : rank);
             if (skillOptional.isEmpty() || skillOptional.get() instanceof UnimplementedSkill) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.rank_not_implemented"), true);
                 return;
@@ -246,6 +253,7 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
             return;
         }
+        if (skill instanceof BalanceArt art) { Balance.cast(player, data, art, hasCooldownOverride(player)); return; }
         // Aimed casts charge the condenser instead of creating damaging spell entities.
         var condenser = skill.qiCost() > 0 && skill != RelicSkill.BOND
                 ? com.example.examplemod.workshop.Reservoir.aimed(player) : null;
@@ -277,7 +285,7 @@ public class SkillManager {
     }
 
     public static boolean hasExplicitQiDamage(LivingEntity target, DamageSource source) {
-        return source.is(QI_COLLAPSE) || SKILL_VICTIM.get() == target;
+        return Balance.explicit(target, source) || source.is(QI_COLLAPSE) || SKILL_VICTIM.get() == target;
     }
 
     // Synchronous Forge hurt callbacks must not add the random normal-hit penalty to a skill hit.
@@ -293,10 +301,15 @@ public class SkillManager {
     }
 
     private static boolean applyFormalQiDrain(ServerPlayer notifier, LivingEntity target, int amount) {
+        return drain(notifier, target, amount, 0);
+    }
+
+    public static boolean drain(ServerPlayer notifier, LivingEntity target, int amount, int penetration) {
         if (amount <= 0 || !target.isAlive() || target.level().isClientSide()
                 || notifier != null && notifier.hasEffect(ModEffects.TREMBLING.get())
-                || target instanceof Player player && (player.isCreative() || player.isSpectator()
-                    || QiDamageRules.blocksRegularQiDrain(player))) return false;
+                || target instanceof Player player && (player.isCreative() || player.isSpectator())) return false;
+        amount = Balance.absorb(target, amount, penetration);
+        if (amount <= 0) return false;
         int after = QiManager.getQi(target) - amount;
         if (Config.enableNegativeQiPenalty && after <= 0) {
             float damage = (float) (target.getMaxHealth() * Config.negativeQiHealthPercentDamage);
@@ -345,7 +358,7 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.need_unlock_all_basic"), true);
             return;
         }
-        if (skillData.get().isUnlocked(skillId) || (skill.get().unlocksSeries() && skillData.get().isSeriesUnlocked(skill.get().series()))) {
+        if (recipe.tier() != 5 && (skillData.get().isUnlocked(skillId) || (skill.get().unlocksSeries() && skillData.get().isSeriesUnlocked(skill.get().series())))) {
             player.displayClientMessage(Component.translatable("message.sevenstars.skill_already_unlocked"), true);
             return;
         }
@@ -354,7 +367,7 @@ public class SkillManager {
             return;
         }
         consumeMaterials(player, recipe.cost().stream()
-                .filter(cost -> !cost.is(ModItems.LOST_STAR_MAGIC_TOKEN.get())).toList());
+                .filter(cost -> !cost.is(ModItems.LOST_STAR_MAGIC_TOKEN.get()) && !cost.is(Road.SEAL.get())).toList());
         if (!player.getInventory().add(recipe.output().copy())) {
             player.drop(recipe.output().copy(), false);
         }
@@ -414,7 +427,7 @@ public class SkillManager {
         return skill.cooldownTicks();
     }
 
-    private static boolean hasCooldownOverride(ServerPlayer player) {
+    public static boolean hasCooldownOverride(ServerPlayer player) {
         return !player.hasEffect(ModEffects.ARMOR_BREAK.get()) && player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.COOLDOWN_CHESTPLATE.get());
     }
 

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:level_guard"
+    },
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "sevenstars:qi_coil"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:level_core",
+    "count": 1
+  }
+}

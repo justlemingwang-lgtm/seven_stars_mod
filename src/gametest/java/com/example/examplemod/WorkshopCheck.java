@@ -192,6 +192,8 @@ public class WorkshopCheck {
         var level = t.getLevel();
         level.addNewPlayer(p);
         p.moveTo(t.absolutePos(new BlockPos(8, 3, 2)), 0, 0);
+        // LivingEntity.pick uses head yaw. Moving a fake player only sets body yaw.
+        p.setYHeadRot(0);
         var chain = new ItemStack(Workshop.CHAIN.get());
         var drop = new ItemEntity(level, p.getX(), p.getEyeY() - .08, p.getZ() + 6,
                 new ItemStack(Items.EMERALD));

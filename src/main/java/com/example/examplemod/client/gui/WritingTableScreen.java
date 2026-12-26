@@ -45,14 +45,14 @@ public class WritingTableScreen extends Screen {
         topPos = (height - IMAGE_HEIGHT) / 2;
         previousPageButton = addRenderableWidget(Button.builder(Component.literal("<"), button -> {
             if (pageTier > 0) {
-                pageTier--;
+                pageTier = pageTier == 5 ? 3 : pageTier - 1;
                 selectFirstOnPage();
                 init();
             }
         }).bounds(leftPos + 14, topPos + 174, 20, 20).build());
         nextPageButton = addRenderableWidget(Button.builder(Component.literal(">"), button -> {
             if (canTurnToNextPage()) {
-                pageTier++;
+                pageTier = pageTier == 3 ? 5 : pageTier + 1;
                 selectFirstOnPage();
                 init();
             }
@@ -99,8 +99,8 @@ public class WritingTableScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double delta) {
-        if (delta > 0 && pageTier > 0) pageTier--;
-        else if (delta < 0 && canTurnToNextPage()) pageTier++;
+        if (delta > 0 && pageTier > 0) pageTier = pageTier == 5 ? 3 : pageTier - 1;
+        else if (delta < 0 && canTurnToNextPage()) pageTier = pageTier == 3 ? 5 : pageTier + 1;
         else return true;
         selectFirstOnPage();
         updateButtonState();
@@ -185,7 +185,7 @@ public class WritingTableScreen extends Screen {
     }
 
     private boolean canTurnToNextPage() {
-        return pageTier < maxTier() && isPageMastered(pageTier);
+        return pageTier < maxTier() && (isPageMastered(pageTier) || count(new ItemStack(com.example.examplemod.balance.Road.SEAL.get())) > 0 || ClientSkillData.isSeriesUnlocked(com.example.examplemod.skill.SkillSeries.IRON_CHAIN));
     }
 
     private boolean isPageMastered(int tier) {
@@ -216,7 +216,7 @@ public class WritingTableScreen extends Screen {
         if (writeButton != null) {
             writeButton.active = selected != null && !isLocked(selected)
                     && selected.cost().stream().allMatch(cost -> count(cost) >= cost.getCount())
-                    && !(selected.unlocksSeries() ? ClientSkillData.isSeriesUnlocked(selected.series()) : ClientSkillData.isUnlocked(selected.skillId()));
+                    && (selected.tier() == 5 || !(selected.unlocksSeries() ? ClientSkillData.isSeriesUnlocked(selected.series()) : ClientSkillData.isUnlocked(selected.skillId())));
         }
     }
 

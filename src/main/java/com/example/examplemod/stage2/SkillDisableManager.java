@@ -24,6 +24,10 @@ public final class SkillDisableManager {
         if (player.level().isClientSide() || ticks <= 0) {
             return;
         }
+        if (skillId.equals("level_guard")) {
+            ticks = 300;
+            com.example.examplemod.balance.Balance.clearGuard(player);
+        }
         disabledSkills(player).putInt(skillId, ticks);
         if (notify) player.displayClientMessage(Component.translatable("message.sevenstars.skill_disabled",
                 skillDisplayName(skillId), ticks / 20), true);
@@ -120,6 +124,7 @@ public final class SkillDisableManager {
 
     private static Component skillDisplayName(String skillId) {
         return switch (skillId) {
+            case "level_guard" -> Component.translatable("skill.sevenstars.level_guard");
             case SkillIds.FULL_BOWL -> Component.translatable("skill.sevenstars.full_bowl");
             case SkillIds.GOAT_HORN -> Component.translatable("skill.sevenstars.goat_horn");
             case SkillIds.TRIANGLE -> Component.translatable("skill.sevenstars.triangle");

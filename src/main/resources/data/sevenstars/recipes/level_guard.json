@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "QCQ",
+    "GLG",
+    "QCQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "sevenstars:qi_crystal_shard"
+    },
+    "C": {
+      "item": "sevenstars:water_copper"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "L": {
+      "item": "sevenstars:level_core"
+    }
+  },
+  "result": {
+    "item": "sevenstars:level_guard",
+    "count": 1
+  }
+}

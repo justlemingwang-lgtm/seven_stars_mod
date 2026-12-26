@@ -26,6 +26,7 @@ public final class QiDamageRules {
     public static boolean blocksRegularQiDrain(Player player) {
         if (ArmorDisableManager.isArmorDisabled(player)) return false;
         ItemStack stack = equipped(player);
+        if (stack.is(com.example.examplemod.balance.Road.LEVEL.get())) return com.example.examplemod.balance.Balance.active(player);
         if (stack.is(ModItems.GOAT_HORN_ARMOR.get()))
             return !SkillDisableManager.isSkillDisabled(player, SkillIds.GOAT_HORN);
         if (stack.is(ModItems.TRIANGLE_ARMOR.get()))

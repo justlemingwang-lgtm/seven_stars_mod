@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DTD",
+    "DBD",
+    "DDD"
+  ],
+  "key": {
+    "T": {
+      "item": "sevenstars:balance_armor_trim_smithing_template"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "B": {
+      "item": "minecraft:polished_blackstone"
+    }
+  },
+  "result": {
+    "item": "sevenstars:balance_armor_trim_smithing_template",
+    "count": 2
+  }
+}

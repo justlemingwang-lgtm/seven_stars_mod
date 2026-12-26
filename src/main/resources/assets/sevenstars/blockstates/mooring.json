@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "sevenstars:block/mooring",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sevenstars:block/mooring",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sevenstars:block/mooring",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sevenstars:block/mooring",
+      "y": 270
+    }
+  }
+}

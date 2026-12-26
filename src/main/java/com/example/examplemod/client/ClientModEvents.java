@@ -19,6 +19,18 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientModEvents {
     @SubscribeEvent
+    public static void roadItems(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event){
+        event.enqueueWork(()->{
+            for(String k:java.util.List.of("pull","pulling","charged","firework")){
+                var key=net.minecraft.resources.ResourceLocation.withDefaultNamespace(k);
+                var f=net.minecraft.client.renderer.item.ItemProperties.getProperty(net.minecraft.world.item.Items.CROSSBOW,key);
+                if(f!=null)net.minecraft.client.renderer.item.ItemProperties.register(
+                        com.example.examplemod.balance.Road.BOW.get(),key,(stack,level,entity,seed)->f.call(stack,level,entity,seed));
+            }
+        });
+    }
+
+    @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.example.examplemod.registry.ModBlockEntities.SUSPICIOUS_CLAY.get(),
                 net.minecraft.client.renderer.blockentity.BrushableBlockRenderer::new);
@@ -36,6 +48,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.CULTIST_ECHO.get(), context -> new SimpleMobRenderers<>(context, Rig.ECHO));
         event.registerEntityRenderer(ModEntities.ANCIENT_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ANCIENT));
         event.registerEntityRenderer(ModEntities.CHAIN_POST.get(), ChainPostRenderer::new);
+        event.registerEntityRenderer(ModEntities.ARBITER.get(), com.example.examplemod.balance.ArbiterRenderer::new);
         event.registerEntityRenderer(ModEntities.CHAIN_WARDEN.get(), WardenRenderer::new);
         event.registerEntityRenderer(ModEntities.ALTAR_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ALTAR));
         event.registerEntityRenderer(ModEntities.GOAT_HUNTER_BUTCHER.get(), context -> new SimpleMobRenderers<>(context, Rig.BUTCHER));

@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:ender_chest"
+    },
+    {
+      "item": "minecraft:hopper"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "sevenstars:qi_coil"
+    },
+    {
+      "item": "sevenstars:qi_coil"
+    },
+    {
+      "item": "sevenstars:water_copper"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:pixiu",
+    "count": 1
+  }
+}

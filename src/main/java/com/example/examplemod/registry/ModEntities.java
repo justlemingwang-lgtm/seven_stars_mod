@@ -35,6 +35,9 @@ public class ModEntities {
                     .sized(1F, 2.4F).noSave().noSummon().fireImmune()
                     .clientTrackingRange(8).updateInterval(1).build("chain_post"));
 
+    public static final RegistryObject<EntityType<com.example.examplemod.balance.Arbiter>> ARBITER = ENTITIES.register("arbiter",
+            () -> EntityType.Builder.of(com.example.examplemod.balance.Arbiter::new, MobCategory.MONSTER)
+                    .sized(.77F, 2.15F).fireImmune().clientTrackingRange(10).build("arbiter"));
     public static final RegistryObject<EntityType<ChainWarden>> CHAIN_WARDEN = ENTITIES.register("chain_warden",
             () -> EntityType.Builder.of(ChainWarden::new, MobCategory.MONSTER)
                     .sized(0.85F, 2.25F).clientTrackingRange(10).build("chain_warden"));
