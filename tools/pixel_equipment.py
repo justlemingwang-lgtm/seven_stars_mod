@@ -159,12 +159,6 @@ def masonry():
         rect((0,y,15,y+2),p[0]); line([(0,y+1),(15,y+1)],PAL['teal'][3])
     diamond(7,7,4,p[0]); diamond(7,7,3,PAL['teal'][2]); diamond(7,7,1,PAL['jade'][4])
     save('triangle_core_pillar')
-    for name,pal in [('qicrystal_ore','steel'),('deepslate_qicrystal_ore','stone')]:
-        p=tile(pal)
-        for x,y in [(2,3),(5,10),(11,1),(13,7),(10,13),(7,5),(1,14)]:
-            line([(x-1,y+1),(x+1,y-1)],PAL['jade'][1])
-            line([(x,y+1),(x+2,y-1)],PAL['jade'][3]); dot(x+1,y-1,PAL['jade'][5])
-        save(name,'item')
     panel('teal','jade')
     for i in range(4): diamond(7,7,6-i,PAL['jade'][2+i])
     save('qicrystal_block','item')

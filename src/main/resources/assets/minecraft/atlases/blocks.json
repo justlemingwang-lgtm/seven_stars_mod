@@ -75,6 +75,17 @@
     {
       "type": "minecraft:paletted_permutations",
       "textures": [
+        "minecraft:block/emerald_ore",
+        "minecraft:block/deepslate_emerald_ore"
+      ],
+      "palette_key": "sevenstars:palettes/qi_ore_source",
+      "permutations": {
+        "sevenstars_qi_ore": "sevenstars:palettes/qi_ore"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
         "minecraft:block/netherrack"
       ],
       "palette_key": "sevenstars:palettes/sun_netherrack_key",

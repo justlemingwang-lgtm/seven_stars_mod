@@ -90,11 +90,25 @@ material('liquid_qi',{'water_bucket':'liquid_qi_bucket'},
 material('azure_upgrade',{'netherite_upgrade_smithing_template':'azure_upgrade_smithing_template'},
     '340e0e 511515 652828 723232 854242 209ab8 4bc9c9 60e8e8',
     '154c61 1b6474 247d86 309a99 5fbab0 b5702f f1bd58 fff1aa')
+# The stone variant has one extra reflected-light shade (526b50).
+# Leave the stone and deepslate pixels to the client's block atlas.
+ore_bases=['minecraft:block/emerald_ore','minecraft:block/deepslate_emerald_ore']
+sources.append(dict(type='minecraft:paletted_permutations',textures=ore_bases,
+    palette_key=palette('qi_ore_source','375b3e 526b50 007b18 1c9829 17c544 17dd62 41f384 d9ffeb'),
+    permutations=dict(sevenstars_qi_ore=palette('qi_ore','395654 536c69 0c646a 128286 18ad9b 27c6af 7cf8da defff1'))))
+for prefix,base in zip(('', 'deepslate_'),ore_bases):
+    save(assets/'models/block'/(prefix+'qi_crystal_ore.json'),
+         dict(parent='minecraft:block/cube_all',textures=dict(all=base+'_sevenstars_qi_ore')))
 gear_inlays.generate()
 for name in material_models:
     if name.startswith(('magic_steel_', 'azure_scale_')):
         material_models[name]['textures']['layer1']=m+'item/'+name+'_inlay'
-save(root/'assets/minecraft/atlases/blocks.json',dict(sources=sources))
+atlas=root/'assets/minecraft/atlases/blocks.json'
+if atlas.exists():
+    generated={source['palette_key'] for source in sources}
+    sources.extend(source for source in json.loads(atlas.read_text('utf8'))['sources']
+                   if source.get('palette_key') not in generated)
+save(atlas,dict(sources=sources))
 for name in sorted(set(names)|set(material_models)):
     model=material_models.get(name,dict(parent='minecraft:item/generated',textures=dict(layer0=m+'item/'+name)))
     save(assets/'models/item'/f'{name}.json',model)
