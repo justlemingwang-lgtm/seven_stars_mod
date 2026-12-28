@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.sounds.*;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import java.util.*;
+import org.joml.Vector3f;
 
 public final class LightMob extends Monster {
     enum Action{
@@ -43,6 +44,13 @@ public final class LightMob extends Monster {
         MOVE=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.INT),
         START=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> HUB=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.BLOCK_POS);
+    // MOVE drives combat, MOTION also covers the existing recovery delay.
+    private static final EntityDataAccessor<Integer> MOTION=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FIRED=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> ECLIPSE=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Vector3f> DIRECTION=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.VECTOR3),
+        RELEASE=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.VECTOR3),
+        IMPACT=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.VECTOR3);
     final Set<UUID> fighters=new HashSet<>();
     final Map<UUID,Integer> lastHit=new HashMap<>(),hits=new HashMap<>();
     BlockPos origin,post;
@@ -75,11 +83,26 @@ public final class LightMob extends Monster {
     protected void defineSynchedData(){
         super.defineSynchedData();
         entityData.define(STUN,0);entityData.define(MOVE,0);entityData.define(START,0);entityData.define(HUB,BlockPos.ZERO);
+        entityData.define(MOTION,0);entityData.define(ECLIPSE,false);entityData.define(FIRED,false);
+        entityData.define(DIRECTION,new Vector3f(0,0,1));entityData.define(RELEASE,new Vector3f());entityData.define(IMPACT,new Vector3f());
     }
     int stun(){return entityData.get(STUN);}
     Action move(){return Action.values()[entityData.get(MOVE)];}
     int clock(){return (int)level().getGameTime()-entityData.get(START);}
     Vec3 center(){return Vec3.atBottomCenterOf(entityData.get(HUB));}
+    Action motion(){return Action.values()[entityData.get(MOTION)];}
+    boolean released(){return entityData.get(FIRED);}
+    boolean eclipse(){return entityData.get(ECLIPSE);}
+    Vec3 direction(){return new Vec3(entityData.get(DIRECTION));}
+    Vec3 release(){return center().add(new Vec3(entityData.get(RELEASE)));}
+    Vec3 impact(){return center().add(new Vec3(entityData.get(IMPACT)));}
+    private void lockStrike(Vec3 start,Vec3 end){
+        // Keep precision even near the world border. Moving the boss mustn't move a planted spear.
+        entityData.set(FIRED,true);
+        entityData.set(RELEASE,start.subtract(center()).toVector3f());
+        entityData.set(IMPACT,end.subtract(center()).toVector3f());
+    }
+    private void cancelMotion(){entityData.set(MOTION,0);}
     void support(ServerPlayer p){
         if(level().players().stream().anyMatch(other->fighters.contains(other.getUUID())&&other.distanceTo(p)<12&&other.getHealth()<other.getMaxHealth()))
             fighters.add(p.getUUID());
@@ -101,6 +124,8 @@ public final class LightMob extends Monster {
     public boolean collapse(){
         if(boss()&&(ward>0||move()==Action.PHASE))return false;
         if(stun()==0){
+            cancelMotion();
+            if(boss())playSound(SoundEvents.GLASS_BREAK,1.5f,.54f);
             finish(6);getNavigation().stop();setTarget(null);
             entityData.set(STUN,mage()?160:boss()?60:30);
             if(boss())ward=300;
@@ -115,12 +140,28 @@ public final class LightMob extends Monster {
         if(a==Action.BURST)burst=2+random.nextInt(3);
         entityData.set(MOVE,a.ordinal());entityData.set(START,(int)level().getGameTime());
         face(target);
-        playSound(a==Action.WHEEL||a==Action.WALL?SoundEvents.BELL_BLOCK:SoundEvents.AMETHYST_BLOCK_CHIME,1,.8f);
+        if(boss()){
+            entityData.set(FIRED,false);
+            entityData.set(MOTION,a.ordinal());
+            if(target==null)entityData.set(DIRECTION,getLookAngle().toVector3f());
+            playSound(switch(a){
+                case THRUST->SoundEvents.SHIELD_BLOCK;
+                case SLAM->SoundEvents.IRON_GOLEM_ATTACK;
+                case SUN->SoundEvents.ENCHANTMENT_TABLE_USE;
+                case RAIN->SoundEvents.AMETHYST_BLOCK_RESONATE;
+                case RETURN->SoundEvents.TRIDENT_RIPTIDE_1;
+                case WHEEL->SoundEvents.RESPAWN_ANCHOR_CHARGE;
+                case WALL->SoundEvents.ILLUSIONER_MIRROR_MOVE;
+                case PHASE->SoundEvents.BEACON_DEACTIVATE;
+                default->SoundEvents.WARDEN_SONIC_CHARGE;
+            },.95f,.78f);
+        }else playSound(a==Action.WHEEL||a==Action.WALL?SoundEvents.BELL_BLOCK:SoundEvents.AMETHYST_BLOCK_CHIME,1,.8f);
     }
     void face(LivingEntity t){
         if(t==null)return;
         lookAt(t,360,90);setYBodyRot(getYRot());setYHeadRot(getYRot());
         aim=t.getBoundingBox().getCenter().subtract(getEyePosition()).normalize();
+        if(boss())entityData.set(DIRECTION,aim.toVector3f());
     }
     Action choose(LivingEntity t){
         double d=distanceTo(t);
@@ -171,6 +212,8 @@ public final class LightMob extends Monster {
             }
         }
         if(boss()){
+            entityData.set(ECLIPSE,phase);
+            if(move()==Action.IDLE&&wait<=0)cancelMotion();
             bar.setProgress(getHealth()/getMaxHealth());
             if(tickCount%40==0&&l.getBlockEntity(origin) instanceof Lamp.Heart h&&!getUUID().equals(h.boss)){discard();return;}
             if(distanceToSqr(center())>32*32)teleportTo(origin.getX()+.5,origin.getY(),origin.getZ()+3.5);
@@ -178,11 +221,11 @@ public final class LightMob extends Monster {
         solar--;large--;ward--;
         if(stun()>0){
             entityData.set(STUN,stun()-1);getNavigation().stop();setTarget(null);setDeltaMovement(0,getDeltaMovement().y,0);
-            if(stun()%4==0)l.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,getX(),getY()+1.6,getZ(),3,.33,.05,.33,0);
+            if(!boss()&&stun()%4==0)l.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,getX(),getY()+1.6,getZ(),3,.33,.05,.33,0);
             return;
         }
-        if(boss()&&!phase&&move()==Action.IDLE&&getHealth()<=getMaxHealth()*.55){phase=true;begin(Action.PHASE,null);}
-        if(hasEffect(ModEffects.TREMBLING.get())&&move()!=Action.PHASE){finish(5);getNavigation().stop();return;}
+        if(boss()&&!phase&&move()==Action.IDLE&&getHealth()<=getMaxHealth()*.55){phase=true;entityData.set(ECLIPSE,true);begin(Action.PHASE,null);}
+        if(hasEffect(ModEffects.TREMBLING.get())&&move()!=Action.PHASE){cancelMotion();finish(5);getNavigation().stop();return;}
         var t=getTarget();
         if(move()!=Action.IDLE){attack(l,t,move());return;}
         if(wait-->0||t==null||!t.isAlive())return;
@@ -206,7 +249,8 @@ public final class LightMob extends Monster {
     }
     void trace(ServerLevel l,Action a,double length,double width,int damage,int drain){
         Vec3 start=getEyePosition(),end=SunArt.clip(this,start,start.add(aim.scale(length)));
-        SunArt.line(l,start,end,true);
+        if(!boss())SunArt.line(l,start,end,true);
+        else if(a!=Action.RETURN||elapsed==a.wind)lockStrike(start,end);
         for(var e:SunArt.along(this,start,end,width)){
             if(e instanceof LightMob)continue;
             if(a==Action.WEIGH){
@@ -230,19 +274,28 @@ public final class LightMob extends Monster {
         int tick=++elapsed,after=tick-a.wind;
         if(a==Action.PHASE){
             if(tick==5||tick==35||tick==70)playSound(SoundEvents.BELL_BLOCK,3,.65f+tick*.01f);
-            if(tick%4==0)SunArt.ring(l,center().add(0,.15,0),tick/4.);
+            if(tick==58)playSound(SoundEvents.GLASS_BREAK,2,.58f);
             if(after==0){large=0;finish(12);}
             return;
         }
         if(tick<a.wind-5&&a!=Action.RETURN)face(t);
         if(after<0){
-            if(tick%4==0&&(a==Action.BEAM||a==Action.RAY||a==Action.SLAM||a==Action.RETURN||a==Action.THRUST))
+            if(a==Action.RAY&&tick%4==0)
                 SunArt.line(l,getEyePosition(),SunArt.clip(this,getEyePosition(),getEyePosition().add(aim.scale(a==Action.BEAM||a==Action.RETURN?24:9))),false);
             if(a==Action.WHEEL||a==Action.WALL||a==Action.RAIN)field(l,a,after);
             return;
         }
         if(after==0){
-            if(a!=Action.WEIGH&&!QiManager.consumeQi(this,a.cost)){finish(16);return;}
+            if(a!=Action.WEIGH&&!QiManager.consumeQi(this,a.cost)){cancelMotion();finish(16);return;}
+            if(boss())playSound(switch(a){
+                case THRUST,RETURN->SoundEvents.TRIDENT_THROW;
+                case SLAM->SoundEvents.ANVIL_LAND;
+                case WHEEL->SoundEvents.TRIDENT_RIPTIDE_3;
+                case BEAM->SoundEvents.WARDEN_SONIC_BOOM;
+                case RAIN->SoundEvents.TRIDENT_HIT_GROUND;
+                case WALL->SoundEvents.RESPAWN_ANCHOR_CHARGE;
+                default->SoundEvents.BEACON_ACTIVATE;
+            },1.1f,a==Action.SLAM?.68f:1.1f);
             swing(InteractionHand.MAIN_HAND);
         }
         switch(a){
@@ -257,12 +310,12 @@ public final class LightMob extends Monster {
             }
             case THRUST->{
                 if(after==0){trace(l,a,6,.55,12,0);setDeltaMovement(flat().scale(.55));}
-                if(after==15){sweep(l,3.7,9);finish(20);}
+                if(after==15){playSound(SoundEvents.PLAYER_ATTACK_SWEEP,1.5f,.68f);sweep(l,3.7,9);finish(20);}
             }
             case SLAM->{trace(l,a,9,1,16,0);finish(32);}
             case RETURN->{
                 if(after==0){point=SunArt.clip(this,getEyePosition(),getEyePosition().add(aim.scale(24)));trace(l,a,24,.5,13,12);}
-                else if(after<36&&after%4==0)SunArt.line(l,point,getEyePosition(),false);
+                else if(after==30)playSound(SoundEvents.TRIDENT_RETURN,1.4f,.85f);
                 if(after==36){aim=point.subtract(getEyePosition()).normalize();trace(l,a,point.distanceTo(getEyePosition()),.55,8,8);finish(22);}
             }
             case WHEEL,RAIN,WALL->field(l,a,after);
@@ -271,7 +324,16 @@ public final class LightMob extends Monster {
     }
 
     static Vec3 radial(double angle,double r){return new Vec3(Math.cos(angle)*r,0,Math.sin(angle)*r);}
-    static int gap(int i){return new int[]{-4,0,4,0}[i];}
+    static int gap(int i){return i==0?-4:i==2?4:0;}
+    static double wallX(double dt){return -21+dt*1.65;}
+    // Clear the solid 1x1 lamp, including diagonals, without bypassing any adjacent cover.
+    static Vec3 wheelSource(Vec3 center,Vec3 unit){
+        return center.add(unit.scale(.501/Math.max(Math.abs(unit.x),Math.abs(unit.z))));
+    }
+    static double wheelAngle(double t){return Math.toRadians(t*1.5);}
+    static Vec3 rainOffset(boolean inner,int i){
+        return radial(Math.PI*2*i/(inner?3:6)+(inner?.5:0),inner?6:14);
+    }
     void field(ServerLevel l,Action a,int t){
         var c=center();
         if(a==Action.WHEEL){
@@ -282,29 +344,26 @@ public final class LightMob extends Monster {
                     double r=v.horizontalDistance();
                     if(r<3||r>22||v.y>(r>12?3:.65)||v.y< -1.8||hits.getOrDefault(p.getUUID(),0)>=2
                             ||t-lastHit.getOrDefault(p.getUUID(),-24)<24)continue;
-                    double delta=Math.IEEEremainder(Math.atan2(v.z,v.x)-Math.toRadians(1.5*(t-.5)),Math.PI/4);
+                    double delta=Math.IEEEremainder(Math.atan2(v.z,v.x)-wheelAngle(t-.5),Math.PI/4);
                     if(Math.abs(delta)>Math.toRadians(.75)+.54/r)continue;
                     Vec3 src=c.add(0,.65,0),to=src.add(v.x,0,v.z);
-                    if(SunArt.clip(this,src,to).distanceTo(to)>.2)continue;
+                    if(SunArt.clip(this,wheelSource(src,new Vec3(v.x/r,0,v.z/r)),to).distanceTo(to)>.2)continue;
                     if(strike(p,9,14,true)){hits.merge(p.getUUID(),1,Integer::sum);lastHit.put(p.getUUID(),t);}
                 }
             }else if(t>=80&&t<=100){
-                if(t%2==0)SunArt.ring(l,c.add(0,.2,0),3*(100-t)/20.);
+                if(t==100)l.playSound(null,origin,SoundEvents.ANVIL_LAND,SoundSource.HOSTILE,1.5f,.64f);
                 if(t==100)for(var p:l.players())if(p.distanceToSqr(c)<=9)strike(p,15,18,true);
             }
             if(t>=148)finish(0);
         }else if(a==Action.RAIN){
             boolean inner=t>0;
             int n=inner?3:6;
-            if(t%5==0||t==24){
+            if(t==0||t==24){
                 Set<UUID> hit=new HashSet<>();
                 for(int i=0;i<n;i++){
-                    var spot=c.add(radial(Math.PI*2*i/n+(inner?.5:0),inner?6:14));
-                    SunArt.ring(l,spot.add(0,.1,0),2.5);
-                    if(t==0||t==24){
-                        SunArt.line(l,spot,spot.add(0,15,0),true);
-                        for(var p:l.players())if(p.distanceToSqr(spot)<=6.25&&hit.add(p.getUUID()))strike(p,11,15,true);
-                    }
+                    var spot=c.add(rainOffset(inner,i));
+                    l.playSound(null,BlockPos.containing(spot),SoundEvents.AMETHYST_BLOCK_BREAK,SoundSource.HOSTILE,.8f,inner?.7f:1.35f);
+                    for(var p:l.players())if(p.distanceToSqr(spot)<=6.25&&hit.add(p.getUUID()))strike(p,11,15,true);
                 }
             }
             if(t>=24)finish(28);
@@ -312,7 +371,8 @@ public final class LightMob extends Monster {
             for(int i=0;i<4;i++){
                 int dt=t-i*27;
                 if(dt<0||dt>=27)continue;
-                double x=-21+dt*1.65;
+                if(dt==0)playSound(SoundEvents.BLAZE_SHOOT,1,.58f+.18f*i);
+                double x=wallX(dt);
                 for(var p:l.players()){
                     var v=p.position().subtract(c);
                     if(Math.abs(v.z-gap(i))>2.5&&Math.abs(v.z)<=21&&Math.abs(v.y)<4&&Math.abs(x-v.x)<1.25

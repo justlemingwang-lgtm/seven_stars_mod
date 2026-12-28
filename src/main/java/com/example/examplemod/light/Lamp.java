@@ -60,6 +60,15 @@ public final class Lamp extends BaseEntityBlock {
     }
     static final class Heart extends BlockEntity{
         int countdown,absent,signal;
+        long arrival;
+        @Override public CompoundTag getUpdateTag(){
+            var tag=new CompoundTag();
+            if(countdown>0&&level!=null)tag.putLong("Arrival",level.getGameTime()+countdown);
+            return tag;
+        }
+        @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket(){
+            return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+        }
         boolean rematch;
         UUID boss,sponsor;
         boolean won;
@@ -90,6 +99,7 @@ public final class Lamp extends BaseEntityBlock {
                 sponsor=null;won=false;rematch=true;
             }
             countdown=100;
+            l.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);
             setChanged();
         }
         boolean claim(ServerPlayer sp){
@@ -118,7 +128,10 @@ public final class Lamp extends BaseEntityBlock {
             b.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(hp);
             b.setHealth((float)hp);
             b.setPersistenceRequired();
-            if(l.addFreshEntity(b)){boss=b.getUUID();absent=0;}
+            if(l.addFreshEntity(b)){
+                boss=b.getUUID();absent=0;
+                b.playSound(SoundEvents.TRIDENT_HIT_GROUND,1.5f,.65f);
+            }
             setChanged();
         }
         static void tick(Level level,BlockPos pos,BlockState s,Heart h){
@@ -148,7 +161,7 @@ public final class Lamp extends BaseEntityBlock {
             if(!h.natural())return;
             if(h.countdown>0){
                 if(h.countdown%20==0)l.playSound(null,pos,SoundEvents.BELL_BLOCK,SoundSource.BLOCKS,2,1);
-                SunArt.ring(l,Vec3.atCenterOf(pos),h.countdown*.15);
+                if(h.countdown==12)l.playSound(null,pos,SoundEvents.TRIDENT_RETURN,SoundSource.HOSTILE,1.8f,.53f);
                 if(--h.countdown==0)h.summon(l);
                 h.setChanged();
             }
@@ -160,7 +173,9 @@ public final class Lamp extends BaseEntityBlock {
             }
         }
         public void load(CompoundTag t){
-            super.load(t);countdown=t.getInt("Intro");won=t.getBoolean("Won");rematch=t.getBoolean("Rematch");
+            super.load(t);
+            arrival=t.getLong("Arrival");
+            countdown=t.getInt("Intro");won=t.getBoolean("Won");rematch=t.getBoolean("Rematch");
             boss=t.hasUUID("Boss")?t.getUUID("Boss"):null;
             sponsor=t.hasUUID("Sponsor")?t.getUUID("Sponsor"):null;
             unclaimed.clear();
