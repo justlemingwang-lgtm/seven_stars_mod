@@ -56,8 +56,7 @@ final class SolarArts {
             var offset=p.add(base.x().scale(signum(cos(a))*split*.94))
                 .add(n.scale(crack*(.34+i%3*.25))).add(0,crack*sin(age*.23+i),0);
             int c=actor.dark?i%3==0?EMBER:0xed8e50:i%3==0?PALE:GOLD;
-            m.arc(offset,base.x(),Y,.929,.071,a-.227,.454,4,c,.9);
-            m.arc(offset,base.x(),Y,.79,.019,a-.195,.39,3,HOT,.75);
+            m.sprite(Tile.GLASS,offset.add(n.scale(.89)),side.scale(.21),n.scale(.113),c,.96);
             var edge=offset.add(n.scale(1.06));
             m.kite(edge,side.scale(.061),n.scale(i%3==0?.34:.14),c,.96);
             if(i%3==0)m.flare(edge,.123,jewel,.93);
@@ -98,13 +97,14 @@ final class SolarArts {
     void cut(double begin,double stop,double trail){
         double finish=min(stop,t),from=max(begin,t-trail);
         if(from>=finish)return;
-        for(int i=0;i<16;i++){
-            Key a=sample(actor.action,from+(finish-from)*i/16),b=sample(actor.action,from+(finish-from)*(i+1)/16);
+        int steps=(int)ceil(finish-from);
+        for(int i=0;i<steps;i++){
+            Key a=sample(actor.action,from+(finish-from)*i/steps),b=sample(actor.action,from+(finish-from)*(i+1)/steps);
             Vec3 p=a.tip(),q=b.tip();
             p=at(p.x,p.y,p.z);q=at(q.x,q.y,q.z);
-            double f=(i+1)/16.*unit((stop+trail-t)/trail);
+            double f=(i+1.)/steps*unit((stop+trail-t)/trail);
             Vec3 v=a.hand().add(a.shaft().scale(1.71)),w=b.hand().add(b.shaft().scale(1.71));
-            m.out.quad(at(v.x,v.y,v.z),p,q,at(w.x,w.y,w.z),jewel,.34*f);
+            m.out.tile(Tile.SLASH,at(v.x,v.y,v.z),p,q,at(w.x,w.y,w.z),jewel,.94*f);
             m.ray(p,q,.078,PALE,f);
         }
     }
@@ -113,7 +113,7 @@ final class SolarArts {
         if(dt>=0&&dt<9){
             Vec3 a=actor.hand(),b=end;
             double k=dt/9;
-            m.ray(a.lerp(b,k),b,.15*(1-k),HOT,1-k);
+            m.beam(a.lerp(b,k),b,.57*(1-k),PALE,1-k);
             for(int i=0;i<4;i++){
                 var u=polar(base.x(),Y,i*PI/2+k*2,.36*(1-k));
                 m.ray(a.add(u),b,.066,GOLD,1-k);
@@ -167,23 +167,20 @@ final class SolarArts {
         for(int i=0;i<3;i++){
             var p=muzzle.add(d.normalize().scale(i*.35*f));
             double r=(1.08-.22*i)*f;
-            m.arc(p,u,v,r,.061,age*.07,TAU,8,i==1?jewel:GOLD,f);
+            m.sprite(Tile.SIGIL,p,polar(u,v,age*.07,r),polar(u,v,age*.07+PI/2,r),i==1?jewel:GOLD,f);
             for(int k=0;k<4;k++){
                 double a=TAU*k/4+(i%2==0?1:-1)*t*.086;
                 m.kite(p.add(polar(u,v,a,r)),polar(u,v,a,.26),polar(u,v,a+PI/2,.091),HOT,f);
             }
         }
         if(dt<0)return;
-        m.ray(muzzle,end,.34*f,HOT,f);
-        m.ray(muzzle,end,1.41*f,GOLD,.27*f);
-        for(int i=0;i<3;i++){
-            double a=TAU*i/3+dt*.27;
-            Vec3 prev=muzzle;
-            for(int k=1;k<=36;k++){
-                double z=k/36.;
-                Vec3 next=muzzle.lerp(end,z).add(polar(u,v,a+z*len*.97,.53*f));
-                m.ray(prev,next,.069,i==0?jewel:PALE,f);prev=next;
-            }
+        m.beam(muzzle,end,1.36*f,PALE,f);
+        int sparks=(int)ceil(len/2);
+        for(int i=0;i<sparks;i++){
+            double z=(i+dt%4*.25)/sparks;
+            Vec3 p=muzzle.lerp(end,z);
+            m.cross(Tile.BOLT,p,section,.94*f,min(1.6,len/sparks),i%2==0?jewel:HOT,f);
+            m.flare(p.add(polar(u,v,i*PI/2,.5*f)),.21*f,GOLD,f);
         }
         m.flare(end,f*1.14,PALE,f);burst(end,dt,2,jewel,16);
     }
@@ -265,7 +262,7 @@ final class SolarArts {
                     m.kite(to,side.scale(.32),n.scale(.17),jewel,1);
                 }
             }else{
-                m.ray(a0,b,.177,HOT,1);
+                m.beam(a0,b,.76,PALE,1);
                 m.strip(a0,b,side.scale(.54),GOLD,.34);
                 m.strip(a0,b,Y.scale(.26),EMBER,.31);
                 for(int j=1;j<=2;j++){
@@ -335,8 +332,7 @@ final class SolarArts {
                 Vec3 root=at(.44*s,2.25-i*.119,-.25);
                 var tip=root.add(v.scale(span));
                 var edge=at(-s*sin(a),cos(a),0).scale(.23*power);
-                m.out.quad(root,root.lerp(tip,.54).add(edge),tip,root.lerp(tip,.4).subtract(edge),i%2==0?PALE:jewel,.69*power);
-                m.ray(root,tip,.046,HOT,power);
+                m.ribbon(Tile.PLUME,root,tip,edge.scale(2.04),i%2==0?PALE:jewel,.95*power);
             }
         }
         m.flare(heart,.85*power,HOT,.95);
@@ -379,7 +375,7 @@ final class SolarArts {
                     var tile=a.lerp(b,k/6.);var next=a.lerp(b,(k+1)/6.);
                     var p=tile.lerp(next,.5).add(0,2,0);
                     m.ray(tile,tile.add(top),.067,PALE,f);
-                    m.kite(p,Z.scale(.78),Y.scale(1.83),i%2==0?EMBER:GOLD,f*.59);
+                    m.sprite(Tile.GLASS,p,Z.scale(1.2),Y.scale(1.83),i%2==0?EMBER:GOLD,f*.77);
                     m.kite(p,Z.scale(.24),Y.scale(.92),HOT,.62*f);
                 }
             }

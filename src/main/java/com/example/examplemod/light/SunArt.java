@@ -67,7 +67,7 @@ public enum SunArt implements Skill {
     }
     static void sun(LivingEntity owner,int radius,int ticks){
         var l=(ServerLevel)owner.level();
-        boolean solarBoss=owner instanceof LightMob mob&&mob.boss();
+        boolean mobCast=owner instanceof LightMob;
         owner.addEffect(new MobEffectInstance(ModEffects.QI_SURGE.get(),ticks,3));
         owner.getPersistentData().putLong("SevenStarsSun",l.getGameTime()+ticks);
         for(var e:l.getEntitiesOfClass(LivingEntity.class,owner.getBoundingBox().inflate(radius))){
@@ -78,9 +78,9 @@ public enum SunArt implements Skill {
             }
             e.addEffect(new MobEffectInstance(ModEffects.QI_SURGE.get(),ticks,1));
             if(e instanceof LightMob m&&m.boss()&&owner instanceof ServerPlayer p)m.support(p);
-            if(!solarBoss)l.sendParticles(ParticleTypes.END_ROD,e.getX(),e.getY()+1,e.getZ(),5,.35,.55,.35,.01);
+            if(!mobCast)l.sendParticles(ParticleTypes.END_ROD,e.getX(),e.getY()+1,e.getZ(),5,.35,.55,.35,.01);
         }
-        if(solarBoss)return;
+        if(mobCast)return;
         for(int i=1;i<=3;i++)ring(l,owner.position().add(0,.25,0),radius*i/3.);
         l.playSound(null,owner.blockPosition(),net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,net.minecraft.sounds.SoundSource.PLAYERS,1,1.4f);
     }

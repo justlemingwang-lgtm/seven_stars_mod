@@ -84,7 +84,7 @@ final class SunKnight {
                 double sway=sin(age*.16-.73*k+s*.4);
                 double flare=.1+abs(twist)/260+.18*lift()+.12*gait;
                 Vec3 trail=fold.add(base.offset(.052*s+.05*sway,-.34+flare*.16,-flare-.054*sway));
-                m.strip(fold,trail,pelvis.x().scale(.222),shade(cloth,1-.076*k),1);
+                m.ribbon(Tile.BROCADE,trail,fold,pelvis.x().scale(.222),shade(cloth,1-.076*k),1);
                 m.strip(fold.add(pelvis.x().scale(.22*s)),trail.add(pelvis.x().scale(.22*s)),pelvis.x().scale(.023),GOLD,1);
                 if(k==4)m.strip(trail,trail.add(0,-.072,0),pelvis.x().scale(.236),GOLD,1);
                 fold=trail;
@@ -127,7 +127,8 @@ final class SunKnight {
             m.box(torso,torso.at(arm,s*.052,-.105,0),.496,.088,.64,GOLD);
             for(int k=0;k<3;k++){
                 var spike=along(torso.offset(.8*s,1,-.24),torso.z());
-                m.tapered(spike,torso.at(arm,s*(.155+.038*k),.162+.04*k,.17-k*.17),.13,.34+.105*k,.137,.08,k==1?GOLD:PALE,1);
+                m.cross(Tile.PLUME,torso.at(arm,s*(.155+.038*k),.162+.04*k,.17-k*.17),
+                    spike,.26,.34+.105*k,k==1?GOLD:PALE,1);
             }
         }
         boolean detached=action==Action.RETURN&&t>=22&&t<58||action==Action.WHEEL&&t>=13&&t<179;
@@ -150,8 +151,8 @@ final class SunKnight {
             m.box(h,h.at(head,.156*s,.012,.325),.067,.039,.017,HOT);
             for(int i=0;i<3;i++){
                 var horn=along(h.offset(.32*s,1,-.44),h.x());
-                m.tapered(horn,h.at(head,s*(.257+.054*i),.33-i*.04,.199-i*.185),
-                    .107,.45-.062*i,.14,.12,i==0?PALE:GOLD,1);
+                m.cross(Tile.PLUME,h.at(head,s*(.257+.054*i),.33-i*.04,.199-i*.185),
+                    horn,.26,.45-.062*i,i==0?PALE:GOLD,1);
             }
             if(dark)m.ray(h.at(head,s*.105,-.04,.302),h.at(head,s*.217,-.235,.302),.042,EMBER,1);
         }

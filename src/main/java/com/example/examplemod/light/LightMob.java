@@ -97,7 +97,7 @@ public final class LightMob extends Monster {
     Vec3 release(){return center().add(new Vec3(entityData.get(RELEASE)));}
     Vec3 impact(){return center().add(new Vec3(entityData.get(IMPACT)));}
     private void lockStrike(Vec3 start,Vec3 end){
-        // Keep precision even near the world border. Moving the boss mustn't move a planted spear.
+        // Relative offsets stay precise near the world border and do not follow the caster.
         entityData.set(FIRED,true);
         entityData.set(RELEASE,start.subtract(center()).toVector3f());
         entityData.set(IMPACT,end.subtract(center()).toVector3f());
@@ -116,7 +116,8 @@ public final class LightMob extends Monster {
     }
     public void die(DamageSource s){
         super.die(s);
-        if(isAlive()||level().isClientSide||!boss())return;
+        if(isAlive()||level().isClientSide)return;
+        if(!boss()){cancelMotion();return;}
         if(origin!=null&&level().getBlockEntity(origin) instanceof Lamp.Heart h)h.victory(this);
         bar.removeAllPlayers();
     }
@@ -140,10 +141,10 @@ public final class LightMob extends Monster {
         if(a==Action.BURST)burst=2+random.nextInt(3);
         entityData.set(MOVE,a.ordinal());entityData.set(START,(int)level().getGameTime());
         face(target);
+        entityData.set(FIRED,false);
+        entityData.set(MOTION,a.ordinal());
+        if(target==null)entityData.set(DIRECTION,getLookAngle().toVector3f());
         if(boss()){
-            entityData.set(FIRED,false);
-            entityData.set(MOTION,a.ordinal());
-            if(target==null)entityData.set(DIRECTION,getLookAngle().toVector3f());
             playSound(switch(a){
                 case THRUST->SoundEvents.SHIELD_BLOCK;
                 case SLAM->SoundEvents.IRON_GOLEM_ATTACK;
@@ -155,13 +156,18 @@ public final class LightMob extends Monster {
                 case PHASE->SoundEvents.BEACON_DEACTIVATE;
                 default->SoundEvents.WARDEN_SONIC_CHARGE;
             },.95f,.78f);
-        }else playSound(a==Action.WHEEL||a==Action.WALL?SoundEvents.BELL_BLOCK:SoundEvents.AMETHYST_BLOCK_CHIME,1,.8f);
+        }else playSound(switch(a){
+            case CHAIN->SoundEvents.CHAIN_PLACE;
+            case BLESS->SoundEvents.BELL_BLOCK;
+            case SWEEP,STAFF->SoundEvents.ARMOR_EQUIP_IRON;
+            default->SoundEvents.AMETHYST_BLOCK_CHIME;
+        },.7f,mage()?1.38f:.76f);
     }
     void face(LivingEntity t){
         if(t==null)return;
         lookAt(t,360,90);setYBodyRot(getYRot());setYHeadRot(getYRot());
         aim=t.getBoundingBox().getCenter().subtract(getEyePosition()).normalize();
-        if(boss())entityData.set(DIRECTION,aim.toVector3f());
+        entityData.set(DIRECTION,aim.toVector3f());
     }
     Action choose(LivingEntity t){
         double d=distanceTo(t);
@@ -211,9 +217,9 @@ public final class LightMob extends Monster {
                 }
             }
         }
+        if(move()==Action.IDLE&&wait<=0)cancelMotion();
         if(boss()){
             entityData.set(ECLIPSE,phase);
-            if(move()==Action.IDLE&&wait<=0)cancelMotion();
             bar.setProgress(getHealth()/getMaxHealth());
             if(tickCount%40==0&&l.getBlockEntity(origin) instanceof Lamp.Heart h&&!getUUID().equals(h.boss)){discard();return;}
             if(distanceToSqr(center())>32*32)teleportTo(origin.getX()+.5,origin.getY(),origin.getZ()+3.5);
@@ -221,7 +227,6 @@ public final class LightMob extends Monster {
         solar--;large--;ward--;
         if(stun()>0){
             entityData.set(STUN,stun()-1);getNavigation().stop();setTarget(null);setDeltaMovement(0,getDeltaMovement().y,0);
-            if(!boss()&&stun()%4==0)l.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,getX(),getY()+1.6,getZ(),3,.33,.05,.33,0);
             return;
         }
         if(boss()&&!phase&&move()==Action.IDLE&&getHealth()<=getMaxHealth()*.55){phase=true;entityData.set(ECLIPSE,true);begin(Action.PHASE,null);}
@@ -249,8 +254,7 @@ public final class LightMob extends Monster {
     }
     void trace(ServerLevel l,Action a,double length,double width,int damage,int drain){
         Vec3 start=getEyePosition(),end=SunArt.clip(this,start,start.add(aim.scale(length)));
-        if(!boss())SunArt.line(l,start,end,true);
-        else if(a!=Action.RETURN||elapsed==a.wind)lockStrike(start,end);
+        if(a!=Action.RETURN||elapsed==a.wind)lockStrike(start,end);
         for(var e:SunArt.along(this,start,end,width)){
             if(e instanceof LightMob)continue;
             if(a==Action.WEIGH){
@@ -267,7 +271,13 @@ public final class LightMob extends Monster {
                     if(a==Action.BURST||a==Action.RAY||a==Action.BEAM)SkillDisableManager.disableSkill(p,SkillIds.TRIANGLE,160);
                 }
             }
-            if(!boss())break;
+            if(!boss()){
+                var box=e.getBoundingBox();
+                double fraction=box.getCenter().subtract(start).dot(aim)/Math.max(.001,start.distanceTo(end));
+                lockStrike(start,box.clip(start,end).orElseGet(()->start.lerp(end,
+                    Math.max(0,Math.min(1,fraction)))));
+                break;
+            }
         }
     }
     void attack(ServerLevel l,LivingEntity t,Action a){
@@ -278,10 +288,13 @@ public final class LightMob extends Monster {
             if(after==0){large=0;finish(12);}
             return;
         }
+        // Leave the previous bolt visible through the two-tick pause in a volley.
+        if(a==Action.BURST&&tick==1&&released()){
+            entityData.set(START,(int)l.getGameTime()-1);
+            entityData.set(FIRED,false);
+        }
         if(tick<a.wind-5&&a!=Action.RETURN)face(t);
         if(after<0){
-            if(a==Action.RAY&&tick%4==0)
-                SunArt.line(l,getEyePosition(),SunArt.clip(this,getEyePosition(),getEyePosition().add(aim.scale(a==Action.BEAM||a==Action.RETURN?24:9))),false);
             if(a==Action.WHEEL||a==Action.WALL||a==Action.RAIN)field(l,a,after);
             return;
         }
@@ -296,6 +309,14 @@ public final class LightMob extends Monster {
                 case WALL->SoundEvents.RESPAWN_ANCHOR_CHARGE;
                 default->SoundEvents.BEACON_ACTIVATE;
             },1.1f,a==Action.SLAM?.68f:1.1f);
+            else playSound(switch(a){
+                case SWEEP,STAFF,CHOP->SoundEvents.PLAYER_ATTACK_SWEEP;
+                case CHAIN->SoundEvents.CHAIN_BREAK;
+                case WEIGH->SoundEvents.ANVIL_LAND;
+                case BLESS->SoundEvents.BEACON_ACTIVATE;
+                case RAY->SoundEvents.TRIDENT_THROW;
+                default->SoundEvents.AMETHYST_BLOCK_HIT;
+            },.78f,a==Action.BURST?1.65f:1.02f);
             swing(InteractionHand.MAIN_HAND);
         }
         switch(a){

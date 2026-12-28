@@ -125,6 +125,35 @@ public class SanctuaryCheck {
         });
     }
     @GameTest(batch="sanctuary",template="spellcheck")
+    public static void sanctuaryMotion(GameTestHelper t){
+        var mage=t.spawn(MAGE.get(),2,1,2);
+        var guard=t.spawn(GUARD.get(),2,1,4);
+        var l=t.getLevel();
+        t.runAfterDelay(3,()->{
+            var volley=LightMob.Action.BURST;
+            mage.begin(volley,guard);
+            for(int i=0;i<volley.wind;i++)mage.attack(l,guard,volley);
+            t.assertTrue(mage.released()&&mage.motion()==volley,"no first bolt");
+            var at=mage.impact();
+            mage.attack(l,guard,volley);mage.attack(l,guard,volley);
+            t.assertTrue(mage.released()&&at.equals(mage.impact()),"bolt lost in pause");
+            mage.attack(l,guard,volley);
+            t.assertTrue(!mage.released()&&mage.clock()==1,"second windup did not restart");
+            mage.collapse();
+            t.assertTrue(mage.motion()==LightMob.Action.IDLE&&mage.stun()==160,"stun retained cast");
+            var ray=LightMob.Action.RAY;
+            guard.begin(ray,mage);
+            for(int i=0;i<ray.wind;i++)guard.attack(l,mage,ray);
+            t.assertTrue(guard.motion()==ray&&guard.move()==LightMob.Action.IDLE&&guard.released(),"lost guard recovery");
+            var tip=guard.impact();
+            guard.setPos(guard.position().add(.5,0,0));
+            t.assertTrue(tip.equals(guard.impact()),"ray moved after release");
+            guard.begin(LightMob.Action.BLESS,mage);
+            t.assertTrue(!guard.released(),"stale beam");
+            mage.discard();guard.discard();t.succeed();
+        });
+    }
+    @GameTest(batch="sanctuary",template="spellcheck")
     public static void brokenCaster(GameTestHelper t){
         var e=t.spawn(MAGE.get(),3,1,2);
         t.runAfterDelay(3,()->{

@@ -59,14 +59,28 @@ public class SolarAnimationCheck {
     @GameTest(batch="solarMotion",template="spellcheck")
     public static void poseTracks(GameTestHelper test){
         int[] faces={0};
-        SunMesh m=new SunMesh((a,b,c,d,color,alpha)->{
+        var tiles=java.util.EnumSet.noneOf(SunMesh.Tile.class);
+        SunMesh m=new SunMesh((tile,a,b,c,d,color,alpha)->{
+            tiles.add(tile);
             if(!Double.isFinite(a.lengthSqr()+b.lengthSqr()+c.lengthSqr()+d.lengthSqr()+alpha))
                 throw new AssertionError("non-finite geometry");
             faces[0]++;
         });
         for(Action action:Action.values()){
             int end=SunMotion.end(action);
-            if(end==0)continue;
+            if(action==Action.IDLE)continue;
+            if(end==0){
+                var eye=new Vec3(0,1.7,0);
+                var effects=new AcolyteArts(m,SunMesh.WORLD,new Vec3(-.3,1,.5),eye.add(0,-.7,4));
+                for(int tick=0;tick<=action.wind+30;tick++){
+                    var pose=AcolyteMotion.sample(action,tick);
+                    faces[0]=0;
+                    effects.draw(action,tick,tick>=action.wind);
+                    if(tick==action.wind)test.assertTrue(faces[0]>0&&pose!=AcolyteMotion.REST,action+" missing impact");
+                    if(tick==action.wind+30)test.assertTrue(faces[0]==0&&pose==AcolyteMotion.REST,action+" stale recovery");
+                }
+                continue;
+            }
             var prev=SunMotion.REST;
             for(int i=0;i<=end*2;i++){
                 double t=i*.5;
@@ -83,6 +97,7 @@ public class SolarAnimationCheck {
             }
             test.assertTrue(prev==SunMotion.REST,action+" no reset");
         }
+        test.assertTrue(tiles.size()==SunMesh.Tile.values().length,"unused solar sprites "+tiles);
         test.succeed();
     }
 }
