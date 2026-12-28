@@ -45,6 +45,32 @@ public class BalanceCheck {
         QiManager.setMaxQi(p,100,true);
         return p;
     }
+    @GameTest(batch="shield",template="spellcheck")
+    public static void shieldCasting(GameTestHelper t){
+        var p=player(t);
+        var book=new ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
+        SevenStarScrollHelper.setSkill(book,0,SkillRegistry.LIGHT_WAVE);
+        p.setItemInHand(InteractionHand.OFF_HAND,book);
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.SHIELD));
+        SkillManager.grantSkillDirect(p,SkillRegistry.LIGHT_WAVE);
+        SkillManager.grantSkillDirect(p,"chain_whip");
+        CuriosApi.getCuriosInventory(p).resolve().orElseThrow()
+                .setEquippedCurio("sevenstars_defense",0,new ItemStack(Road.LEVEL.get()));
+        Balance.learn(p);
+        p.startUsingItem(InteractionHand.MAIN_HAND);
+        t.assertTrue(p.isUsingItem()&&!p.isBlocking(),"expected shield startup");
+        SkillManager.castSlot(p,0);
+        SkillManager.castDefense(p);
+        t.assertTrue(QiManager.getQi(p)==100&&!Balance.state(p).contains("guard"),"cast during shield startup");
+        t.assertTrue(!SkillManager.getData(p).orElseThrow().isOnCooldown(SkillRegistry.LIGHT_WAVE,p.level().getGameTime()),
+                "shield started spell cooldown");
+        p.stopUsingItem();
+        SkillManager.castSlot(p,0);
+        SkillManager.castDefense(p);
+        t.assertTrue(QiManager.getQi(p)==100-Config.lightWaveQiCost&&Balance.state(p).contains("guard"),
+                "holding a lowered shield prevented casting");
+        t.succeed();
+    }
     @GameTest(template="spellcheck")
     public static void combo(GameTestHelper t){
         t.runAfterDelay(2,()->{
@@ -68,6 +94,11 @@ public class BalanceCheck {
             p.setItemInHand(InteractionHand.MAIN_HAND,book);
             SkillManager.castSlot(p,0,SkillRank.NORMAL);
             t.assertTrue(Balance.state(p).getBoolean("combo"),"ready at acquisition");
+            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.SHIELD));
+            p.startUsingItem(InteractionHand.OFF_HAND);
+            Balance.toggleLevel(p,0);
+            t.assertTrue(QiManager.getQi(p)==100&&Balance.state(p).getBoolean("combo"),"shield spent combo");
+            p.stopUsingItem();
             SkillManager.castSlot(p,0,SkillRank.ULTIMATE);
             t.assertTrue(QiManager.getQi(p)==70&&!Balance.state(p).contains("ready"),"one payment");
             Balance.seal(p);

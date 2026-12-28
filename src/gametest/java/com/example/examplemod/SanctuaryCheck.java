@@ -90,6 +90,11 @@ public class SanctuaryCheck {
         QiManager.setQi(p,0);
         var enemy=t.spawn(MAGE.get(),3,1,2);
         QiManager.setQi(enemy,5);
+        p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(SHIELD.get()));
+        p.startUsingItem(InteractionHand.OFF_HAND);
+        SkillManager.castSlot(p,0,SkillRank.MEDIUM);
+        t.assertTrue(!p.hasEffect(ModEffects.QI_SURGE.get())&&QiManager.getQi(enemy)==5,"Vesper allowed free cast");
+        p.stopUsingItem();
         SkillManager.castSlot(p,0,SkillRank.MEDIUM);
         t.assertTrue(QiManager.getQi(p)==0&&p.getEffect(ModEffects.QI_SURGE.get()).getAmplifier()==3,"free surge IV");
         t.assertTrue(QiManager.getQi(enemy)==17&&enemy.getEffect(ModEffects.QI_SURGE.get()).getAmplifier()==1,"hostile benefit");

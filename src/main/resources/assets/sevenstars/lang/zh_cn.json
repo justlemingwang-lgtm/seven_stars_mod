@@ -292,6 +292,7 @@
   "message.sevenstars.skill_slot_empty": "\u8be5\u6280\u80fd\u69fd\u4e3a\u7a7a",
   "message.sevenstars.current_rank": "\u5f53\u524d\u91ca\u653e\u5f3a\u5ea6\uff1a%s",
   "message.sevenstars.rank_not_implemented": "\u8be5\u5f3a\u5ea6\u6280\u80fd\u6682\u672a\u5b9e\u73b0",
+  "message.sevenstars.lower_shield": "请先放下盾牌再施法",
   "message.sevenstars.cannot_cast_now": "\u5f53\u524d\u65e0\u6cd5\u91ca\u653e\u6cd5\u672f",
   "message.sevenstars.qi_break": "\u76ee\u6807\u6c14\u5d29\u6e83\uff0c\u53d7\u5230\u53cd\u566c\u4f24\u5bb3",
   "message.sevenstars.qi_break_protected": "\u76ee\u6807\u6c14\u5d29\u6e83\uff0c\u53d7\u5230\u53cd\u566c\u4f24\u5bb3\uff0c\u5e76\u6062\u590d\u90e8\u5206\u6c14\u606f",

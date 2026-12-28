@@ -292,6 +292,7 @@
   "message.sevenstars.skill_slot_empty": "This skill slot is empty",
   "message.sevenstars.current_rank": "Current cast rank: %s",
   "message.sevenstars.rank_not_implemented": "This rank is not implemented yet",
+  "message.sevenstars.lower_shield": "Lower your shield before casting",
   "message.sevenstars.cannot_cast_now": "Cannot cast right now",
   "message.sevenstars.qi_break": "Target Qi collapsed and suffered backlash damage",
   "message.sevenstars.qi_break_protected": "Target Qi collapsed, suffered backlash damage, and recovered some Qi",

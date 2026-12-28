@@ -27,6 +27,7 @@ import com.example.examplemod.skill.SevenStarScrollHelper.Source;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.ToolActions;
 import net.minecraftforge.network.PacketDistributor;
 
 import com.example.examplemod.light.SunArt;
@@ -246,6 +247,11 @@ public class SkillManager {
     }
 
     private static void performCast(ServerPlayer player, PlayerSkillData data, Skill skill) {
+        // isBlocking() waits five ticks. Block new casts from the first tick of shield use.
+        if (player.isUsingItem() && player.getUseItem().canPerformAction(ToolActions.SHIELD_BLOCK)) {
+            player.displayClientMessage(Component.translatable("message.sevenstars.lower_shield"), true);
+            return;
+        }
         long gameTime = player.serverLevel().getGameTime();
         if (QiManager.getQi(player) < skill.qiCost()) {
             player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
