@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "sevenstars:dawnstone"
+  },
+  "result": "sevenstars:dawnstone_wall",
+  "count": 1
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "LLL",
+    "LLL"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "L": {
+      "item": "sevenstars:stripped_holy_log"
+    }
+  },
+  "result": {
+    "item": "sevenstars:holy_hanging_sign",
+    "count": 6
+  }
+}

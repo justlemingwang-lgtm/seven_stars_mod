@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "sevenstars:block/holy_lamp"
+    },
+    "lit=false": {
+      "model": "sevenstars:block/holy_lamp_off"
+    }
+  }
+}

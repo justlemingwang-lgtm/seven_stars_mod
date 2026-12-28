@@ -1,0 +1,7 @@
+{
+  "asset_id": "sevenstars:corona",
+  "template_item": "sevenstars:corona_armor_trim_smithing_template",
+  "description": {
+    "translate": "trim_pattern.sevenstars.corona"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/door_bottom_right_open",
+  "textures": {
+    "top": "minecraft:block/birch_door_top_sevenstars_sun",
+    "bottom": "minecraft:block/birch_door_bottom_sevenstars_sun"
+  },
+  "render_type": "minecraft:cutout"
+}

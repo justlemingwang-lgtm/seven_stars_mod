@@ -29,6 +29,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.PacketDistributor;
 
+import com.example.examplemod.light.SunArt;
 import java.util.Optional;
 import java.util.Set;
 
@@ -47,6 +48,7 @@ public class SkillManager {
     }
 
     public static void unlock(ServerPlayer player, String skillId) {
+        if (SkillRegistry.get(skillId).orElse(null) instanceof SunArt) return;
         Optional<Skill> skillOptional = SkillRegistry.get(skillId);
         if (skillOptional.isEmpty()) {
             return;
@@ -102,6 +104,7 @@ public class SkillManager {
     }
 
     public static void unlockWithScroll(ServerPlayer player, String skillId, ItemStack scrollStack) {
+        if (SkillRegistry.get(skillId).orElse(null) instanceof SunArt) return;
         SkillRegistry.get(skillId).ifPresent(skill -> getData(player).ifPresent(data -> {
             if (data.isUnlocked(skillId) || (skill.unlocksSeries() && data.isSeriesUnlocked(skill.series()))) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_already_unlocked"), true);
@@ -130,7 +133,7 @@ public class SkillManager {
             if (skill.isEmpty()) {
                 return;
             }
-            if (skill.get() == BalanceArt.GUARD) return;
+            if (skill.get() instanceof SunArt || skill.get() == BalanceArt.GUARD) return;
             String entry = skill.get().unlocksSeries() ? SkillEntryHelper.seriesEntry(skill.get().series()) : skillId;
             if (skill.get().unlocksSeries() ? !data.isSeriesUnlocked(skill.get().series()) : !data.isUnlocked(skillId)) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.write_locked"), true);
@@ -169,7 +172,10 @@ public class SkillManager {
         }
         Optional<SkillSeries> series = SkillEntryHelper.parseSeriesEntry(entry);
         try (var attack = com.example.examplemod.relic.TrialAttack.begin()) {
-            if (series.isPresent()) castSeries(player, scroll, entry, series.get(), rank);
+            if (entry.equals(SkillRegistry.LIGHT_WAVE) && getData(player).map(data ->
+                    data.isUnlocked(entry) && data.isUnlocked(SunArt.RAY.id())).orElse(false))
+                castLearned(player, SunArt.at(rank).id());
+            else if (series.isPresent()) castSeries(player, scroll, entry, series.get(), rank);
             else castSkill(player, scroll, entry);
         }
     }
@@ -249,7 +255,7 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.skill_cooldown"), true);
             return;
         }
-        if (BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
+        if (SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
             return;
         }
@@ -262,6 +268,7 @@ public class SkillManager {
             return;
         }
         if (!skill.canCast(player)) return;
+        if (skill == SunArt.STAR && condenser == null) { SunArt.begin(player); return; }
         if (!QiManager.consumeQi(player, skill.qiCost())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
             return;
@@ -316,6 +323,10 @@ public class SkillManager {
         if (result.qi() <= 0) return result;
         int after = QiManager.getQi(target) - result.qi();
         if (Config.enableNegativeQiPenalty && after <= 0) {
+            if (target instanceof com.example.examplemod.light.LightMob mob && !mob.collapse()) {
+                QiManager.setQi(target, 1);
+                return result;
+            }
             float damage = (float) (target.getMaxHealth() * Config.negativeQiHealthPercentDamage);
             var type = target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(QI_COLLAPSE);
             target.hurt(new DamageSource(type), damage);
@@ -333,7 +344,7 @@ public class SkillManager {
     public static boolean applySkillDamage(ServerPlayer caster, LivingEntity target, float damage) {
         if (caster.hasEffect(ModEffects.TREMBLING.get())) return false;
         // The boss records contributors from the source. Keep the other spells' knockback unchanged.
-        var source = target instanceof com.example.examplemod.entity.AzureDragonEntity
+        var source = target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.light.LightMob
                 ? caster.damageSources().indirectMagic(caster, caster) : caster.damageSources().magic();
         return hurtWithExplicitQi(target, source, AdvancedSkillStateManager.applyHoundMarkBonus(caster, target, damage));
     }

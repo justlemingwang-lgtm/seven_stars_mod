@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "sevenstars:holy_hanging_sign",
+          "weight": 1,
+          "functions": []
+        }
+      ],
+      "conditions": []
+    }
+  ]
+}

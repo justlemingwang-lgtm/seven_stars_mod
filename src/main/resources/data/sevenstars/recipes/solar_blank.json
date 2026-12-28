@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "sevenstars:dawn_shard"
+    },
+    {
+      "item": "sevenstars:dawn_shard"
+    },
+    {
+      "item": "sevenstars:clear_oil"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:solar_blank",
+    "count": 2
+  }
+}

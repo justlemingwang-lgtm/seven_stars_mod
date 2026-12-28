@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "sevenstars:lantern_fruit",
+          "weight": 1,
+          "functions": []
+        }
+      ],
+      "conditions": []
+    }
+  ]
+}

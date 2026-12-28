@@ -3,6 +3,12 @@
   "values": [
     "sevenstars:claw_trophy_rack",
     "sevenstars:chopping_stump",
-    "sevenstars:cleaver_rack"
+    "sevenstars:cleaver_rack",
+    "sevenstars:holy_fence_gate",
+    "sevenstars:holy_fence",
+    "sevenstars:holy_pressure_plate",
+    "sevenstars:holy_button",
+    "sevenstars:holy_trapdoor",
+    "sevenstars:holy_door"
   ]
 }

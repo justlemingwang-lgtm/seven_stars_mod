@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "sevenstars:holy_nether_bricks"
+  },
+  "result": "sevenstars:chiseled_holy_nether_bricks",
+  "count": 1
+}

@@ -97,10 +97,11 @@ public final class MagicKiln extends BaseEntityBlock {
         public Furnace(BlockPos pos, BlockState state) { super(ModBlockEntities.MAGIC_KILN.get(), pos, state); }
         private static void cook(Level level, BlockPos pos, BlockState state, Furnace k) {
             if (level.getGameTime() % 5 != 0) return;
+            boolean solar = k.getItem(0).is(com.example.examplemod.light.Radiance.BLANK.get());
             boolean steel = k.getItem(0).is(Items.IRON_INGOT);
-            var product = steel ? Workshop.STEEL.get() : ModItems.MAGIC_POTTERY_SHERD.get();
-            int cost = steel ? 1 : 8;
-            boolean working = (steel || k.getItem(0).is(ModItems.MAGIC_CLAY.get()))
+            var product = solar ? com.example.examplemod.light.Radiance.INGOT.get() : steel ? Workshop.STEEL.get() : ModItems.MAGIC_POTTERY_SHERD.get();
+            int cost = solar ? 4 : steel ? 1 : 8;
+            boolean working = (solar || steel || k.getItem(0).is(ModItems.MAGIC_CLAY.get()))
                     && (k.getItem(2).isEmpty() || k.getItem(2).is(product) && k.getItem(2).getCount() < 64)
                     && (k.heat >= cost || k.getItem(1).is(ModItems.AZURE_FLAME.get())) && formed(level, pos);
             if (working != state.getValue(BlockStateProperties.LIT))
@@ -112,7 +113,7 @@ public final class MagicKiln extends BaseEntityBlock {
                 level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 1.1F);
             }
             k.progress += 5;
-            if (k.progress >= 100) {
+            if (k.progress >= (solar ? 160 : 100)) {
                 k.progress = 0;
                 k.heat -= cost;
                 k.removeItem(0, 1);
@@ -127,7 +128,7 @@ public final class MagicKiln extends BaseEntityBlock {
             return new int[]{face == Direction.UP ? 0 : face == Direction.DOWN ? 2 : 1};
         }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-            return (slot == 0 && (stack.is(ModItems.MAGIC_CLAY.get()) || stack.is(Items.IRON_INGOT))
+            return (slot == 0 && (stack.is(ModItems.MAGIC_CLAY.get()) || stack.is(Items.IRON_INGOT) || stack.is(com.example.examplemod.light.Radiance.BLANK.get()))
                     || slot == 1 && stack.is(ModItems.AZURE_FLAME.get()))
                     && (getItem(slot).isEmpty() || ItemStack.isSameItemSameTags(getItem(slot), stack));
         }

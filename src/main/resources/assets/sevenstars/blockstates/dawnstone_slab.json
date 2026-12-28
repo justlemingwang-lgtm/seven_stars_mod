@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=top": {
+      "model": "sevenstars:block/dawnstone_slab_top"
+    },
+    "type=bottom": {
+      "model": "sevenstars:block/dawnstone_slab"
+    },
+    "type=double": {
+      "model": "sevenstars:block/dawnstone"
+    }
+  }
+}

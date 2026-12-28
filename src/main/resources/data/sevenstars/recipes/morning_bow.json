@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:bow"
+    },
+    {
+      "item": "sevenstars:holy_planks"
+    },
+    {
+      "item": "sevenstars:holy_planks"
+    },
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:sun_lens"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:morning_bow",
+    "count": 1
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:shield"
+    },
+    {
+      "item": "sevenstars:dawnstone"
+    },
+    {
+      "item": "sevenstars:dawnstone"
+    },
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:dawn_shard"
+    },
+    {
+      "item": "sevenstars:dawn_shard"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:vesper_shield",
+    "count": 1
+  }
+}

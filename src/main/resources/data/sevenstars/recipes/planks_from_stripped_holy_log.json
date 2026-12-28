@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:stripped_holy_log"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:holy_planks",
+    "count": 4
+  }
+}

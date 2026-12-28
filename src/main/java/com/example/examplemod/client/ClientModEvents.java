@@ -21,6 +21,11 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void roadItems(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event){
         event.enqueueWork(()->{
+            var bow = com.example.examplemod.light.Radiance.BOW.get();
+            net.minecraft.client.renderer.item.ItemProperties.register(bow,net.minecraft.resources.ResourceLocation.withDefaultNamespace("pull"),
+                    (stack,level,entity,seed)->entity!=null && entity.getUseItem()==stack?entity.getTicksUsingItem()/16f:0);
+            net.minecraft.client.renderer.item.ItemProperties.register(bow,net.minecraft.resources.ResourceLocation.withDefaultNamespace("pulling"),
+                    (stack,level,entity,seed)->entity!=null && entity.isUsingItem() && entity.getUseItem()==stack?1:0);
             for(String k:java.util.List.of("pull","pulling","charged","firework")){
                 var key=net.minecraft.resources.ResourceLocation.withDefaultNamespace(k);
                 var f=net.minecraft.client.renderer.item.ItemProperties.getProperty(net.minecraft.world.item.Items.CROSSBOW,key);
@@ -48,6 +53,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.CULTIST_ECHO.get(), context -> new SimpleMobRenderers<>(context, Rig.ECHO));
         event.registerEntityRenderer(ModEntities.ANCIENT_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ANCIENT));
         event.registerEntityRenderer(ModEntities.CHAIN_POST.get(), ChainPostRenderer::new);
+        com.example.examplemod.light.LightRenderer.register(event);
         event.registerEntityRenderer(ModEntities.ARBITER.get(), com.example.examplemod.balance.ArbiterRenderer::new);
         event.registerEntityRenderer(ModEntities.CHAIN_WARDEN.get(), WardenRenderer::new);
         event.registerEntityRenderer(ModEntities.ALTAR_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ALTAR));

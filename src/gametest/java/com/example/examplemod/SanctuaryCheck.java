@@ -1,0 +1,137 @@
+package com.example.examplemod.light;
+
+import com.example.examplemod.skill.*;
+import com.example.examplemod.registry.*;
+import com.example.examplemod.qi.QiManager;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.*;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.gametest.*;
+import java.util.UUID;
+import static com.example.examplemod.light.Radiance.*;
+
+@GameTestHolder("sevenstars")
+@PrefixGameTestTemplate(false)
+public class SanctuaryCheck {
+    @GameTest(batch="sanctuary",template="spellcheck",timeoutTicks=500)
+    public static void cathedralGeneration(GameTestHelper t){
+        var l=t.getLevel().getServer().getLevel(Level.NETHER);
+        var registry=l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        var key=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sevenstars","holy_cathedral");
+        var target=registry.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,key));
+        var pair=l.getChunkSource().getGenerator().findNearestMapStructure(l,net.minecraft.core.HolderSet.direct(target),BlockPos.ZERO,40,false);
+        t.assertTrue(pair!=null,"no cathedral in Nether");
+        var pos=new net.minecraft.world.level.ChunkPos(pair.getFirst()).getMiddleBlockPosition(43);
+        l.getChunkAt(pos);
+        t.assertTrue(l.getBlockEntity(pos) instanceof Lamp.Heart,"lamp missing at "+pos);
+        for(var a:Cathedral.CAGES){
+            var p=pos.offset(a[0],a[1],a[2]);
+            t.assertTrue(l.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity,"cage missing at "+p);
+            t.assertTrue(l.getBlockState(p.below()).isSolid(),"cage floor at "+p);
+        }
+        for(var a:Cathedral.CHESTS){
+            var p=pos.offset(a[0],a[1],a[2]);
+            t.assertTrue(l.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity,"missing chest "+p);
+            t.assertTrue(l.isEmptyBlock(p.above()),"chest obstructed "+p);
+        }
+        var h=(Lamp.Heart)l.getBlockEntity(pos);
+        var player=FakePlayerFactory.get(l,new GameProfile(UUID.randomUUID(),"CathedralTest"));
+        player.moveTo(pos.south(3),180,0);
+        Lamp.hit(player,pos);
+        t.assertTrue(h.countdown==0,"cage gate");
+        for(var a:Cathedral.CAGES)l.removeBlock(pos.offset(a[0],a[1],a[2]),false);
+        Lamp.hit(player,pos);Lamp.hit(player,pos);
+        t.assertTrue(h.countdown==100,"missing intro");
+        for(int i=0;i<100;i++)Lamp.Heart.tick(l,pos,h.getBlockState(),h);
+        t.assertTrue(h.boss!=null&&l.getEntity(h.boss) instanceof LightMob,"no boss");
+        var boss=(LightMob)l.getEntity(h.boss);
+        t.assertTrue(l.noCollision(boss),"boss spawn obstructed");
+        boss.fighters.add(player.getUUID());
+        h.victory(boss);
+        t.assertTrue(h.won&&h.claim(player)&&!h.claim(player),"duplicate or missing claim");
+        boss.discard();
+        // Restore the arena even when the test server reuses a saved Nether.
+        for(int i=0;i<4;i++){
+            var a=Cathedral.CAGES[i];var p=pos.offset(a[0],a[1],a[2]);
+            l.setBlockAndUpdate(p,net.minecraft.world.level.block.Blocks.SPAWNER.defaultBlockState());
+            Cathedral.configure((net.minecraft.world.level.block.entity.SpawnerBlockEntity)l.getBlockEntity(p),p,pos,i);
+        }
+        h.won=false;h.setChanged();t.succeed();
+    }
+    @GameTest(batch="sanctuary",template="spellcheck")
+    public static void radiantNether(GameTestHelper t){
+        var nether=t.getLevel().getServer().getLevel(Level.NETHER);
+        var biomes=nether.getChunkSource().getGenerator().getBiomeSource().possibleBiomes();
+        t.assertTrue(biomes.stream().anyMatch(b->b.is(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sevenstars","land_of_radiance"))),"Missing radiant Nether biome");
+        t.assertTrue(biomes.size()>=6,"Lost base Nether biomes");
+        var boat=HULL.get().create(nether);
+        var cargo=HOLD.get().create(nether);
+        t.assertTrue(boat.canBoatInFluid(Fluids.LAVA.defaultFluidState())&&cargo.canBoatInFluid(Fluids.WATER.defaultFluidState()),"fluid support");
+        t.assertTrue(boat.fireImmune()&&boat.getDropItem()==BOAT.get()&&cargo.getDropItem()==CARGO.get(),"hull drops");
+        t.succeed();
+    }
+    @GameTest(batch="sanctuary",template="spellcheck")
+    public static void zeroCostSun(GameTestHelper t){
+        var l=t.getLevel();
+        var p=FakePlayerFactory.get(l,new GameProfile(UUID.randomUUID(),"SunTest"));
+        p.moveTo(t.absolutePos(new BlockPos(2,1,2)),0,0);
+        var scroll=new ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
+        SevenStarScrollHelper.setSkill(scroll,0,"light_wave");
+        p.setItemInHand(InteractionHand.MAIN_HAND,scroll);
+        SkillManager.grantSkillDirect(p,"light_wave");
+        SkillManager.unlock(p,"holy_sun");
+        t.assertTrue(!SkillManager.getData(p).orElseThrow().isUnlocked("holy_sun"),"bypassed clear");
+        t.assertTrue(SunArt.reward(p)&&!SunArt.reward(p),"first reward");
+        QiManager.setQi(p,0);
+        var enemy=t.spawn(MAGE.get(),3,1,2);
+        QiManager.setQi(enemy,5);
+        SkillManager.castSlot(p,0,SkillRank.MEDIUM);
+        t.assertTrue(QiManager.getQi(p)==0&&p.getEffect(ModEffects.QI_SURGE.get()).getAmplifier()==3,"free surge IV");
+        t.assertTrue(QiManager.getQi(enemy)==17&&enemy.getEffect(ModEffects.QI_SURGE.get()).getAmplifier()==1,"hostile benefit");
+        SkillManager.castSlot(p,0,SkillRank.MEDIUM);
+        t.assertTrue(QiManager.getQi(enemy)==17,"sun cooldown");
+        enemy.discard();t.succeed();
+    }
+    @GameTest(batch="sanctuary",template="spellcheck")
+    public static void lampPulse(GameTestHelper t){
+        var level=t.getLevel();
+        var o=new BlockPos(2,1,2);
+        t.setBlock(o,LAMP.get());t.setBlock(o.east(),LAMP.get());
+        var cow=t.spawn(net.minecraft.world.entity.EntityType.COW,2,1,4);
+        cow.setNoAi(true);
+        int regen=Math.max(1,(int)Math.floor(QiManager.getMaxQi(cow)*com.example.examplemod.Config.qiRegenBasePercentPerSecond));
+        QiManager.setQi(cow,20);
+        t.runAfterDelay(20,()->{
+            t.assertTrue(QiManager.getQi(cow)==32+regen,"overlap or natural regen "+QiManager.getQi(cow));
+            t.setBlock(o.above(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
+            t.setBlock(o.east().above(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
+            t.runAfterDelay(20,()->{
+                t.assertTrue(QiManager.getQi(cow)==32+regen*2,"redstone stop");
+                var state=level.getBlockState(t.absolutePos(o));
+                t.assertTrue(!state.getValue(Lamp.LIT)&&state.getAnalogOutputSignal(level,t.absolutePos(o))>0,"light & comparator");
+                t.setBlock(o,net.minecraft.world.level.block.Blocks.AIR);t.setBlock(o.east(),net.minecraft.world.level.block.Blocks.AIR);
+                cow.discard();t.succeed();
+            });
+        });
+    }
+    @GameTest(batch="sanctuary",template="spellcheck")
+    public static void brokenCaster(GameTestHelper t){
+        var e=t.spawn(MAGE.get(),3,1,2);
+        t.runAfterDelay(3,()->{
+            QiManager.setQi(e,8);QiManager.consumeQi(e,8);
+            t.assertTrue(e.stun()==0,"self spending");
+            SkillManager.drain(null,e,8,0);
+            t.assertTrue(e.stun()==160,"8 second stun");
+            QiManager.addQi(e,100);
+            var copy=MAGE.get().create(t.getLevel());
+            copy.load(e.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            t.assertTrue(copy.stun()==160,"reload stun");
+            e.discard();t.succeed();
+        });
+    }
+}

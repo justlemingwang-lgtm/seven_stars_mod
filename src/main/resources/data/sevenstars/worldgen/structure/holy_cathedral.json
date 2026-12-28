@@ -1,0 +1,6 @@
+{
+  "type": "sevenstars:cathedral",
+  "biomes": "sevenstars:land_of_radiance",
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "sevenstars:block/dawnstone_pillar"
+    },
+    "axis=x": {
+      "model": "sevenstars:block/dawnstone_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "sevenstars:block/dawnstone_pillar",
+      "x": 90
+    }
+  }
+}

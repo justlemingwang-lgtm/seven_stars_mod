@@ -71,6 +71,150 @@
       "permutations": {
         "sevenstars_azure_upgrade": "sevenstars:palettes/azure_upgrade"
       }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/netherrack"
+      ],
+      "palette_key": "sevenstars:palettes/sun_netherrack_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_netherrack"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/nether_bricks",
+        "minecraft:block/chiseled_nether_bricks"
+      ],
+      "palette_key": "sevenstars:palettes/sun_bricks_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_bricks"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/budding_amethyst",
+        "minecraft:block/small_amethyst_bud",
+        "minecraft:block/medium_amethyst_bud",
+        "minecraft:block/large_amethyst_bud",
+        "minecraft:block/amethyst_cluster"
+      ],
+      "palette_key": "sevenstars:palettes/sun_prism_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_prism"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/calcite",
+        "minecraft:block/quartz_pillar",
+        "minecraft:block/quartz_pillar_top",
+        "minecraft:block/quartz_bricks"
+      ],
+      "palette_key": "sevenstars:palettes/sun_dawn_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_dawn"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/birch_log",
+        "minecraft:block/birch_log_top"
+      ],
+      "palette_key": "sevenstars:palettes/sun_bark_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_bark"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/stripped_birch_log",
+        "minecraft:block/stripped_birch_log_top",
+        "minecraft:block/birch_planks",
+        "minecraft:block/birch_trapdoor",
+        "minecraft:block/birch_door_top",
+        "minecraft:block/birch_door_bottom"
+      ],
+      "palette_key": "sevenstars:palettes/sun_wood_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_wood"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/azalea_leaves",
+        "minecraft:block/azalea_side",
+        "minecraft:block/azalea_top",
+        "minecraft:block/oak_sapling"
+      ],
+      "palette_key": "sevenstars:palettes/sun_leaves_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_leaves"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/dandelion"
+      ],
+      "palette_key": "sevenstars:palettes/sun_bloom_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_bloom"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/cave_vines",
+        "minecraft:block/cave_vines_lit"
+      ],
+      "palette_key": "sevenstars:palettes/sun_fruit_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_fruit"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/sea_lantern"
+      ],
+      "palette_key": "sevenstars:palettes/sun_lamp_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_lamp"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/nether_brick",
+        "minecraft:item/amethyst_shard",
+        "minecraft:item/gold_ingot",
+        "minecraft:item/gold_nugget",
+        "minecraft:item/iron_sword",
+        "minecraft:item/bow",
+        "minecraft:item/bow_pulling_0",
+        "minecraft:item/bow_pulling_1",
+        "minecraft:item/bow_pulling_2",
+        "minecraft:item/echo_shard",
+        "minecraft:item/blaze_rod",
+        "minecraft:item/fire_charge",
+        "minecraft:item/spyglass",
+        "minecraft:item/honey_bottle",
+        "minecraft:item/birch_boat",
+        "minecraft:item/birch_chest_boat",
+        "minecraft:item/rib_armor_trim_smithing_template"
+      ],
+      "palette_key": "sevenstars:palettes/sun_forged_key",
+      "permutations": {
+        "sevenstars_sun": "sevenstars:palettes/sun_forged"
+      }
     }
   ]
 }

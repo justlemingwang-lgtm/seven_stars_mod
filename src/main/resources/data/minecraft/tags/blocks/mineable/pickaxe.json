@@ -28,6 +28,25 @@
     "sevenstars:diverter",
     "sevenstars:mooring",
     "sevenstars:copper_winch",
-    "sevenstars:woven_cloud"
+    "sevenstars:woven_cloud",
+    "sevenstars:budding_prism",
+    "sevenstars:chiseled_holy_nether_bricks",
+    "sevenstars:dawnstone",
+    "sevenstars:dawnstone_bricks",
+    "sevenstars:dawnstone_pillar",
+    "sevenstars:dawnstone_slab",
+    "sevenstars:dawnstone_stairs",
+    "sevenstars:dawnstone_wall",
+    "sevenstars:holy_lamp",
+    "sevenstars:holy_nether_brick_slab",
+    "sevenstars:holy_nether_brick_stairs",
+    "sevenstars:holy_nether_brick_wall",
+    "sevenstars:holy_nether_bricks",
+    "sevenstars:holy_netherrack",
+    "sevenstars:large_prism_bud",
+    "sevenstars:medium_prism_bud",
+    "sevenstars:prism_cluster",
+    "sevenstars:sanctuary_lamp",
+    "sevenstars:small_prism_bud"
   ]
 }

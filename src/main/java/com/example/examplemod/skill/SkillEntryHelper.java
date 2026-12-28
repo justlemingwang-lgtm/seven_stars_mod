@@ -44,6 +44,7 @@ public class SkillEntryHelper {
             case AZURE_DRAGON -> Component.translatable("series.sevenstars.azure_dragon");
             case IRON_CHAIN -> Component.translatable("series.sevenstars.iron_chain");
             case BALANCE -> Component.translatable("series.sevenstars.balance");
+            case RADIANCE -> Component.translatable("skill.sevenstars.radiant_wave");
             case BASIC -> Component.translatable("series.sevenstars.basic");
             case DEFENSE -> Component.translatable("series.sevenstars.defense");
             case UTILITY -> Component.translatable("series.sevenstars.utility");

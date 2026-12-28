@@ -59,9 +59,11 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
         HitResult hit = SkillEffectEntity.trace(caster, start, start.add(caster.getLookAngle().scale(range)), 0.04);
         SkillEffectEntity.spawn(caster, SkillEffectEntity.Art.LIGHT, start, hit.getLocation().distanceTo(start));
         if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target) {
-            applyHit(caster, target, damage);
+            applyHit(caster, target, damage, range >= 9 ? 10 : com.example.examplemod.Config.lightWaveQiCost);
+            com.example.examplemod.light.Arsenal.extend(caster,target,damage);
         } else if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
             tryActivateSoulLamp(caster.serverLevel(), block);
+            com.example.examplemod.light.Lamp.hit(caster, block.getBlockPos());
         }
     }
 
@@ -76,12 +78,15 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
     }
 
     private static void applyHit(ServerPlayer caster, LivingEntity target, float damage) {
+        applyHit(caster,target,damage,com.example.examplemod.Config.lightWaveQiCost);
+    }
+    private static void applyHit(ServerPlayer caster, LivingEntity target, float damage, int drain) {
         float appliedDamage = target instanceof TormentedWraithEntity wraith && wraith.isManifested()
                 ? damage * Stage2Constants.WRAITH_LIGHTWAVE_DAMAGE_MULTIPLIER
                 : damage;
         if (caster != null) {
             if (!SkillManager.applySkillDamage(caster, target, appliedDamage)) return;
-            SkillManager.applySkillQiDrain(caster, target, com.example.examplemod.Config.lightWaveQiCost);
+            SkillManager.applySkillQiDrain(caster, target, drain);
         } else {
             if (!target.hurt(target.damageSources().magic(), appliedDamage)) return;
         }

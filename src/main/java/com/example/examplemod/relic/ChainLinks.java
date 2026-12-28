@@ -160,7 +160,7 @@ public final class ChainLinks {
         return true;
     }
 
-    static void seal(LivingEntity target) {
+    public static void seal(LivingEntity target) {
         if (target instanceof ServerPlayer player) BowlItem.disable(player);
     }
 

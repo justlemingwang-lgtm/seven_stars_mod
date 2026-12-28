@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "sevenstars:block/holy_wood"
+    },
+    "axis=x": {
+      "model": "sevenstars:block/holy_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "sevenstars:block/holy_wood",
+      "x": 90
+    }
+  }
+}

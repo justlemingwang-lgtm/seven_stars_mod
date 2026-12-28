@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P  ",
+    "PP ",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "sevenstars:holy_nether_bricks"
+    }
+  },
+  "result": {
+    "item": "sevenstars:holy_nether_brick_stairs",
+    "count": 4
+  }
+}

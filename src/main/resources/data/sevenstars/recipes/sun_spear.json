@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:guard_spear"
+    },
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:sun_lens"
+    },
+    {
+      "item": "sevenstars:qi_coil"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:sun_spear",
+    "count": 1
+  }
+}

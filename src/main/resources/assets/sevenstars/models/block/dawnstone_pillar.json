@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "minecraft:block/quartz_pillar_sevenstars_sun",
+    "end": "minecraft:block/quartz_pillar_top_sevenstars_sun"
+  }
+}

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "sevenstars:balance_armor_trim_smithing_template"
+    "sevenstars:balance_armor_trim_smithing_template",
+    "sevenstars:corona_armor_trim_smithing_template"
   ]
 }

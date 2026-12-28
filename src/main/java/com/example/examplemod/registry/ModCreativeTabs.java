@@ -26,6 +26,7 @@ public class ModCreativeTabs {
                 output.accept(ModItems.AZURE_DRAGON_SCALE.get());
                 com.example.examplemod.workshop.Workshop.display(output);
                 com.example.examplemod.balance.Road.display(output);
+                com.example.examplemod.light.Radiance.display(output);
                 output.accept(ModItems.AZURE_DRAGON_EYE.get());
                 output.accept(ModItems.AZURE_DRAGON_SPAWN_EGG.get());
                 output.accept(ModItems.LOST_STAR_MAGIC_TOKEN.get());

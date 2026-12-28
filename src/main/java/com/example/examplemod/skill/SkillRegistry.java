@@ -43,6 +43,7 @@ public class SkillRegistry {
 
     static {
         register(new LightWaveSkill());
+        for (var art : com.example.examplemod.light.SunArt.values()) register(art);
         register(new SevenStarSkill());
         register(new SixMeridianSwordSkill());
         register(new GoldenFingerSkill());

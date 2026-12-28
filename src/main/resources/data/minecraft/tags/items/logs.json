@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "sevenstars:holy_log",
+    "sevenstars:stripped_holy_log",
+    "sevenstars:holy_wood",
+    "sevenstars:stripped_holy_wood"
+  ]
+}

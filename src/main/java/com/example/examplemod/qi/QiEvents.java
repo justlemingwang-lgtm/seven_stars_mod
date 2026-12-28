@@ -88,6 +88,8 @@ public class QiEvents {
         }
         MobEffectInstance surge = entity.getEffect(ModEffects.QI_SURGE.get());
         if (surge != null) {
+            if (surge.getAmplifier() >= 3) return .16;
+            if (surge.getAmplifier() == 2) return .13;
             return surge.getAmplifier() >= 1 ? Config.qiSurgeTwoPercentPerSecond : Config.qiSurgeOnePercentPerSecond;
         }
         return Config.qiRegenBasePercentPerSecond;

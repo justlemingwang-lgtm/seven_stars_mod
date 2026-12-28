@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "minecraft:item/bow_sevenstars_sun"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0
+      },
+      "model": "sevenstars:item/morning_bow_0"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.55
+      },
+      "model": "sevenstars:item/morning_bow_1"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.88
+      },
+      "model": "sevenstars:item/morning_bow_2"
+    }
+  ]
+}

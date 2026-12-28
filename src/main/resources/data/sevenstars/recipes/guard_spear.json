@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "sevenstars:magic_steel"
+    },
+    {
+      "item": "sevenstars:holy_planks"
+    },
+    {
+      "item": "sevenstars:holy_planks"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:guard_spear",
+    "count": 1
+  }
+}

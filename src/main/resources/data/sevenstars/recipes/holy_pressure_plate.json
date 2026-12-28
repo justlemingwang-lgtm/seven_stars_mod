@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PP"
+  ],
+  "key": {
+    "P": {
+      "item": "sevenstars:holy_planks"
+    }
+  },
+  "result": {
+    "item": "sevenstars:holy_pressure_plate",
+    "count": 1
+  }
+}

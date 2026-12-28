@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "sevenstars:block/prism_cluster",
+      "x": 0,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "sevenstars:block/prism_cluster",
+      "x": 180,
+      "y": 0
+    },
+    "facing=north": {
+      "model": "sevenstars:block/prism_cluster",
+      "x": 90,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "sevenstars:block/prism_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "sevenstars:block/prism_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "sevenstars:block/prism_cluster",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

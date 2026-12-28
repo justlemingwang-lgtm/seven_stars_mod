@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "minecraft:block/birch_log_sevenstars_sun",
+    "end": "minecraft:block/birch_log_sevenstars_sun"
+  }
+}

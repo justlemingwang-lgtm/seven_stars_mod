@@ -4,7 +4,9 @@
       "type": "minecraft:paletted_permutations",
       "textures": [
         "sevenstars:trims/models/armor/balance",
-        "sevenstars:trims/models/armor/balance_leggings"
+        "sevenstars:trims/models/armor/balance_leggings",
+        "sevenstars:trims/models/armor/corona",
+        "sevenstars:trims/models/armor/corona_leggings"
       ],
       "palette_key": "minecraft:trims/color_palettes/trim_palette",
       "permutations": {

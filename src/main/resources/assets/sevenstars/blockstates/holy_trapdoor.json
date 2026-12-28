@@ -1,0 +1,84 @@
+{
+  "variants": {
+    "facing=north,open=true,half=top": {
+      "model": "sevenstars:block/holy_trapdoor_open",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,open=true,half=bottom": {
+      "model": "sevenstars:block/holy_trapdoor_open",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,open=false,half=top": {
+      "model": "sevenstars:block/holy_trapdoor_top",
+      "x": 0,
+      "y": 0
+    },
+    "facing=north,open=false,half=bottom": {
+      "model": "sevenstars:block/holy_trapdoor_bottom",
+      "x": 0,
+      "y": 0
+    },
+    "facing=east,open=true,half=top": {
+      "model": "sevenstars:block/holy_trapdoor_open",
+      "x": 180,
+      "y": 270
+    },
+    "facing=east,open=true,half=bottom": {
+      "model": "sevenstars:block/holy_trapdoor_open",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,open=false,half=top": {
+      "model": "sevenstars:block/holy_trapdoor_top",
+      "x": 0,
+      "y": 90
+    },
+    "facing=east,open=false,half=bottom": {
+      "model": "sevenstars:block/holy_trapdoor_bottom",
+      "x": 0,
+      "y": 90
+    },
+    "facing=south,open=true,half=top": {
+      "model": "sevenstars:block/holy_trapdoor_open",
+      "x": 180,
+      "y": 0
+    },
+    "facing=south,open=true,half=bottom": {
+      "model": "sevenstars:block/holy_trapdoor_open",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,open=false,half=top": {
+      "model": "sevenstars:block/holy_trapdoor_top",
+      "x": 0,
+      "y": 180
+    },
+    "facing=south,open=false,half=bottom": {
+      "model": "sevenstars:block/holy_trapdoor_bottom",
+      "x": 0,
+      "y": 180
+    },
+    "facing=west,open=true,half=top": {
+      "model": "sevenstars:block/holy_trapdoor_open",
+      "x": 180,
+      "y": 90
+    },
+    "facing=west,open=true,half=bottom": {
+      "model": "sevenstars:block/holy_trapdoor_open",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,open=false,half=top": {
+      "model": "sevenstars:block/holy_trapdoor_top",
+      "x": 0,
+      "y": 270
+    },
+    "facing=west,open=false,half=bottom": {
+      "model": "sevenstars:block/holy_trapdoor_bottom",
+      "x": 0,
+      "y": 270
+    }
+  }
+}

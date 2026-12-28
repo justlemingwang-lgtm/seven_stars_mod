@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "PSP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:gray_stained_glass_pane"
+    },
+    "S": {
+      "item": "sevenstars:dawn_shard"
+    }
+  },
+  "result": {
+    "item": "sevenstars:gray_rose_window",
+    "count": 8
+  }
+}

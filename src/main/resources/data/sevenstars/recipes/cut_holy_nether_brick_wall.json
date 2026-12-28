@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "sevenstars:holy_nether_bricks"
+  },
+  "result": "sevenstars:holy_nether_brick_wall",
+  "count": 1
+}

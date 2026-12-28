@@ -113,6 +113,36 @@ public final class CodexIndex {
                     topic("jetpack"), craft("qi_jetpack"))),
             new Chapter(4, "stage4.guilds", "binding_chain", List.of(
                     topic("binding"), craft("binding_chain"), topic("guilds"))),
+            // Sanctuary begin
+            new Chapter(5, "stage5.sun", "corona_core", List.of(
+                    topic("sun_hall"), topic("sun_trial"), skill("radiant_wave"),
+                    skill("holy_sun"), skill("star_beam"), craft("clear_oil"),
+                    craft("solar_blank"), craft("sun_lens"), craft("holy_lamp"),
+                    craft("magma_boat"), craft("magma_chest_boat"), craft("guard_spear"),
+                    craft("sun_spear"), craft("dawn_sword"), craft("morning_bow"),
+                    craft("vesper_shield"), craft("copy_corona_trim"))),
+            new Chapter(5, "stage5.garden", "holy_sapling", List.of(
+                    topic("sun_garden"), topic("sun_kiln"), topic("sun_arms"),
+                    craft("dawnstone"), craft("holy_nether_bricks"), craft("holy_nether_brick"),
+                    craft("holy_slab"), craft("holy_stairs"), craft("holy_door"),
+                    craft("holy_trapdoor"), craft("holy_pressure_plate"), craft("holy_button"),
+                    craft("holy_fence"), craft("holy_fence_gate"), craft("holy_nether_brick_slab"),
+                    craft("cut_holy_nether_brick_slab"), craft("holy_nether_brick_stairs"), craft("cut_holy_nether_brick_stairs"),
+                    craft("holy_nether_brick_wall"), craft("cut_holy_nether_brick_wall"), craft("dawnstone_slab"),
+                    craft("cut_dawnstone_slab"), craft("dawnstone_stairs"), craft("cut_dawnstone_stairs"),
+                    craft("dawnstone_wall"), craft("cut_dawnstone_wall"), craft("cut_dawnstone_bricks"),
+                    craft("cut_dawnstone_pillar"), craft("cut_chiseled_holy_nether_bricks"), craft("holy_wood"),
+                    craft("stripped_holy_wood"), craft("planks_from_holy_log"), craft("planks_from_stripped_holy_log"),
+                    craft("planks_from_holy_wood"), craft("planks_from_stripped_holy_wood"), craft("holy_sign"),
+                    craft("holy_hanging_sign"))),
+            new Chapter(5, "stage5.glass", "yellow_rose_window", List.of(
+                    craft("white_rose_window"), craft("orange_rose_window"), craft("magenta_rose_window"),
+                    craft("light_blue_rose_window"), craft("yellow_rose_window"), craft("lime_rose_window"),
+                    craft("pink_rose_window"), craft("gray_rose_window"), craft("light_gray_rose_window"),
+                    craft("cyan_rose_window"), craft("purple_rose_window"), craft("blue_rose_window"),
+                    craft("brown_rose_window"), craft("green_rose_window"), craft("red_rose_window"),
+                    craft("black_rose_window"))),
+            // Sanctuary end
             new Chapter(5, "stage5.road", "balance_seal", List.of(
                     topic("nether_route"), topic("foundry"), topic("sluice"), topic("depot"), topic("arbiter"))),
             new Chapter(5, "stage5.arts", "level_guard", List.of(

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:lantern_fruit"
+    },
+    {
+      "item": "sevenstars:lantern_fruit"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:clear_oil",
+    "count": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "M M",
+    "PCP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "sevenstars:holy_planks"
+    },
+    "M": {
+      "item": "sevenstars:magic_steel"
+    },
+    "C": {
+      "item": "minecraft:magma_cream"
+    }
+  },
+  "result": {
+    "item": "sevenstars:magma_boat",
+    "count": 1
+  }
+}

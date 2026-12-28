@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "sevenstars:holy_cathedral",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 56743291,
+    "spacing": 15,
+    "separation": 6
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P  ",
+    "PP ",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "sevenstars:holy_planks"
+    }
+  },
+  "result": {
+    "item": "sevenstars:holy_stairs",
+    "count": 4
+  }
+}

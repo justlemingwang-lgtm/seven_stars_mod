@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:solar_ingot"
+    },
+    {
+      "item": "sevenstars:magic_steel_sword"
+    },
+    {
+      "item": "sevenstars:dawn_shard"
+    },
+    {
+      "item": "sevenstars:dawn_shard"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:dawn_sword",
+    "count": 1
+  }
+}
