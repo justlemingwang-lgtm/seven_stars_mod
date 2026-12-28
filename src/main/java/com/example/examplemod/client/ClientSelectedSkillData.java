@@ -26,9 +26,18 @@ public class ClientSelectedSkillData {
         return selectedRank;
     }
 
+    public static SkillSeries currentSeries() {
+        return selectedSlot < 0 ? SkillSeries.BASIC : SkillEntryHelper.parseSeriesEntry(
+                SevenStarScrollHelper.getSkill(findClientScroll(), selectedSlot)).orElse(SkillSeries.BASIC);
+    }
+
+    public static boolean rankTakesPriority(SkillSeries series, SkillRank rank, boolean combo) {
+        return series == SkillSeries.AZURE_DRAGON || series == SkillSeries.IRON_CHAIN
+                || series == SkillSeries.BALANCE && (combo || rank == SkillRank.ULTIMATE);
+    }
+
     public static SkillRank cycleRank() {
-        SkillSeries series = selectedSlot < 0 ? null : SkillEntryHelper.parseSeriesEntry(
-                SevenStarScrollHelper.getSkill(findClientScroll(), selectedSlot)).orElse(null);
+        SkillSeries series = currentSeries();
         if (series == SkillSeries.IRON_CHAIN || series == SkillSeries.BALANCE) {
             selectedRank = selectedRank == SkillRank.ULTIMATE ? SkillRank.NORMAL : SkillRank.ULTIMATE;
             return selectedRank;

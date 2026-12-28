@@ -9,7 +9,7 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "6";
+    private static final String PROTOCOL_VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ExampleMod.MODID, "main"),
             () -> PROTOCOL_VERSION,
@@ -94,6 +94,13 @@ public class ModNetwork {
         CHANNEL.messageBuilder(Balance.State.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((packet,buf)->buf.writeVarInt(packet.bits())).decoder(buf->new Balance.State(buf.readVarInt()))
                 .consumerMainThread((packet,ctx)->{Balance.client=packet.bits();ctx.get().setPacketHandled(true);}).add();
+        CHANNEL.messageBuilder(Balance.ToggleLevel.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
+                .encoder((packet,buf)->buf.writeVarInt(packet.slot()))
+                .decoder(buf->new Balance.ToggleLevel(buf.readVarInt()))
+                .consumerMainThread((packet,ctx)->{
+                    Balance.toggleLevel(ctx.get().getSender(),packet.slot());
+                    ctx.get().setPacketHandled(true);
+                }).add();
         CHANNEL.messageBuilder(Balance.Miss.class,nextId(),NetworkDirection.PLAY_TO_SERVER)
                 .encoder((packet,buf)->{}).decoder(buf->new Balance.Miss())
                 .consumerMainThread((packet,ctx)->{Balance.miss(ctx.get().getSender());ctx.get().setPacketHandled(true);}).add();

@@ -34,6 +34,9 @@ public final class Balance {
     private record Hit(int target,long time) {}
     public record State(int bits) {}
     public record Miss() {}
+    public record ToggleLevel(int slot) {}
+    public static final int RESERVE_MODE = 1 << 15;
+    public static final int SHIELD_CAPACITY = 60;
     public static int client;
     public static CompoundTag state(LivingEntity e) {
         var tag=e.getPersistentData();
@@ -42,9 +45,47 @@ public final class Balance {
     }
     private static long now(LivingEntity e) { return e.level().getGameTime(); }
     public static boolean wears(Player p) { return QiDamageRules.wears(p,Road.LEVEL.get()); }
+    public static boolean reserveMode(Player p) {
+        return p.getPersistentData().getCompound(KEY).getBoolean("reserveMode") && wears(p);
+    }
+
+    // Both forms keep the reserve and qualify for Twin Fist. Only guard mode grants immunity.
     public static boolean active(Player p) {
-        return wears(p) && !ArmorDisableManager.isArmorDisabled(p) && !SkillDisableManager.isSkillDisabled(p,GUARD.id())
-                && p instanceof ServerPlayer sp && SkillManager.getData(sp).map(d->d.isUnlocked(GUARD.id())).orElse(false);
+        return p instanceof ServerPlayer sp && wears(p)
+                && (reserveMode(p) || !ArmorDisableManager.isArmorDisabled(p))
+                && !SkillDisableManager.isSkillDisabled(p,GUARD.id())
+                && SkillManager.getData(sp).map(d->d.isUnlocked(GUARD.id())).orElse(false);
+    }
+
+    public static boolean canGuard(Player p) {
+        return !reserveMode(p) && active(p);
+    }
+
+    public static void toggleLevel(ServerPlayer p, int slot) {
+        if (p == null || !p.isAlive() || p.isSpectator() || !wears(p)) return;
+        learn(p);
+        var s = state(p);
+        if (!active(p)) {
+            Road.msg(p, ArmorDisableManager.isArmorDisabled(p) || SkillDisableManager.isSkillDisabled(p,GUARD.id())
+                    ? "level_locked" : "need_chain");
+            return;
+        }
+        // R then X can arrive in one tick, before the client has received the combo bit.
+        if (slot >= 0 && s.getBoolean("combo") && s.getLong("ready") > now(p)
+                && "series:balance".equals(SevenStarScrollHelper.getSkill(SkillManager.findUsableScroll(p),slot))) {
+            SkillManager.castSlot(p,slot,SkillRank.ULTIMATE);
+            return;
+        }
+        if (ArmorDisableManager.isArmorDisabled(p)) {
+            Road.msg(p, "level_locked");
+            return;
+        }
+        boolean reserve = !reserveMode(p);
+        s.putBoolean("reserveMode",reserve);
+        s.remove("guard");
+        s.remove("strong");
+        Road.msg(p,reserve ? "level_reserve" : "level_guard");
+        p.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, .8f, reserve ? .8f : 1.5f);
     }
     public static void learn(ServerPlayer p) {
         if (wears(p) && SkillManager.getData(p).map(d->!d.isUnlocked(GUARD.id()) &&
@@ -53,7 +94,7 @@ public final class Balance {
     }
     public static void clearGuard(LivingEntity p) {
         var s=state(p);
-        for(String k:List.of("shield","charges","guard","strong","combo")) s.remove(k);
+        for(String k:List.of("shield","charges","guard","strong","combo","reserveMode")) s.remove(k);
     }
     public static void seal(LivingEntity e) {
         if (e instanceof ServerPlayer p && wears(p)) {
@@ -64,12 +105,30 @@ public final class Balance {
             state(e).putLong("sealed",now(e)+300);
         }
     }
-    public static int absorb(LivingEntity e,int amount,int penetration) {
+    // A fully shielded drain still spends a multi-hit spell's one drain attempt.
+    public record DrainResult(int reserve, int qi) {
+        public static final DrainResult NONE = new DrainResult(0, 0);
+        public boolean applied() { return reserve > 0 || qi > 0; }
+    }
+
+    public static DrainResult absorb(LivingEntity e,int amount,int penetration) {
         boolean guarded=e instanceof Player p ? QiDamageRules.blocksRegularQiDrain(p)
                 : e instanceof Arbiter && state(e).getLong("sealed")<=now(e);
-        if (!guarded) return amount;
-        int through=(int)((long)amount*Math.min(100,Math.max(0,penetration))/100);
-        if (through==0 || !(e instanceof Arbiter || e instanceof Player p && active(p))) return through;
+        int through = guarded ? (int)((long)amount*Math.min(100,Math.max(0,penetration))/100) : amount;
+        if (through <= 0) return DrainResult.NONE;
+        if (!(e instanceof Arbiter && guarded || e instanceof Player p && active(p)))
+            return new DrainResult(0, through);
+        int remaining = absorbReserve(e,through);
+        return new DrainResult(through - remaining, remaining);
+    }
+
+    // Direct drains (absorber, traps, non-collapse hurt) bypass SkillManager.drain.
+    public static int directDrain(LivingEntity e, int amount) {
+        return amount > 0 && e instanceof Player p && reserveMode(p) && active(p)
+                ? absorbReserve(e,amount) : amount;
+    }
+
+    private static int absorbReserve(LivingEntity e, int through) {
         var s=state(e);
         int used=Math.min(through,s.getInt("shield"));
         if (used>0) {
@@ -87,12 +146,13 @@ public final class Balance {
         if(e.level() instanceof ServerLevel l) l.sendParticles(type,e.getX(),e.getY()+1,e.getZ(),n,.38,.55,.38,.035);
     }
     public static void guard(LivingEntity e,boolean strong) {
+        if (e instanceof Player p && !canGuard(p)) return;
         var s=state(e);
         s.putLong("guard",now(e)+(strong?20:16));
         s.putBoolean("strong",strong);
         if(strong) {
             s.putInt("charges",0);
-            s.putInt("shield",40);
+            s.putInt("shield",SHIELD_CAPACITY);
             if(e.getAbsorptionAmount() < 8 && (!e.hasEffect(MobEffects.ABSORPTION) || e.getEffect(MobEffects.ABSORPTION).getAmplifier()<1))
                 e.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,160,1));
         }
@@ -105,7 +165,11 @@ public final class Balance {
     public static void cast(ServerPlayer p,PlayerSkillData data,BalanceArt art,boolean override) {
         var s=state(p);
         if(art==GUARD) {
-            if(!active(p) || s.getLong("guard")>now(p)) return;
+            if (reserveMode(p)) {
+                Road.msg(p,"level_passive");
+                return;
+            }
+            if(!canGuard(p) || s.getLong("guard")>now(p)) return;
             boolean strong=s.getInt("charges")>=2;
             guard(p,strong);
             if(!override) cooldown(p,data,GUARD,strong?120:60);
@@ -196,7 +260,7 @@ public final class Balance {
         var src=ev.getSource();
         boolean sentry=src.is(DamageTypes.ARROW)&&src.getDirectEntity()==null&&src.getSourcePosition()!=null
                 &&e.level().getBlockState(net.minecraft.core.BlockPos.containing(src.getSourcePosition())).is(Road.SENTRY.get());
-        if(s.getLong("guard")<=now(e) || e instanceof Player p && !active(p)
+        if(s.getLong("guard")<=now(e) || e instanceof Player p && !canGuard(p)
                 || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || src.is(DamageTypeTags.IS_FIRE)
                 || src.getEntity()==e || !sentry && (!(src.getEntity() instanceof LivingEntity attacker)
                 || attacker.isAlliedTo(e) || attacker instanceof TamableAnimal pet && pet.isOwnedBy(e)) || src.getSourcePosition()==null) return;
@@ -223,7 +287,8 @@ public final class Balance {
         }
         int bits=s.getInt("shield") | s.getInt("charges")<<6 | (s.contains("ready")?256:0)
                 | (s.getBoolean("combo")?512:0) | (s.getLong("guard")>now(p)?1024:0)
-                | ((SkillDisableManager.getDisabledTicks(p,GUARD.id())+19)/20)<<11;
+                | ((SkillDisableManager.getDisabledTicks(p,GUARD.id())+19)/20)<<11
+                | (s.getBoolean("reserveMode") ? RESERVE_MODE : 0);
         if(!Objects.equals(LAST.put(p,bits),bits))
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new State(bits));
     }

@@ -6,6 +6,8 @@ import com.example.examplemod.network.CastDefensePacket;
 import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.network.RequestTargetQiPacket;
 import com.example.examplemod.skill.SkillRank;
+import com.example.examplemod.skill.SkillSeries;
+import com.example.examplemod.balance.Balance;
 import com.example.examplemod.skill.SevenStarScrollHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -110,11 +112,18 @@ public class ClientEvents {
         }
 
         while (SkillKeyMappings.CYCLE_SKILL_RANK.consumeClick()) {
-            SkillRank rank = ClientSelectedSkillData.cycleRank();
+            if (minecraft.screen != null || !minecraft.player.isAlive() || minecraft.player.isSpectator()) continue;
             int slot = ClientSelectedSkillData.getSelectedSlot();
-            if (rank == SkillRank.ULTIMATE && slot >= 0 && minecraft.screen == null
-                    && "series:balance".equals(com.example.examplemod.skill.SevenStarScrollHelper.getSkill(
-                        ClientSelectedSkillData.findClientScroll(), slot)))
+            SkillSeries series = ClientSelectedSkillData.currentSeries();
+            boolean forceLevel = minecraft.player.isShiftKeyDown();
+            if (Balance.wears(minecraft.player) && (forceLevel || !ClientSelectedSkillData.rankTakesPriority(
+                    series, ClientSelectedSkillData.getSelectedRank(), (Balance.client & 512) != 0))) {
+                int comboSlot = !forceLevel && series == SkillSeries.BALANCE ? slot : -1;
+                ModNetwork.CHANNEL.sendToServer(new Balance.ToggleLevel(comboSlot));
+                continue;
+            }
+            SkillRank rank = ClientSelectedSkillData.cycleRank();
+            if (rank == SkillRank.ULTIMATE && slot >= 0 && series == SkillSeries.BALANCE)
                 ModNetwork.CHANNEL.sendToServer(new CastSkillPacket(slot, rank));
             minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.current_rank",
                     ClientSelectedSkillData.getRankDisplayName()), true);

@@ -136,9 +136,11 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
                 if (followUp) target.invulnerableTime = previous;
             }
             if (damaged) struck.add(target.getId());
-            if (damaged && !drained && SkillManager.applySkillQiDrain(caster, target, Config.sixMeridianSwordDrainQi)) {
-                drained = true;
-                QiManager.addQi(caster, (int) Math.floor(Config.sixMeridianSwordDrainQi * Config.sixMeridianSwordSelfRecoverRatio));
+            if (damaged && !drained) {
+                var result = SkillManager.resolveDrain(caster, target, Config.sixMeridianSwordDrainQi, 0);
+                drained = result.applied();
+                if (result.qi() > 0)
+                    QiManager.addQi(caster, (int) Math.floor(result.qi() * Config.sixMeridianSwordSelfRecoverRatio));
             }
         }
     }

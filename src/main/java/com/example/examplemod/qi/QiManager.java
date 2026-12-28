@@ -77,7 +77,7 @@ public class QiManager {
             return 0;
         }
         return getData(entity).map(data -> {
-            int drained = data.drainQi(amount);
+            int drained = data.drainQi(com.example.examplemod.balance.Balance.directDrain(entity, amount));
             if (drained > 0) {
                 syncChanged(entity);
             }

@@ -25,6 +25,7 @@ public final class SkillDisableManager {
             return;
         }
         if (skillId.equals("level_guard")) {
+            if (com.example.examplemod.balance.Balance.reserveMode(player)) return;
             ticks = 300;
             com.example.examplemod.balance.Balance.clearGuard(player);
         }

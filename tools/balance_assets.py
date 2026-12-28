@@ -214,6 +214,12 @@ def lang(en):
     put("entity.sevenstars.arbiter","悬衡执令使","Keeper of the Scales")
     put("trim_pattern.sevenstars.balance","衡纹盔甲纹饰","Balance Armor Trim")
     put("series.sevenstars.balance","天平","Balance")
+    put("hud.sevenstars.guard_mode","·格挡"," · Guard")
+    put("hud.sevenstars.reserve_mode","·守气"," · Reserve")
+    put("message.sevenstars.level_guard","水平 · 格挡　免疫普通削气，可主动格挡","Level · Guard — blocks normal Qi drain and enables parries")
+    put("message.sevenstars.level_reserve","水平 · 守气　免疫封禁，气盾优先抵扣削气","Level · Reserve — seal immunity. Incoming drain spends reserve first.")
+    put("message.sevenstars.level_locked","封禁期间无法切换水平形态。","Cannot switch Level modes during a seal.")
+    put("message.sevenstars.level_passive","守气形态无法主动格挡。","Switch to Guard mode to parry.")
     put("hud.sevenstars.level","预备气 %s  格挡 %s/2","Reserve %s  Guards %s/2")
     put("hud.sevenstars.balance","  天平蓄势","  Strike ready")
     put("hud.sevenstars.fist","  %s 组合拳","  %s Twin Fist")
@@ -224,9 +230,9 @@ def lang(en):
         ("balance","天平","Balance"),("level_guard","水平","Level"),("balance_fist","天平水平拳","Twin Fist")]:
         put("skill.sevenstars."+k,zh,eng)
     for k,zh,eng in [
-        ("balance","强化接下来 5 秒内的下一次近战攻击。命中支付 20 气，伤害 ×1.25、削气 20。对方气更多时削气 26。己方气更多时额外花至多 10 气，每多花 1 气再提高 5% 伤害。命中先封水平再削气。空挥也结束强化。","Prime your next melee attack for 5s. Pay 20 on hit for 1.25× damage and 20 drain. Against higher Qi drain 26. With more Qi spend up to 10 extra for a further 5% damage per point. Seals Level before drain. Missing ends the effect."),
-        ("level_guard","装备在防具栏。防具键开启 0.8 秒正面格挡。成功两次后再按，强化格挡 1 秒，获得 40 永久预备气和 8 点伤害吸收 8 秒，冷却 6 秒。预备气只挡外来削气。取下或禁用时清盾，封禁持续 15 秒。","Use the defense key to guard for 0.8s. After two successful guards, use again for 1s, 40 persistent reserve and 8 absorption for 8s, with a 6s cooldown. Reserve can only absorb incoming drain. Removal or a 15s seal clears it."),
-        ("balance_fist","有预备气时取得天平强化，切换到大招自动出拳。消耗 30 气，向前 6 格造成 20 伤害、削气 40。有效防具只挡一半削气，穿透部分先扣预备气，再封水平 15 秒并清盾。与天平共享冷却。","Prime Balance with reserve, then switch to Ultimate to punch automatically. Pay 30 Qi. Deal 20 damage and drain 40 in a 6-block cone. Active defenses stop half. Deduct reserve before sealing Level for 15s and clearing it. Shares cooldown with Balance.")]:
+        ("balance","强化接下来 5 秒内的下一次近战攻击。命中支付 20 气，伤害 ×1.25、削气 20。对方气更多时削气 26。己方气更多时额外花至多 10 气，每多花 1 气再提高 5% 伤害。命中先封格挡形态的水平再削气。空挥也结束强化。","Prime your next melee attack for 5s. Pay 20 on hit for 1.25× damage and 20 drain. Against higher Qi drain 26. With more Qi spend up to 10 extra for a further 5% damage per point. Seals Guard mode before drain. Missing ends the effect."),
+        ("level_guard","格挡形态免疫常规削气。按防具键正面格挡 0.8 秒，成功两次后再按，强化格挡 1 秒，预备气补至 60，获得 8 点伤害吸收 8 秒，冷却 6 秒。被封禁 15 秒时清盾。 按 X 切换水平。切换招式或组合拳优先时用潜行＋X。守气形态保留气盾，免疫封禁，无法主动格挡。所有外来削气先扣预备气，耗尽后扣本气。预备气不能用于施法，卸下水平会清盾。","Guard blocks regular Qi drain. Parry for 0.8s. After two blocks, use again for 1s, 60 reserve and 8 absorption for 8s. Cooldown 6s. A 15s seal clears reserve. Press X to switch. Sneak + X when switching attacks takes priority. Reserve mode prevents seals but disables parries and drain immunity. Incoming drain spends reserve before Qi. Reserve cannot pay for spells. Unequipping clears it."),
+        ("balance_fist","有预备气时取得天平强化，切换到大招自动出拳。消耗 30 气，向前 6 格造成 20 伤害、削气 40。有效防具只挡一半削气，穿透部分先扣预备气，再封格挡形态的水平 15 秒并清盾。守气形态承受完整削气，免疫封禁。与天平共享冷却。","Prime Balance with reserve, then switch to Ultimate to punch automatically. Pay 30 Qi. Deal 20 damage and drain 40 in a 6-block cone. Active defenses stop half. Deduct reserve before sealing Guard for 15s and clearing it. Reserve mode takes full drain and resists seals. Shares cooldown with Balance.")]:
         put("skill.sevenstars."+k+".desc",zh,eng);put("codex.sevenstars.effect."+k,zh,eng)
     for line in """need_chain|先在沉没战船学会铁索。|Learn Iron Chain on the sunken warship first.
 fist_requires|有气盾时先发动天平，再切换大招。|Prime Balance while shielded before switching to Ultimate.

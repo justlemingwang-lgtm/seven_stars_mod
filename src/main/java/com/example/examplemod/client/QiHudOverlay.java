@@ -1,6 +1,8 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.balance.Balance;
+import com.example.examplemod.balance.Road;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage2.SkillIds;
 import com.example.examplemod.stage2.QiDamageRules;
@@ -46,17 +48,29 @@ public class QiHudOverlay {
                 x, y - 24, 0xFFCC99, true);
 
         var defense = QiDamageRules.equipped(minecraft.player);
+        int state = Balance.client;
         if (!defense.isEmpty()) {
-            var label = Component.literal("[").append(SkillKeyMappings.CAST_DEFENSE.getTranslatedKeyMessage())
-                    .append("] ").append(defense.getHoverName());
+            var label = Component.empty();
+            boolean level = defense.is(Road.LEVEL.get());
+            boolean reserve = level && (state & Balance.RESERVE_MODE) != 0;
+            if (!reserve) label.append("[").append(SkillKeyMappings.CAST_DEFENSE.getTranslatedKeyMessage()).append("] ");
+            label.append(defense.getHoverName());
+            if (level) {
+                boolean multi = ClientSelectedSkillData.rankTakesPriority(ClientSelectedSkillData.currentSeries(),
+                        ClientSelectedSkillData.getSelectedRank(), (state & 512) != 0);
+                label.append(Component.translatable(reserve ? "hud.sevenstars.reserve_mode" : "hud.sevenstars.guard_mode"))
+                        .append(" [");
+                if (multi) label.append(minecraft.options.keyShift.getTranslatedKeyMessage()).append("+");
+                label.append(SkillKeyMappings.CYCLE_SKILL_RANK.getTranslatedKeyMessage()).append("]");
+            }
             graphics.drawString(minecraft.font, label, x, y - 36, 0x87E6C8, true);
         }
 
-        int state = com.example.examplemod.balance.Balance.client;
         if (state != 0 || defense.is(com.example.examplemod.balance.Road.LEVEL.get())) {
             var status = Component.translatable("hud.sevenstars.level",state & 63,(state >> 6)&3);
             if ((state & 1024)!=0) status.append(" ◇");
-            if ((state >> 11)>0) status.append(" × " + (state >> 11) + "s");
+            int sealed = (state >> 11) & 15;
+            if (sealed > 0) status.append(" × " + sealed + "s");
             if ((state & 256)!=0) status.append(Component.translatable((state&512)!=0
                     ? "hud.sevenstars.fist" : "hud.sevenstars.balance", SkillKeyMappings.CYCLE_SKILL_RANK.getTranslatedKeyMessage()));
             graphics.drawString(minecraft.font,status,x,y-60,0x70e8ff,true);

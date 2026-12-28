@@ -305,12 +305,16 @@ public class SkillManager {
     }
 
     public static boolean drain(ServerPlayer notifier, LivingEntity target, int amount, int penetration) {
+        return resolveDrain(notifier, target, amount, penetration).applied();
+    }
+
+    public static Balance.DrainResult resolveDrain(ServerPlayer notifier, LivingEntity target, int amount, int penetration) {
         if (amount <= 0 || !target.isAlive() || target.level().isClientSide()
                 || notifier != null && notifier.hasEffect(ModEffects.TREMBLING.get())
-                || target instanceof Player player && (player.isCreative() || player.isSpectator())) return false;
-        amount = Balance.absorb(target, amount, penetration);
-        if (amount <= 0) return false;
-        int after = QiManager.getQi(target) - amount;
+                || target instanceof Player player && (player.isCreative() || player.isSpectator())) return Balance.DrainResult.NONE;
+        var result = Balance.absorb(target, amount, penetration);
+        if (result.qi() <= 0) return result;
+        int after = QiManager.getQi(target) - result.qi();
         if (Config.enableNegativeQiPenalty && after <= 0) {
             float damage = (float) (target.getMaxHealth() * Config.negativeQiHealthPercentDamage);
             var type = target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(QI_COLLAPSE);
@@ -323,7 +327,7 @@ public class SkillManager {
         } else {
             QiManager.setQi(target, Math.max(0, after));
         }
-        return true;
+        return result;
     }
 
     public static boolean applySkillDamage(ServerPlayer caster, LivingEntity target, float damage) {

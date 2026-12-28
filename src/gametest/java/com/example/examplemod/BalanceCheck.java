@@ -62,7 +62,7 @@ public class BalanceCheck {
             t.assertTrue(Balance.active(p),"defense");
             Balance.guard(p,true);
             SkillManager.drain(null,p,40,50);
-            t.assertTrue(Balance.state(p).getInt("shield")==20&&QiManager.getQi(p)==100,"shield absorbs bypass");
+            t.assertTrue(Balance.state(p).getInt("shield")==40&&QiManager.getQi(p)==100,"shield absorbs bypass");
             var book=new ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
             SevenStarScrollHelper.setSkill(book,0,"series:balance");
             p.setItemInHand(InteractionHand.MAIN_HAND,book);
@@ -78,6 +78,92 @@ public class BalanceCheck {
         });
     }
     @GameTest(template="spellcheck")
+    public static void levelModes(GameTestHelper t){
+        t.runAfterDelay(2,()->{
+            var p=player(t);
+            var inv=CuriosApi.getCuriosInventory(p).resolve().orElseThrow();
+            inv.setEquippedCurio("sevenstars_defense",0,new ItemStack(Road.LEVEL.get()));
+            SkillManager.grantSkillDirect(p,"chain_whip");
+            Balance.learn(p);
+            var s=Balance.state(p);
+            s.putInt("charges",2);
+            SkillManager.castDefense(p);
+            t.assertTrue(s.getInt("shield")==60 && s.contains("guard"),"strong block grants 60");
+            t.assertTrue(!SkillManager.drain(null,p,9,0) && s.getInt("shield")==60,"guard mode immunizes normal drain");
+            Balance.toggleLevel(p,-1);
+            t.assertTrue(Balance.reserveMode(p) && Balance.active(p) && !QiDamageRules.blocksRegularQiDrain(p)
+                    && !s.contains("guard") && s.getInt("shield")==60,"switch ends block and keeps reserve");
+            Balance.seal(p);
+            SkillDisableManager.disableSkill(p,"level_guard",300);
+            com.example.examplemod.stage3.ArmorDisableManager.disableArmor(p,300);
+            t.assertTrue(Balance.active(p) && !SkillDisableManager.isSkillDisabled(p,"level_guard")
+                    && s.getInt("shield")==60,"reserve survives all seals");
+            var result=SkillManager.resolveDrain(null,p,40,50);
+            t.assertTrue(result.applied() && result.reserve()==40 && result.qi()==0,"fully shielded hit spends drain budget");
+            t.assertTrue(s.getInt("shield")==20 && QiManager.getQi(p)==100,"take full drain with shield first");
+            t.assertTrue(QiManager.drainQi(p,25)==5 && QiManager.getQi(p)==95 && s.getInt("shield")==0,"direct overflow");
+            com.example.examplemod.stage3.ArmorDisableManager.clear(p);
+            Balance.toggleLevel(p,-1);
+            t.assertTrue(Balance.canGuard(p) && s.getInt("shield")==0,"switch never refills");
+            Balance.seal(p);
+            Balance.toggleLevel(p,-1);
+            t.assertTrue(!Balance.reserveMode(p) && !Balance.active(p),"no bypassing existing seal");
+            t.succeed();
+        });
+    }
+
+    @GameTest(template="spellcheck")
+    public static void reserveDrain(GameTestHelper t){
+        t.runAfterDelay(2,()->{
+            var p=player(t);
+            var inv=CuriosApi.getCuriosInventory(p).resolve().orElseThrow();
+            inv.setEquippedCurio("sevenstars_defense",0,new ItemStack(Road.LEVEL.get()));
+            SkillManager.grantSkillDirect(p,"chain_whip");
+            Balance.toggleLevel(p,-1);
+            var s=Balance.state(p);
+            s.putInt("shield",60);
+            var caster=player(t);
+            t.assertTrue(SkillManager.applySkillQiDrain(caster,p,36),"multi-hit cannot retry a shielded drain");
+            t.assertTrue(s.getInt("shield")==24 && QiManager.getQi(p)==100,"shield only");
+            var split=SkillManager.resolveDrain(caster,p,30,0);
+            t.assertTrue(split.reserve()==24 && split.qi()==6 && QiManager.getQi(p)==94,"only overflow counts for recovery");
+            t.assertTrue(s.getInt("shield")==0 && Balance.reserveMode(p),"empty shield keeps mode");
+            t.succeed();
+        });
+    }
+
+    @GameTest(template="spellcheck")
+    public static void reserveActions(GameTestHelper t){
+        t.runAfterDelay(2,()->{
+            var p=player(t);
+            var inv=CuriosApi.getCuriosInventory(p).resolve().orElseThrow();
+            inv.setEquippedCurio("sevenstars_defense",0,new ItemStack(Road.LEVEL.get()));
+            SkillManager.grantSkillDirect(p,"chain_whip");
+            SkillManager.grantSkillDirect(p,"balance");
+            Balance.learn(p);
+            var s=Balance.state(p);
+            s.putInt("charges",2);
+            Balance.toggleLevel(p,-1);
+            SkillManager.castDefense(p);
+            t.assertTrue(!s.contains("guard") && s.getInt("charges")==2 && s.getInt("shield")==0
+                    && !SkillDisableManager.isOnCooldown(p,"level_guard"),"no guard or charge consumption");
+            Balance.toggleLevel(p,-1);
+            SkillManager.castDefense(p);
+            Balance.toggleLevel(p,-1);
+            var book=new ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
+            SevenStarScrollHelper.setSkill(book,0,"series:balance");
+            p.setItemInHand(InteractionHand.MAIN_HAND,book);
+            SkillManager.castSlot(p,0,SkillRank.NORMAL);
+            Balance.toggleLevel(p,0);
+            t.assertTrue(Balance.reserveMode(p) && !s.contains("ready") && QiManager.getQi(p)==70 &&
+                    s.getInt("shield")==60,"combo wins over toggle and spends real Qi only");
+            Balance.toggleLevel(p,-1);
+            t.assertTrue(s.getInt("shield")==60 && Balance.canGuard(p),"both directions keep shield");
+            t.succeed();
+        });
+    }
+
+    @GameTest(template="spellcheck")
     public static void charges(GameTestHelper t){
         var p=player(t);
         var mob=t.spawn(ModEntities.ARBITER.get(),3,1,5);
@@ -89,7 +175,7 @@ public class BalanceCheck {
             t.assertTrue(Balance.state(mob).getInt("charges")==i,"guard "+i);
         }
         Balance.guard(mob,true);
-        t.assertTrue(Balance.state(mob).getInt("shield")==40&&mob.getAbsorptionAmount()==8,"strong");
+        t.assertTrue(Balance.state(mob).getInt("shield")==60&&mob.getAbsorptionAmount()==8,"strong");
         t.assertTrue(Balance.strike(25,5).cost()==25&&Balance.strike(22,40).drain()==26&&Balance.strike(55,10).multiplier()==1.875f,"cost curve");
         t.succeed();
     }
