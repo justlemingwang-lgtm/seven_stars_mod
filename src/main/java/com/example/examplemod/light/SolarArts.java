@@ -15,13 +15,13 @@ final class SolarArts {
     final Axes base;
     final double t,dt,age;
     final int jewel;
-    final Vec3 hub,eye,start,end;
+    final Vec3 hub,eye,start,end,mark;
     final BiFunction<Vec3,Vec3,Vec3> clip;
-    SolarArts(SunMesh mesh,SunKnight knight,Vec3 hub,Vec3 eye,Vec3 start,Vec3 end,
+    SolarArts(SunMesh mesh,SunKnight knight,Vec3 hub,Vec3 eye,Vec3 start,Vec3 end,Vec3 mark,
               BiFunction<Vec3,Vec3,Vec3> clip){
         this.m=mesh;actor=knight;base=actor.base;
         t=actor.t;dt=t-actor.action.wind;age=actor.age;jewel=actor.jewel;
-        this.hub=hub;this.eye=eye;this.start=start;this.end=end;this.clip=clip;
+        this.hub=hub;this.eye=eye;this.start=start;this.end=end;this.clip=clip;this.mark=mark;
     }
     Vec3 at(double x,double y,double z){return base.offset(x,y,z);}
     void draw(){
@@ -42,6 +42,9 @@ final class SolarArts {
             case SUN->benediction();
             case WALL->gates();
             case PHASE->eclipse();
+            case RUSH->rush();
+            case PLUNGE->plunge();
+            case VERDICT->verdict();
             default->{}
         }
     }
@@ -79,6 +82,9 @@ final class SolarArts {
         }
     }
     void lane(double width){
+        lane(width,dt);
+    }
+    void lane(double width,double dt){
         Vec3 d=end.subtract(start),side=base.x().scale(width);
         double ready=ease(-13,-1,dt);
         if(dt>=0||d.lengthSqr()<.01)return;
@@ -106,6 +112,103 @@ final class SolarArts {
             Vec3 v=a.hand().add(a.shaft().scale(1.71)),w=b.hand().add(b.shaft().scale(1.71));
             m.out.tile(Tile.SLASH,at(v.x,v.y,v.z),p,q,at(w.x,w.y,w.z),jewel,.94*f);
             m.ray(p,q,.078,PALE,f);
+        }
+    }
+    void rush(){
+        if(t<12){
+            double f=ease(0,8,t);
+            Vec3 p=at(0,.05,0),q=new Vec3(mark.x,.05,mark.z);
+            m.ribbon(Tile.STREAM,p,q,base.x().scale(.78),GOLD,f);
+            m.flare(actor.hand(),.52,PALE,f);
+        }else if(t<28){
+            for(int side:new int[]{-1,1}){
+                for(int i=0;i<3;i++){
+                    Vec3 p=at(side*(.38+.16*i),.24+.37*i,0);
+                    m.ribbon(Tile.STREAM,p.add(at(0,.31,-2.9+i*.41)),p,Y.scale(.42),i==0?jewel:PALE,.84);
+                }
+            }
+        }
+        if(t>=19&&t<35){
+            double f=bell(t,19,29,35);
+            m.arc(at(0,.07,0),base.z(),base.x(),4,.14,-1.4,2.8,15,EMBER,f);
+            m.arc(at(0,.045,0),base.z(),base.x(),4,4,-1.4,2.8,15,COPPER,.18*f);
+            cut(25,32,4);
+        }
+        if(t>=33&&t<45){
+            lane(.6,t-45);
+            m.flare(actor.hand().add(actor.shaft().scale(2.4)),.42,AZURE,ease(33,42,t));
+        }
+        if(t>=45&&t<56){
+            double f=1-ease(45,56,t);
+            m.beam(actor.hand(),end,.74*f,jewel,f);
+            burst(end,t-45,1.48,PALE,13);
+        }
+    }
+    void danger(Vec3 p,double left,double duration,int color){
+        Vec3 floor=p.add(0,.064,0);
+        double k=unit(left/duration);
+        m.ring(floor,3.5,.15,color,1);
+        m.ring(floor.add(0,.013,0),3.5*k,.095,HOT,.94);
+        m.sprite(Tile.SIGIL,floor.add(0,.024,0),X.scale(2.4),Z.scale(2.4),color,.55);
+        for(int i=0;i<12;i++){
+            double a=i*TAU/12;
+            Vec3 at=floor.add(LightMob.radial(a,3.42));
+            m.cross(Tile.HEAD,at.add(0,.63+.31*k,0),WORLD,.61,1.36,i%3==0?PALE:color,1);
+        }
+    }
+    void plunge(){
+        if(t>=12&&t<43){
+            for(int side:new int[]{-1,1})for(int i=0;i<5;i++){
+                Vec3 root=at(.29*side,2.14-.14*i,-.29);
+                Vec3 tip=root.add(at(side*(2.52-i*.29),1.1-i*.44,-.62));
+                m.ribbon(Tile.PLUME,root,tip,Y.scale(.61),i%2==0?PALE:jewel,bell(t,12,22,43));
+            }
+        }
+        if(t>=21&&t<40){
+            Vec3 muzzle=actor.hand().add(actor.shaft().scale(1.86));
+            if(t<34){
+                m.ray(start,end,.062,PALE,1);
+                m.flare(muzzle,.53,GOLD,ease(21,32,t));
+                m.flare(end,.32,EMBER,1);
+            }else{
+                m.beam(start,end,1.07,PALE,1-ease(34,40,t));
+                burst(end,t-34,1.74,jewel,12);
+            }
+        }
+        if(t>=32&&t<56)danger(mark,56-t,24,EMBER);
+        if(t>=42&&t<56){
+            Vec3 tip=actor.hand().add(actor.shaft().scale(2.4));
+            m.beam(tip,at(0,4.83,-1.92),1.04,jewel,.82);
+            m.flare(tip,.68,HOT,1);
+        }
+        if(t>=56&&t<74){
+            double k=unit((t-56)/18);
+            Vec3 p=mark.lengthSqr()<=2.25?mark:Vec3.ZERO;
+            burst(p,t-56,3.6,EMBER,22);
+            m.ring(p.add(0,.086,0),3.5*ease(55,65,t),.32,PALE,1-k);
+        }
+    }
+    void verdict(){
+        double power=ease(0,16,t)*(1-ease(48,64,t));
+        Vec3 sun=at(0,3.92,-.34);
+        m.sprite(Tile.SIGIL,sun,base.x().scale(1.25),Y.scale(1.25),EMBER,power);
+        m.flare(sun,.71,PALE,power);
+        if(t<16||t>=68)return;
+        if(dt<0){
+            danger(mark,-dt,32,INDIGO);
+            for(int i=0;i<8;i++){
+                double a=i*PI/4+t*.041;
+                Vec3 p=mark.add(LightMob.radial(a,2.63)).add(0,1.54,0);
+                m.sprite(Tile.LINK,p,LightMob.radial(a+PI/2,.46),Y.scale(.57),GOLD,.85);
+            }
+        }else{
+            Vec3 foot=mark.add(0,.11,0),top=clip.apply(foot,foot.add(0,9,0));
+            double f=1-ease(4,20,dt);
+            for(int i=0;i<8;i++){
+                var off=LightMob.radial(TAU*i/8,2.78*f);
+                m.beam(foot.add(off),top.add(off),.86,i%2==0?PALE:INDIGO,f);
+            }
+            m.beam(foot,top,1.56,HOT,f);burst(foot,dt,3.5,GOLD,26);
         }
     }
     void thrust(){

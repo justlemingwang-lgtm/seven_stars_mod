@@ -64,15 +64,18 @@ public final class PhaethonRenderer extends EntityRenderer<LightMob> {
             knight.body(armour);
         }
         Vec3 from=eye,to=eye;
-        if(action==Action.THRUST||action==Action.SLAM||action==Action.BEAM||action==Action.RETURN){
+        if(action==Action.THRUST||action==Action.SLAM||action==Action.BEAM||action==Action.RETURN
+                ||action==Action.PLUNGE||action==Action.RUSH){
             if(m.released()){
                 from=m.release().subtract(pos);to=m.impact().subtract(pos);
             }else{
-                double range=action==Action.SLAM?9:action==Action.THRUST?6:24;
+                double range=switch(action){
+                    case SLAM->9;case THRUST->6;case RUSH->7;case PLUNGE->36;default->24;
+                };
                 to=SunArt.clip(m,pos.add(eye),pos.add(eye).add(direction.scale(range))).subtract(pos);
             }
         }
-        new SolarArts(shine(pose,buffers),knight,hub,eye,from,to,
+        new SolarArts(shine(pose,buffers),knight,hub,eye,from,to,m.mark().subtract(pos),
             (a,b)->SunArt.clip(m,a.add(pos),b.add(pos)).subtract(pos)).draw();
     }
 }

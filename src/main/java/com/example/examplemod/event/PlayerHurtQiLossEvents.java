@@ -2,6 +2,8 @@ package com.example.examplemod.event;
 
 import com.example.examplemod.Config;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.light.LightMob;
+import com.example.examplemod.balance.Balance;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.SkillManager;
 import com.example.examplemod.stage2.QiDamageRules;
@@ -19,9 +21,8 @@ public class PlayerHurtQiLossEvents {
             return;
         }
 
-        if (QiDamageRules.blocksRegularQiDrain(player)) {
-            return;
-        }
+        int pierce=event.getSource().getEntity() instanceof LightMob mob&&mob.boss()?LightMob.PENETRATION:0;
+        if (pierce==0 && QiDamageRules.blocksRegularQiDrain(player)) return;
 
         int min = Math.max(0, Config.playerHurtQiLossMin);
         int max = Math.max(min, Config.playerHurtQiLossMax);
@@ -31,9 +32,10 @@ public class PlayerHurtQiLossEvents {
         }
 
         if (Config.playerHurtQiLossCanTriggerCollapse) {
-            SkillManager.applyCombatQiDrain(player, amount);
+            SkillManager.drain(null,player,amount,pierce);
         } else {
-            QiManager.drainQi(player, amount);
+            int loss=QiDamageRules.blocksRegularQiDrain(player)?Balance.absorb(player,amount,pierce).qi():amount;
+            QiManager.drainQi(player,loss);
         }
     }
 }

@@ -170,7 +170,7 @@ skills=dict(radiant_wave=('辉芒 · 强化光波','9 格直射，伤害 8、削
             holy_sun=('圣光普照','零耗气，冷却 22 秒。自身 6 秒减伤 25% 和气涌 IV。12 格内其他生物立即回 12 气，获得 6 秒气涌 II，敌我均有效。'),
             star_beam=('日冕贯星','蓄力 0.9 秒，潜行取消。成功释放耗气 48，贯穿 18 格内至多 5 名目标，首个伤害 22、削气 34，后续 14、18。'))
 topics=dict(sun_hall='下界的圣光之地\n沿发光的地狱岩寻找双塔。拆除西塔二楼、北耳堂、东高台和南侧地窖的笼子，击杀守卫与术士，光波射中中央灯芯。空手点灯查看进度。',
-    sun_trial='圣光之源 · 法厄同\n日车转动时近圈可以跳，远圈借柱躲避。落矛前离开中心。首胜后原光波槽按 X 切换招式。手持日轮合金锭右击灯座后再以光波复战。',
+    sun_trial='圣光之源 · 法厄同\n离灯 16 格外可断其补气。躲开追扫后横移避刺，腾空时先躲光束，再离开红圈。日车近圈跳跃，远圈借柱。紫阵锁定后有 1.6 秒撤离。命中封防 15 秒，水平守气形态除外。首领削气有 50% 穿透。\n首胜后选光波按 X 切招。手持日轮合金锭右击灯座再用光波复战。',
     sun_garden='棱晶与灯果\n棱晶芽体旁放萤石加快生长。成熟簇掉晨辉晶片。圣光树苗可在泥土、菌岩与圣光地狱岩上种植。右击成熟灯果采收，比较器读成熟度。',
     sun_kiln='日轮合金\n合金坯在魔法熔炉烧制 8 秒，每锭消耗 4 热量。圣光之灯覆盖半径 16 格，每秒额外回 12 气。佩戴防具减半，水平守气除外。红石信号关闭家用灯。',
     sun_arms='曙誓\n巡日长矛蓄力投掷，再按召回。破晓剑满蓄力命中后 4 秒内接光波穿透一次。晨星短弓潜行满弓用普通箭和 6 气照明，晚祷盾挡住投射物后潜行使用闪光。')
@@ -179,6 +179,8 @@ chapters=[('sun','圣光之地','corona_core',list(topics)[:2],list(skills),reci
           ('glass','日轮彩窗','yellow_rose_window',[],[],recipes[-16:])]
 common={'biome.sevenstars.land_of_radiance':'圣光之地','trim_pattern.sevenstars.corona':'日冕',
         'message.sevenstars.offer_sun':'以光波射中灯芯，用一枚日轮合金锭再次挑战。',
+        'message.sevenstars.sun_seal':'断曜圣裁：防具已被封印 15 秒',
+        'message.sevenstars.sun_reserve':'断曜圣裁：水平守气形态抵御了封印',
         'message.sevenstars.sun_reward':'获得日冕核心。光波已强化，选中光波后按 X 切招。',
         'message.sevenstars.sun_hall':'尚有 %s 个刷怪笼，%s 名守敌。清场后以光波击中灯芯。'}
 for n,title in names.items():common[('block' if n in blocks else 'item')+'.sevenstars.'+n]=title
@@ -212,6 +214,8 @@ for lang in ['zh_cn','en_us']:
                 vals[k]=k.split('.')[-1].replace('_',' ').title()
         vals.update({'message.sevenstars.offer_sun':'Fire Light Wave at the lamp to spend one solar ingot and challenge again.',
                      'message.sevenstars.sun_hall':'Spawners left: %s. Defenders: %s. Clear the hall and hit the lamp with Light Wave.',
+                     'message.sevenstars.sun_seal':'Solar Verdict sealed defenses for 15s',
+                     'message.sevenstars.sun_reserve':'Level in reserve mode resisted Solar Verdict',
                      'message.sevenstars.sun_reward':'Light Wave empowered. Select it and press X to cycle spells.'})
         for k,desc in {
             'radiant_wave':'Fire a nine-block ray for 8 damage and 10 Qi drain. Retains all Light Wave interactions.',
@@ -223,7 +227,7 @@ for lang in ['zh_cn','en_us']:
             vals['codex.sevenstars.chapter.stage5.'+k+'.title']=title
         for k,desc in {
             'sun_hall':'The Cathedral\nBreak the spawners in the west tower, north transept, east choir and south crypt. Defeat the defenders, then fire Light Wave at the lamp.',
-            'sun_trial':'Phaethon\nJump the inner rays or hide behind a column. Avoid the center when the spear falls. Cycle your upgraded spell with X. Offer a solar ingot to challenge again.',
+            'sun_trial':'Phaethon\nLure him outside the 16-block lamp. Sidestep the sweep and thrust. Dodge the aerial beam, then leave the red circle. Jump the inner spokes or hide behind columns. Leave the violet seal within 1.6s. It disables defenses for 15s except Level in reserve mode. Half of his Qi drain pierces defenses.\nCycle Light Wave with X. Offer a solar ingot to challenge again.',
             'sun_garden':'Prisms and fruit\nGlowstone speeds prism growth. Plant holy saplings on dirt, nylium or holy netherrack. Harvest ripe lantern fruit by hand or with dispensed shears.',
             'sun_kiln':'Solar ingots\nEach blank takes 8s and 4 heat in a magic kiln. Lamps grant 12 Qi per second within 16 blocks. Defensive charms halve the bonus except in reserve mode. Redstone disables the home lamp.',
             'sun_arms':'Dawn Oath\nThrow the spear and use again to recall it. Follow a charged sword hit with Light Wave. Sneak at full draw for a light arrow or use the shield after blocking a projectile to release a flash.'

@@ -36,7 +36,8 @@ public final class LightMob extends Monster {
     enum Action{
         IDLE(0,0),STAFF(9,0),BURST(7,8),WEIGH(13,20),CHOP(9,6),CHAIN(11,12),
         SWEEP(13,0),RAY(14,12),BLESS(24,0),THRUST(17,0),SLAM(24,0),BEAM(20,22),
-        WHEEL(48,64),RETURN(22,18),RAIN(30,42),SUN(40,0),WALL(40,56),PHASE(80,0);
+        WHEEL(48,64),RETURN(22,18),RAIN(30,42),SUN(40,0),WALL(40,56),PHASE(80,0),
+        RUSH(12,0),PLUNGE(12,32),VERDICT(48,56);
         final int wind,cost;
         Action(int wind,int cost){this.wind=wind;this.cost=cost;}
     }
@@ -50,7 +51,10 @@ public final class LightMob extends Monster {
     private static final EntityDataAccessor<Boolean> ECLIPSE=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Vector3f> DIRECTION=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.VECTOR3),
         RELEASE=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.VECTOR3),
-        IMPACT=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.VECTOR3);
+        IMPACT=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.VECTOR3),
+        MARK=SynchedEntityData.defineId(LightMob.class,EntityDataSerializers.VECTOR3);
+    final SunHunt hunt=new SunHunt(this);
+    public static final int PENETRATION=50;
     final Set<UUID> fighters=new HashSet<>();
     final Map<UUID,Integer> lastHit=new HashMap<>(),hits=new HashMap<>();
     BlockPos origin,post;
@@ -85,6 +89,7 @@ public final class LightMob extends Monster {
         entityData.define(STUN,0);entityData.define(MOVE,0);entityData.define(START,0);entityData.define(HUB,BlockPos.ZERO);
         entityData.define(MOTION,0);entityData.define(ECLIPSE,false);entityData.define(FIRED,false);
         entityData.define(DIRECTION,new Vector3f(0,0,1));entityData.define(RELEASE,new Vector3f());entityData.define(IMPACT,new Vector3f());
+        entityData.define(MARK,new Vector3f());
     }
     int stun(){return entityData.get(STUN);}
     Action move(){return Action.values()[entityData.get(MOVE)];}
@@ -96,13 +101,18 @@ public final class LightMob extends Monster {
     Vec3 direction(){return new Vec3(entityData.get(DIRECTION));}
     Vec3 release(){return center().add(new Vec3(entityData.get(RELEASE)));}
     Vec3 impact(){return center().add(new Vec3(entityData.get(IMPACT)));}
+    Vec3 mark(){return center().add(new Vec3(entityData.get(MARK)));}
+    void mark(Vec3 p){entityData.set(MARK,p.subtract(center()).toVector3f());}
+    @Override public boolean isNoGravity(){
+        return super.isNoGravity()||elapsed>=Action.PLUNGE.wind&&entityData.get(MOVE)==Action.PLUNGE.ordinal();
+    }
     private void lockStrike(Vec3 start,Vec3 end){
         // Relative offsets stay precise near the world border and do not follow the caster.
         entityData.set(FIRED,true);
         entityData.set(RELEASE,start.subtract(center()).toVector3f());
         entityData.set(IMPACT,end.subtract(center()).toVector3f());
     }
-    private void cancelMotion(){entityData.set(MOTION,0);}
+    void cancelMotion(){entityData.set(MOTION,0);}
     void support(ServerPlayer p){
         if(level().players().stream().anyMatch(other->fighters.contains(other.getUUID())&&other.distanceTo(p)<12&&other.getHealth()<other.getMaxHealth()))
             fighters.add(p.getUUID());
@@ -112,7 +122,9 @@ public final class LightMob extends Monster {
     public boolean hurt(DamageSource s,float amount){
         if(move()==Action.PHASE&&!s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))return false;
         if(boss()&&s.getEntity() instanceof ServerPlayer p)fighters.add(p.getUUID());
-        return super.hurt(s,amount);
+        boolean hit=super.hurt(s,amount);
+        if(hit&&boss()&&s.getEntity() instanceof ServerPlayer p)hunt.remember(p);
+        return hit;
     }
     public void die(DamageSource s){
         super.die(s);
@@ -145,7 +157,12 @@ public final class LightMob extends Monster {
         entityData.set(MOTION,a.ordinal());
         if(target==null)entityData.set(DIRECTION,getLookAngle().toVector3f());
         if(boss()){
+            if(origin!=null)entityData.set(HUB,origin);
+            hunt.begin(a,target);
             playSound(switch(a){
+                case RUSH->SoundEvents.TRIDENT_RIPTIDE_2;
+                case PLUNGE->SoundEvents.IRON_GOLEM_ATTACK;
+                case VERDICT->SoundEvents.BELL_BLOCK;
                 case THRUST->SoundEvents.SHIELD_BLOCK;
                 case SLAM->SoundEvents.IRON_GOLEM_ATTACK;
                 case SUN->SoundEvents.ENCHANTMENT_TABLE_USE;
@@ -187,8 +204,11 @@ public final class LightMob extends Monster {
                 m->QiManager.getQi(m)<QiManager.getMaxQi(m)*.45))return boss()?Action.SUN:Action.BLESS;
         if(!boss())return d<=3.5&&random.nextBoolean()?Action.SWEEP:
                 d<=9&&magic&&q>=12?Action.RAY:d<=3.5?Action.SWEEP:null;
-        if(magic&&large<=0&&q>=64)return phase&&pattern++%2==0?Action.WALL:Action.WHEEL;
-        if(magic&&q>=42&&random.nextInt(4)==0)return Action.RAIN;
+        // Do not spend several seconds attacking an empty crossing while fighting in an aisle.
+        Vec3 field=t.position().subtract(center());
+        if(magic&&large<=0&&q>=64&&field.horizontalDistance()<=22&&Math.abs(field.y)<4)
+            return phase&&pattern++%2==0?Action.WALL:Action.WHEEL;
+        if(magic&&q>=42&&field.lengthSqr()<=16.5*16.5&&random.nextInt(4)==0)return Action.RAIN;
         if(d<6&&random.nextBoolean())return Action.THRUST;
         if(d<9&&random.nextBoolean())return Action.SLAM;
         if(d<=24&&magic&&q>=22)return random.nextBoolean()?Action.BEAM:Action.RETURN;
@@ -222,7 +242,7 @@ public final class LightMob extends Monster {
             entityData.set(ECLIPSE,phase);
             bar.setProgress(getHealth()/getMaxHealth());
             if(tickCount%40==0&&l.getBlockEntity(origin) instanceof Lamp.Heart h&&!getUUID().equals(h.boss)){discard();return;}
-            if(distanceToSqr(center())>32*32)teleportTo(origin.getX()+.5,origin.getY(),origin.getZ()+3.5);
+            hunt.tick(l);
         }
         solar--;large--;ward--;
         if(stun()>0){
@@ -231,21 +251,26 @@ public final class LightMob extends Monster {
         }
         if(boss()&&!phase&&move()==Action.IDLE&&getHealth()<=getMaxHealth()*.55){phase=true;entityData.set(ECLIPSE,true);begin(Action.PHASE,null);}
         if(hasEffect(ModEffects.TREMBLING.get())&&move()!=Action.PHASE){cancelMotion();finish(5);getNavigation().stop();return;}
-        var t=getTarget();
+        var t=boss()?hunt.target(l,getTarget()):getTarget();
         if(move()!=Action.IDLE){attack(l,t,move());return;}
         if(wait-->0||t==null||!t.isAlive())return;
-        Action action=hasLineOfSight(t)?choose(t):null;
+        boolean visible=boss()?hunt.clear(t):hasLineOfSight(t);
+        Action action=boss()?hunt.choose(t,visible,phase):null;
+        if(action==null&&visible&&(!boss()||distanceTo(t)<=24))action=choose(t);
         if(action!=null)begin(action,t);
         else if(tickCount%8==0)getNavigation().moveTo(t,1.08);
     }
 
     boolean strike(LivingEntity t,int dmg,int drain,boolean magic){
         if(t instanceof LightMob||!hasLineOfSight(t))return false;
+        return hit(t,dmg,drain,magic);
+    }
+    boolean hit(LivingEntity t,int dmg,int drain,boolean magic){
         var source=magic?damageSources().indirectMagic(this,this):damageSources().mobAttack(this);
         if(boss()&&t instanceof ServerPlayer p&&p.isBlocking())fighters.add(p.getUUID());
         if(drain==0)return t.hurt(source,dmg);
         if(!SkillManager.hurtWithExplicitQi(t,source,dmg))return false;
-        SkillManager.drain(null,t,drain,0);return true;
+        SkillManager.drain(null,t,drain,boss()?PENETRATION:0);return true;
     }
     Vec3 flat(){return new Vec3(aim.x,0,aim.z).normalize();}
     void sweep(ServerLevel l,double reach,int damage){
@@ -263,12 +288,13 @@ public final class LightMob extends Monster {
                 if(!QiManager.consumeQi(this,pay))break;
                 drain=other>q?26:20;damage=Math.round(6*pay/20f);
             }
-            if(strike(e,damage,drain,a!=Action.RETURN&&a!=Action.CHOP&&a!=Action.THRUST&&a!=Action.SLAM)){
+            if(strike(e,damage,drain,a!=Action.RETURN&&a!=Action.CHOP&&a!=Action.THRUST&&a!=Action.SLAM&&a!=Action.RUSH)){
                 if(a==Action.WEIGH)Balance.seal(e);
                 if(a==Action.CHAIN){com.example.examplemod.relic.ChainLinks.seal(e);e.push(-aim.x*.5,.1,-aim.z*.5);e.hurtMarked=true;}
                 if(e instanceof Player p){
                     if(a==Action.CHOP)SkillDisableManager.disableSkill(p,SkillIds.GOAT_HORN,200);
-                    if(a==Action.BURST||a==Action.RAY||a==Action.BEAM)SkillDisableManager.disableSkill(p,SkillIds.TRIANGLE,160);
+                    if((a==Action.BURST||a==Action.RAY||a==Action.BEAM)&&SkillDisableManager.getDisabledTicks(p,SkillIds.TRIANGLE)<160)
+                        SkillDisableManager.disableSkill(p,SkillIds.TRIANGLE,160);
                 }
             }
             if(!boss()){
@@ -282,6 +308,7 @@ public final class LightMob extends Monster {
     }
     void attack(ServerLevel l,LivingEntity t,Action a){
         int tick=++elapsed,after=tick-a.wind;
+        if(boss()&&hunt.attack(l,t,a,tick))return;
         if(a==Action.PHASE){
             if(tick==5||tick==35||tick==70)playSound(SoundEvents.BELL_BLOCK,3,.65f+tick*.01f);
             if(tick==58)playSound(SoundEvents.GLASS_BREAK,2,.58f);
@@ -408,6 +435,7 @@ public final class LightMob extends Monster {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Ready",ready);tag.putBoolean("Phase",phase);tag.putInt("Stun",stun());tag.putInt("Ward",ward);
         tag.putInt("Large",large);tag.putInt("Solar",solar);
+        if(boss())hunt.save(tag);
         if(post!=null)tag.putLong("Post",post.asLong());
         if(origin!=null)tag.putLong("Hub",origin.asLong());
         ListTag players=new ListTag();
@@ -418,6 +446,7 @@ public final class LightMob extends Monster {
         super.readAdditionalSaveData(tag);
         ready=tag.getBoolean("Ready");phase=tag.getBoolean("Phase");entityData.set(STUN,tag.getInt("Stun"));ward=tag.getInt("Ward");
         large=tag.getInt("Large");solar=tag.getInt("Solar");
+        if(boss())hunt.load(tag);
         if(tag.contains("Post"))post=BlockPos.of(tag.getLong("Post"));
         if(tag.contains("Hub"))origin=BlockPos.of(tag.getLong("Hub"));
         for(var id:tag.getList("Fighters",11))fighters.add(NbtUtils.loadUUID(id));
