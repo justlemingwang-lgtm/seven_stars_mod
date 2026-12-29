@@ -1,6 +1,7 @@
 package com.example.examplemod.worldgen.structure;
 
 import com.example.examplemod.registry.ModStructures;
+import com.example.examplemod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -17,9 +18,6 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /** Code-built hollow passages guarantee that every room remains physically explorable underground. */
 public final class TriangleStoneTownPassagePiece extends StructurePiece {
@@ -72,7 +70,7 @@ public final class TriangleStoneTownPassagePiece extends StructurePiece {
         int depth = boundingBox.getZSpan();
 
         if (mode == Mode.ENTRANCE_SPIRAL) {
-            buildEntranceSpiral(level, chunkBounds, width, height, depth);
+            buildEntranceStairs(level, chunkBounds, width, height, depth);
             return;
         }
 
@@ -205,150 +203,48 @@ public final class TriangleStoneTownPassagePiece extends StructurePiece {
         }
     }
 
-    /**
-     * Variable-height entrance flight. Its top always meets the surface landmark,
-     * while its north landing is fixed to the underground town's entry level.
-     */
-    private void buildEntranceSpiral(WorldGenLevel level, BoundingBox chunkBounds,
+    // Keep the serialized ENTRANCE_SPIRAL id for existing starts. An odd flight
+    // count always connects the south surface door to the north town door.
+    private void buildEntranceStairs(WorldGenLevel level, BoundingBox chunkBounds,
                                      int width, int height, int depth) {
-        // Use an explicit min-corner transform for this variable-height piece.
-        // This keeps it independent of StructurePiece's orientation rules and
-        // guarantees that every block lands inside this piece's world bounds.
-        fillEntranceBox(level, chunkBounds, BRICKS,
-                0, 0, 0, width - 1, height - 1, depth - 1);
-        fillEntranceBox(level, chunkBounds, Blocks.AIR.defaultBlockState(),
-                1, 1, 1, width - 2, height - 2, depth - 2);
-
-        int centerX = width / 2;
-        int centerZ = depth / 2;
-        int highStanding = height - 4;
-        int lowStanding = 1;
-
-        // A solid core makes the repeated square flights read as one spiral tower.
-        fillEntranceBox(level, chunkBounds, BRICKS, centerX - 1, 1, centerZ - 1,
-                centerX + 1, height - 2, centerZ + 1);
-
-        // Recess the lights in the central shaft, outside the headroom of the flight.
-        for (int y = 3; y < height - 2; y += 5) {
-            for (int side : new int[]{-1, 1}) {
-                placeEntranceBlock(level, chunkBounds, Blocks.SEA_LANTERN.defaultBlockState(), centerX + side, y, centerZ);
-                placeEntranceBlock(level, chunkBounds, Blocks.SEA_LANTERN.defaultBlockState(), centerX, y, centerZ + side);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState lamp = ModBlocks.QI_CRYSTAL_LAMP.get().defaultBlockState();
+        int high = height - 4;
+        int drop = high - 1;
+        int flights = ((drop + 6) / 7) | 1;
+        fillEntranceBox(level, chunkBounds, BRICKS, 0, 0, 0, width - 1, height - 1, depth - 1);
+        fillEntranceBox(level, chunkBounds, air, 1, 1, 1, 13, high + 2, 13);
+        for (int x : new int[]{1, 6, 13}) {
+            fillEntranceBox(level, chunkBounds, TILES, x, 1, 4, x == 6 ? 8 : x, high + 2, 10);
+        }
+        for (int i = 0; i <= flights; i++) {
+            boolean south = (i & 1) == 0;
+            int y = high - i * drop / flights;
+            int landing = south ? 11 : 1;
+            fillEntranceBox(level, chunkBounds, TILES, 1, y - 1, landing, 13, y - 1, landing + 2);
+            int edge = south ? 10 : 4;
+            for (int x : new int[]{1, 7, 13}) {
+                placeEntranceBlock(level, chunkBounds, lamp, x, y + 1, edge);
+            }
+            if (i == 0 || i == flights) {
+                fillEntranceBox(level, chunkBounds, BRICKS, 9, y, edge, 12, y + 1, edge);
+            }
+            if (i == flights) break;
+            int end = high - (i + 1) * drop / flights;
+            int x = south ? 2 : 9;
+            BlockState stair = Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING, south ? Direction.SOUTH : Direction.NORTH);
+            for (int k = 0; k < 7; k++) {
+                int z = edge + (south ? -k : k);
+                int tread = Math.max(end, y - k - 1);
+                fillEntranceBox(level, chunkBounds, BRICKS, x, tread - 1, z, x + 3, tread - 1, z);
+                if (k < y - end) {
+                    fillEntranceBox(level, chunkBounds, stair, x, tread, z, x + 3, tread, z);
+                }
             }
         }
-
-        // Landings are placed first so the route can retain a transition stair on
-        // either end when the height distribution calls for one.
-        fillEntranceBox(level, chunkBounds, TILES, centerX - 2, highStanding - 1, centerZ + 4,
-                centerX + 2, highStanding - 1, depth - 1);
-        fillEntranceBox(level, chunkBounds, TILES, centerX - 2, 0, 0,
-                centerX + 2, 0, centerZ - 4);
-
-        List<BlockPos> ring = squareRing(centerX, centerZ);
-        List<BlockPos> finalArc = northArc(centerX, centerZ);
-        int drop = highStanding - lowStanding;
-        int ringTransitions = ring.size() - 1;
-        int finalTransitions = finalArc.size() - 1;
-        int requiredTransitions = drop * 3;
-        int fullLoops = Math.max(0,
-                (Math.max(0, requiredTransitions - finalTransitions) + ringTransitions - 1)
-                        / ringTransitions);
-
-        List<BlockPos> route = new ArrayList<>(1 + fullLoops * ringTransitions + finalTransitions);
-        route.add(ring.get(0));
-        for (int loop = 0; loop < fullLoops; loop++) {
-            route.addAll(ring.subList(1, ring.size()));
-        }
-        route.addAll(finalArc.subList(1, finalArc.size()));
-
-        int transitions = route.size() - 1;
-        int previousStanding = highStanding;
-        for (int index = 0; index < route.size(); index++) {
-            BlockPos current = route.get(index);
-            int standing = highStanding - index * drop / Math.max(1, transitions);
-            BlockPos previous = route.get(Math.max(0, index - 1));
-            Direction ascent = horizontalDirection(
-                    previous.getX() - current.getX(), previous.getZ() - current.getZ());
-
-            BlockPos neighbor = route.get(index < route.size() - 1 ? index + 1 : index - 1);
-            int travelX = neighbor.getX() - current.getX();
-            int outerX;
-            int outerZ;
-            if (travelX != 0) {
-                outerX = 0;
-                outerZ = current.getZ() > centerZ ? 1 : -1;
-            } else {
-                outerX = current.getX() > centerX ? 1 : -1;
-                outerZ = 0;
-            }
-
-            placeSpiralTread(level, chunkBounds, current.getX(), current.getZ(),
-                    standing, previousStanding, ascent);
-            placeSpiralTread(level, chunkBounds, current.getX() + outerX, current.getZ() + outerZ,
-                    standing, previousStanding, ascent);
-            previousStanding = standing;
-        }
-
-        // Three-wide doors line up exactly with the entrance template to the
-        // south and the town-square template to the north.
-        for (int across = -1; across <= 1; across++) {
-            for (int up = 0; up < 3; up++) {
-                placeEntranceBlock(level, chunkBounds, Blocks.AIR.defaultBlockState(),
-                        centerX + across, highStanding + up, depth - 1);
-                placeEntranceBlock(level, chunkBounds, Blocks.AIR.defaultBlockState(),
-                        centerX + across, lowStanding + up, 0);
-            }
-        }
-    }
-
-    private static List<BlockPos> squareRing(int centerX, int centerZ) {
-        List<BlockPos> route = new ArrayList<>();
-        for (int x = centerX; x >= centerX - 4; x--) {
-            route.add(new BlockPos(x, 0, centerZ + 4));
-        }
-        for (int z = centerZ + 3; z >= centerZ - 4; z--) {
-            route.add(new BlockPos(centerX - 4, 0, z));
-        }
-        for (int x = centerX - 3; x <= centerX + 4; x++) {
-            route.add(new BlockPos(x, 0, centerZ - 4));
-        }
-        for (int z = centerZ - 3; z <= centerZ + 4; z++) {
-            route.add(new BlockPos(centerX + 4, 0, z));
-        }
-        for (int x = centerX + 3; x >= centerX; x--) {
-            route.add(new BlockPos(x, 0, centerZ + 4));
-        }
-        return route;
-    }
-
-    private static List<BlockPos> northArc(int centerX, int centerZ) {
-        List<BlockPos> route = new ArrayList<>();
-        for (int x = centerX; x >= centerX - 4; x--) {
-            route.add(new BlockPos(x, 0, centerZ + 4));
-        }
-        for (int z = centerZ + 3; z >= centerZ - 4; z--) {
-            route.add(new BlockPos(centerX - 4, 0, z));
-        }
-        for (int x = centerX - 3; x <= centerX; x++) {
-            route.add(new BlockPos(x, 0, centerZ - 4));
-        }
-        return route;
-    }
-
-    private void placeSpiralTread(WorldGenLevel level, BoundingBox chunkBounds,
-                                  int x, int z, int standing, int previousStanding,
-                                  Direction ascent) {
-        boolean descendsHere = previousStanding > standing;
-        int blockY = descendsHere ? standing : standing - 1;
-        BlockState tread = descendsHere
-                ? Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, ascent)
-                : Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-        if (blockY > 0) {
-            placeEntranceBlock(level, chunkBounds, BRICKS, x, blockY - 1, z);
-        }
-        placeEntranceBlock(level, chunkBounds, tread, x, blockY, z);
-        for (int y = blockY + 1; y <= Math.min(boundingBox.getYSpan() - 2, blockY + 3); y++) {
-            placeEntranceBlock(level, chunkBounds, Blocks.AIR.defaultBlockState(), x, y, z);
-        }
+        fillEntranceBox(level, chunkBounds, air, 6, high, 14, 8, high + 2, 14);
+        fillEntranceBox(level, chunkBounds, air, 6, 1, 0, 8, 3, 0);
     }
 
     private void fillEntranceBox(WorldGenLevel level, BoundingBox chunkBounds, BlockState state,
@@ -373,13 +269,4 @@ public final class TriangleStoneTownPassagePiece extends StructurePiece {
         }
     }
 
-    private static Direction horizontalDirection(int deltaX, int deltaZ) {
-        if (deltaX > 0) {
-            return Direction.EAST;
-        }
-        if (deltaX < 0) {
-            return Direction.WEST;
-        }
-        return deltaZ > 0 ? Direction.SOUTH : Direction.NORTH;
-    }
 }

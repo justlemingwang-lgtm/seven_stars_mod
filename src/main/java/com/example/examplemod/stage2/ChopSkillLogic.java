@@ -70,7 +70,7 @@ public final class ChopSkillLogic {
     public static boolean applyChopDamage(LivingEntity attacker, LivingEntity target, float damage) {
         if (attacker instanceof ServerPlayer player) {
             if (!SkillManager.applySkillDamage(player, target, damage)) return false;
-            SkillManager.applySkillQiDrain(player, target, Stage2Constants.CHOP_QI_COST);
+            SkillManager.applySkillQiDrain(player, target, Stage2Constants.CHOP_QI_DRAIN);
             return true;
         } else if (attacker instanceof Mob mob) {
             return target.hurt(mob.damageSources().mobAttack(mob), damage);

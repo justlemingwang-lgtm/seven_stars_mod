@@ -166,9 +166,9 @@ for name in sorted(blocks-{'sanctuary_lamp'}):
             item=dict(type=M+'alternatives',children=[item,other])
     loot('blocks',name,pool(item))
 
-skills=dict(radiant_wave=('辉芒 · 强化光波','9 格直射，伤害 8、削气 10，保留显形亡魂增伤、封三角及灯与彩窗交互。'),
+skills=dict(radiant_wave=('辉芒 · 强化光波','9 格直射，伤害 8、削气 16，保留显形亡魂增伤、封三角及灯与彩窗交互。'),
             holy_sun=('圣光普照','零耗气，冷却 22 秒。自身 6 秒减伤 25% 和气涌 IV。12 格内其他生物立即回 12 气，获得 6 秒气涌 II，敌我均有效。'),
-            star_beam=('日冕贯星','蓄力 0.9 秒，潜行取消。成功释放耗气 48，贯穿 18 格内至多 5 名目标，首个伤害 22、削气 34，后续 14、18。'))
+            star_beam=('日冕贯星','蓄力 0.9 秒，潜行取消。成功释放耗气 72，贯穿 18 格内至多 5 名目标，首个伤害 22、削气 48，后续 14、24。'))
 topics=dict(sun_hall='下界的圣光之地\n沿发光的地狱岩寻找双塔。拆除西塔二楼、北耳堂、东高台和南侧地窖的笼子，击杀守卫与术士，光波射中中央灯芯。空手点灯查看进度。',
     sun_trial='圣光之源 · 法厄同\n离灯 16 格外可断其补气。躲开追扫后横移避刺，腾空时先躲光束，再离开红圈。日车近圈跳跃，远圈借柱。紫阵锁定后有 1.6 秒撤离。命中封防 15 秒，水平守气形态除外。首领削气有 50% 穿透。\n首胜后选光波按 X 切招。手持日轮合金锭右击灯座再用光波复战。',
     sun_garden='棱晶与灯果\n棱晶芽体旁放萤石加快生长。成熟簇掉晨辉晶片。圣光树苗可在泥土、菌岩与圣光地狱岩上种植。右击成熟灯果采收，比较器读成熟度。',
@@ -218,9 +218,9 @@ for lang in ['zh_cn','en_us']:
                      'message.sevenstars.sun_reserve':'Level in reserve mode resisted Solar Verdict',
                      'message.sevenstars.sun_reward':'Light Wave empowered. Select it and press X to cycle spells.'})
         for k,desc in {
-            'radiant_wave':'Fire a nine-block ray for 8 damage and 10 Qi drain. Retains all Light Wave interactions.',
+            'radiant_wave':'Fire a nine-block ray for 8 damage and 16 Qi drain. Retains all Light Wave interactions.',
             'holy_sun':'No cost. 22s cooldown. Gain 25% damage reduction and Qi Surge IV for 6s. All other creatures within 12 blocks recover 12 Qi and gain Qi Surge II for 6s.',
-            'star_beam':'Charge for 0.9s. Sneak to cancel. Spend 48 Qi on release to pierce up to five targets within 18 blocks. Deal 22 damage and drain 34 Qi from the first target, then 14 damage and 18 Qi drain.'
+            'star_beam':'Charge for 0.9s. Sneak to cancel. Spend 72 Qi on release to pierce up to five targets within 18 blocks. Deal 22 damage and drain 48 Qi from the first target, then 14 damage and 24 Qi drain.'
         }.items():
             vals['skill.sevenstars.'+k+'.desc']=vals['codex.sevenstars.effect.'+k]=desc
         for k,title in [('sun','Land of Radiance'),('garden','Holy Wood and Dawnstone'),('glass','Rose Windows')]:

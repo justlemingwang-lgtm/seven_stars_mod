@@ -49,7 +49,7 @@ public class LightWaveSkill implements Skill {
 
     @Override
     public boolean cast(ServerPlayer player) {
-        LightWaveProjectileEntity.castBeam(player, (float) Config.lightWaveDamage, Config.lightWaveRange);
+        LightWaveProjectileEntity.castBeam(player, (float) Config.lightWaveDamage, Config.lightWaveRange, Config.lightWaveDrainQi);
         return true;
     }
 }

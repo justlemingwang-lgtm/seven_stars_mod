@@ -36,6 +36,7 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
     private ServerPlayer caster;
     private int spent;
     private boolean drained;
+    private int refundableQi;
     private final Set<Integer> struck = new HashSet<>();
 
     public SkillEffectEntity(EntityType<? extends SkillEffectEntity> type, Level level) {
@@ -48,6 +49,7 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
         SkillEffectEntity effect = new SkillEffectEntity(ModEntities.SKILL_EFFECT.get(), source.level());
         effect.setPos(point);
         effect.art = art;
+        if (art == Art.SWORDS) effect.refundableQi = Config.sixMeridianSwordQiCost;
         effect.reach = (float) reach;
         effect.yaw = source.getYRot();
         effect.pitch = art == Art.CHOP ? 0 : source.getXRot();
@@ -123,7 +125,10 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
         if (hit.getType() == HitResult.Type.MISS) return;
         spent |= 1 << index;
         if (hit instanceof BlockHitResult block) {
-            AzureSealChainBlock.breakBySixMeridian(caster.serverLevel(), block.getBlockPos());
+            if (AzureSealChainBlock.breakBySixMeridian(caster.serverLevel(), block.getBlockPos())) {
+                QiManager.addQi(caster, refundableQi);
+                refundableQi = 0;
+            }
         } else if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target) {
             // Only follow-up cuts of this volley may pass the vanilla hurt cooldown.
             int previous = target.invulnerableTime;
@@ -139,8 +144,10 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
             if (damaged && !drained) {
                 var result = SkillManager.resolveDrain(caster, target, Config.sixMeridianSwordDrainQi, 0);
                 drained = result.applied();
-                if (result.qi() > 0)
-                    QiManager.addQi(caster, (int) Math.floor(result.qi() * Config.sixMeridianSwordSelfRecoverRatio));
+                if (result.qi() > 0) {
+                    int refund = (int) Math.floor(result.qi() * Config.sixMeridianSwordSelfRecoverRatio);
+                    refundableQi -= QiManager.addQi(caster, Math.min(refundableQi, refund));
+                }
             }
         }
     }

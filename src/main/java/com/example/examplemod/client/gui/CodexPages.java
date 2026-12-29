@@ -158,7 +158,12 @@ final class CodexPages {
             int cell = i / stride * 3 + i % stride;
             if (cell >= grid.size()) break;
             ItemStack[] options = recipe.getIngredients().get(i).getItems();
-            if (options.length > 0) grid.set(cell, options[0]);
+            if (options.length == 0) continue;
+            ItemStack preview = options[0];
+            if (options.length > 1 && java.util.Arrays.stream(options).allMatch(s -> s.is(net.minecraft.tags.ItemTags.PLANKS))) {
+                preview = preview.copy().setHoverName(Component.literal(tr("any_planks")));
+            }
+            grid.set(cell, preview);
         }
         diagram(pages, type, new Diagram(grid, cooking ? 1 : 3, recipe.getResultItem(level.registryAccess())));
     }

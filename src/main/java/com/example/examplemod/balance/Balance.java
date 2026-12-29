@@ -139,8 +139,9 @@ public final class Balance {
     }
     public record Strike(int cost,float multiplier,int drain) {}
     public static Strike strike(int self,int other) {
-        int extra=self>other ? Math.min(10,Math.max(0,self-20)) : 0;
-        return new Strike(20+extra,1.25f*(1+extra/20f),other>self ? 26 : 20);
+        int base=SCALE.qiCost();
+        int extra=self>other ? Math.min(base/2,Math.max(0,self-base)) : 0;
+        return new Strike(base+extra,1.25f*(1+extra/(float)base),other>self ? 39 : 30);
     }
     private static void particles(LivingEntity e,net.minecraft.core.particles.SimpleParticleType type,int n) {
         if(e.level() instanceof ServerLevel l) l.sendParticles(type,e.getX(),e.getY()+1,e.getZ(),n,.38,.55,.38,.035);
@@ -245,7 +246,7 @@ public final class Balance {
             if(delta.length()>6 || delta.normalize().dot(dir)<.62) continue;
             DamageSource src=caster instanceof Player p ? caster.damageSources().playerAttack(p) : caster.damageSources().mobAttack(caster);
             if(SkillManager.hurtWithExplicitQi(t,src,caster instanceof Player ? 20 : 12)) {
-                SkillManager.drain(null,t,40,50);
+                SkillManager.drain(null,t,50,50);
                 seal(t);
                 t.knockback(.85,-dir.x,-dir.z);
             }

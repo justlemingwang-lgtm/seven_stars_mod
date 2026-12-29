@@ -5,6 +5,10 @@ import com.example.examplemod.block.SoulCalmingLampBlock;
 import com.example.examplemod.entity.AzureEchoEntity;
 import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.registry.ModEffects;
+import com.example.examplemod.registry.ModItems;
+import com.example.examplemod.skill.SevenStarScrollHelper;
+import com.example.examplemod.skill.SkillEntryHelper;
+import com.example.examplemod.skill.SkillManager;
 import com.example.examplemod.skill.SkillRank;
 import com.example.examplemod.skill.SkillRegistry;
 import com.example.examplemod.skill.SkillSeries;
@@ -39,9 +43,33 @@ public class SpellCheck {
         return mob;
     }
 
+    @GameTest(template = "spellcheck")
+    public static void iceEconomy(GameTestHelper test) {
+        var player = FakePlayerFactory.get(test.getLevel(), new GameProfile(UUID.randomUUID(), "FrostCost"));
+        var origin = test.absoluteVec(new Vec3(3.5, 1, 3.5));
+        player.moveTo(origin.x, origin.y, origin.z, 0, 0);
+        var scroll = new net.minecraft.world.item.ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
+        player.getInventory().setItem(5, scroll);
+        SkillManager.grantSkillDirect(player, SkillRegistry.ICE_DIPPER_SHOT);
+        SevenStarScrollHelper.setSkill(scroll, 0, SkillEntryHelper.seriesEntry(SkillSeries.ICE_DIPPER));
+        var foe = target(test, 3.5, 7);
+        int price = Config.iceDipperQiCost;
+        QiManager.setQi(player, price - 1);
+        SkillManager.castSlot(player, 0);
+        test.assertTrue(QiManager.getQi(player) == price - 1, "Underfunded cast");
+        QiManager.setQi(player, price);
+        SkillManager.castSlot(player, 0);
+        test.assertTrue(QiManager.getQi(player) == 0 && player.isAlive(), "Ice must consume its displayed cost");
+        test.runAfterDelay(9, () -> {
+            test.assertTrue(Math.abs(foe.getHealth() - (100 - Config.iceDipperMaxDamage)) < .01 && QiManager.getQi(foe) == 100 - Config.iceDipperDrainQi
+                    && foe.hasEffect(ModEffects.QI_EXHAUSTION.get()), "Charged ice damage / drain");
+            test.succeed();
+        });
+    }
+
     @GameTest(template = "spellcheck", timeoutTicks = 80)
     public static void combat(GameTestHelper test) {
-        ServerPlayer player = FakePlayerFactory.getMinecraft(test.getLevel());
+        ServerPlayer player = FakePlayerFactory.get(test.getLevel(), new GameProfile(UUID.randomUUID(), "SixBlades"));
         Vec3 from = test.absoluteVec(new Vec3(2.5, 1, 2.5));
         player.moveTo(from.x, from.y, from.z, 0, 0);
         player.setYHeadRot(0);
@@ -80,7 +108,7 @@ public class SpellCheck {
                 .getValue(SoulCalmingLampBlock.ACTIVE), "Beam did not light lamp");
         test.setBlock(2, 2, 4, Blocks.AIR);
         beam.cast(player);
-        test.assertTrue(QiManager.getQi(near) == 100 - Config.lightWaveQiCost, "Missing beam drain");
+        test.assertTrue(QiManager.getQi(near) == 100 - Config.lightWaveDrainQi, "Missing beam drain");
         test.assertTrue(Math.abs(near.getHealth() - (100 - Config.lightWaveDamage)) < .01, "Beam missed close target");
         test.assertTrue(far.getHealth() == 100, "Beam pierced target");
     }
@@ -88,7 +116,13 @@ public class SpellCheck {
     private static void checkImpacts(GameTestHelper test, ServerPlayer player) {
         var level = test.getLevel();
         test.setBlock(2, 2, 4, ModBlocks.AZURE_SEAL_CHAIN.get());
-        new SixMeridianSwordSkill().cast(player);
+        QiManager.setQi(player, 100);
+        var scroll = new net.minecraft.world.item.ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
+        player.getInventory().setItem(5, scroll);
+        SkillManager.grantSkillDirect(player, SkillRegistry.SIX_MERIDIAN_SWORD);
+        SevenStarScrollHelper.setSkill(scroll, 0, SkillRegistry.SIX_MERIDIAN_SWORD);
+        SkillManager.castSlot(player, 0);
+        test.assertTrue(QiManager.getQi(player) == 100 - Config.sixMeridianSwordQiCost, "Six swords must charge once");
         Mob left = target(test, 6.1, 8.5);
         Mob right = target(test, 8.9, 8.5);
         Mob outside = target(test, 7.5, 10.2);
@@ -104,9 +138,11 @@ public class SpellCheck {
             test.assertTrue(Math.abs(left.getHealth() - (100 - Config.goldenFingerDamage)) < .01
                     && Math.abs(right.getHealth() - (100 - Config.goldenFingerDamage)) < .01 && outside.getHealth() == 100,
                     "Gold spike should hit at 1.4 blocks and miss at 1.7");
+            test.assertTrue(QiManager.getQi(player) == 100, "Seal did not refund the volley");
+            test.assertTrue(QiManager.getQi(left) == 100 - Config.goldenFingerDrainQi && QiManager.getQi(right) == 100 - Config.goldenFingerDrainQi, "Wrong area drain");
             Mob victim = target(test, 2.5, 3.9);
             new ChopSkill().cast(player);
-            test.assertTrue(QiManager.getQi(victim) == 94, "Missing chop drain");
+            test.assertTrue(QiManager.getQi(victim) == 90, "Missing chop drain");
             test.assertTrue(victim.getHealth() == 96, "Missing chop damage");
             test.assertTrue(level.getEntitiesOfClass(SkillEffectEntity.class, player.getBoundingBox().inflate(5))
                     .stream().anyMatch(f -> f.art() == SkillEffectEntity.Art.CHOP), "Missing chop animation");
@@ -124,7 +160,7 @@ public class SpellCheck {
         SkillRegistry.getBySeriesRank(SkillSeries.AZURE_DRAGON, SkillRank.NORMAL).orElseThrow().cast(caster);
         test.runAfterDelay(11, () -> {
             test.assertTrue(front.getHealth() == 90 && rear.getHealth() == 100, "Expected one forward cleave");
-            test.assertTrue(QiManager.getQi(front) == 88, "Cleave drain must equal cost");
+            test.assertTrue(QiManager.getQi(front) == 78, "Cleave drain must equal cost");
             front.invulnerableTime = 0;
             SkillRegistry.getBySeriesRank(SkillSeries.AZURE_DRAGON, SkillRank.MEDIUM).orElseThrow().cast(caster);
             test.assertTrue(!AzureEchoEntity.locked(caster) && rear.getHealth() == 100, "Early sweep");
@@ -142,8 +178,8 @@ public class SpellCheck {
             test.assertTrue(front.getHealth() == 90 && rear.getHealth() == 100, "Sweep hit before the turn finished");
         });
         test.runAfterDelay(61, () -> {
-            test.assertTrue(QiManager.getQi(front) >= 52 && QiManager.getQi(front) < 80
-                    && QiManager.getQi(rear) >= 64 && QiManager.getQi(rear) < 80, "Tail drain per target");
+            test.assertTrue(QiManager.getQi(front) >= 20 && QiManager.getQi(front) < 40
+                    && QiManager.getQi(rear) >= 42 && QiManager.getQi(rear) < 56, "Tail drain per target");
             test.assertTrue(tailHits[0] == 3, "Expected three distinct tail impacts");
             test.assertTrue(front.getHealth() == 82 && rear.getHealth() == 92, "Breath started before ascent ended");
             test.assertTrue(AzureEchoEntity.locked(caster) && rear.hasEffect(ModEffects.TREMBLING.get())
@@ -151,7 +187,7 @@ public class SpellCheck {
             test.assertTrue(!AzureEchoEntity.cast(caster, SkillRank.NORMAL), "Cleave interrupted breath");
         });
         test.runAfterDelay(131, () -> {
-            test.assertTrue(QiManager.getQi(front) >= 52, "Breath drained twice");
+            test.assertTrue(QiManager.getQi(front) >= 20 && QiManager.getQi(front) < 50, "Breath drained twice");
             test.assertTrue(front.getHealth() == 52 && rear.hasEffect(ModEffects.TREMBLING.get()), "Tremble should cover the last pulse");
         });
         test.runAfterDelay(142, () -> {
@@ -168,7 +204,7 @@ public class SpellCheck {
                 partial.setPos(test.absoluteVec(new Vec3(9, 1, 2)));
             });
             test.runAfterDelay(47, () -> {
-                test.assertTrue(QiManager.getQi(full) >= 30 && QiManager.getQi(full) < 50, "Eightfold drain once");
+                test.assertTrue(QiManager.getQi(full) >= 10 && QiManager.getQi(full) < 25, "Eightfold drain once");
                 test.assertTrue(full.getHealth() == 36 && full.hasEffect(ModEffects.ARMOR_BREAK.get()), "Expected eight strikes");
                 test.assertTrue(partial.getHealth() == 52 && !partial.hasEffect(ModEffects.ARMOR_BREAK.get()),
                         "The two targets' hit counts must not combine");

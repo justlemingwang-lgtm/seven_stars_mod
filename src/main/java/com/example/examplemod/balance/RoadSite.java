@@ -1,5 +1,6 @@
 package com.example.examplemod.balance;
 
+import com.example.examplemod.light.Cathedral;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.resources.ResourceLocation;
@@ -44,14 +45,17 @@ public final class RoadSite extends Structure {
         int variant=random.nextInt(3);
         Rotation rot=Rotation.getRandom(random);
         var manager=c.structureTemplateManager();
+        var main = new Piece(manager,site+"_"+variant,anchor,rot);
+        if (Cathedral.reserved(c,main.getBoundingBox())) return Optional.empty();
         return Optional.of(new GenerationStub(anchor,builder->{
-            builder.addPiece(new Piece(manager,site+"_"+variant,anchor,rot));
+            builder.addPiece(main);
             if(sea || site.equals("balance_foundry")){
                 int count=1+random.nextInt(3);
                 for(int i=0;i<count;i++){
                     Direction dir=rot.rotate(Direction.from2DDataValue(i));
-                    builder.addPiece(new Piece(manager,sea?"buoy_trace":"chain_trace",
-                        anchor.relative(dir,48+random.nextInt(40)).below(3),Rotation.values()[dir.get2DDataValue()]));
+                    var trace = new Piece(manager,sea?"buoy_trace":"chain_trace",
+                        anchor.relative(dir,48+random.nextInt(40)).below(3),Rotation.values()[dir.get2DDataValue()]);
+                    if (!Cathedral.reserved(c,trace.getBoundingBox())) builder.addPiece(trace);
                 }
             }
         }));

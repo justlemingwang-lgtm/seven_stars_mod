@@ -15,6 +15,21 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
+    // Six projectiles share a short-lived budget for this volley only.
+    public static final class Volley {
+        private final java.util.Map<Integer, Integer> spent = new java.util.HashMap<>();
+
+        void drain(ServerPlayer caster, LivingEntity target, int amount) {
+            int paid = spent.getOrDefault(target.getId(), 0);
+            int drain = Math.min(amount, 32 - paid);
+            if (drain > 0 && SkillManager.applySkillQiDrain(caster, target, drain))
+                spent.put(target.getId(), paid + drain);
+        }
+    }
+
+    private Volley volley = new Volley();
+    public void setVolley(Volley volley) { this.volley = volley; }
+
     private float damage = 4.0F;
     private double maxRange = 18.0D;
     private int drainQi = 8;
@@ -49,7 +64,7 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && target != getOwner()) {
             if (getOwner() instanceof ServerPlayer caster) {
                 if (SkillManager.applySkillDamage(caster, target, damage))
-                    SkillManager.applySkillQiDrain(caster, target, drainQi);
+                    volley.drain(caster, target, drainQi);
             } else {
                 target.hurt(damageSources().magic(), damage);
             }

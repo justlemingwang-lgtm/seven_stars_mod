@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 public enum BalanceArt implements Skill {
-    SCALE("balance", 20, 120), FIST("balance_fist", 30, 120), GUARD("level_guard", 0, 60);
+    SCALE("balance", 32, 120), FIST("balance_fist", 50, 120), GUARD("level_guard", 0, 60);
     private final String id;
     private final int cost, ticks;
     BalanceArt(String id, int cost, int ticks) { this.id=id; this.cost=cost; this.ticks=ticks; }

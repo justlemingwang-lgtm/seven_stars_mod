@@ -11,6 +11,7 @@ import struct
 import copy
 from pathlib import Path
 from triangle_architecture import finish
+import triangle_loot
 
 ROOT = Path(__file__).resolve().parents[1]
 STRUCTURES = ROOT / "src/main/resources/data/sevenstars/structures/triangle_stone_town"
@@ -154,7 +155,7 @@ class Template:
 
 
 DIMS = {
-    "entrance": (31,31,12), "entrance_descent": (9,19,15), "tutorial_lamp_room": (15,15,8),
+    "entrance": (31,31,12), "entrance_descent": (9,19,17), "tutorial_lamp_room": (15,15,8),
     "town_square": (31,31,10), "corridor_01_straight": (7,17,7), "living_hub": (47,31,9),
     "library": (19,17,8), "brewing_room": (17,15,8), "residential_ruin": (17,15,8),
     "maintenance_workshop": (17,15,8), "corridor_02_turn": (13,13,7), "control_hub": (47,31,9),
@@ -234,116 +235,51 @@ def floor_rect(t, x1, z1, x2, z2, block, y=0):
             t.put(px, y, pz, block)
 
 
-def slab_surface(t, x, z, surface_half, headroom=4):
-    """Place a walkable surface measured in half-blocks and solidly support it."""
-    block_y = max(0, (surface_half - 1) // 2)
-    slab_type = "top" if surface_half % 2 == 0 else "bottom"
-    for yy in range(1, block_y):
-        t.put(x, yy, z, "sevenstars:triangle_stone_bricks")
-    t.put(x, block_y, z, "minecraft:deepslate_tile_slab",
-          {"type": slab_type, "waterlogged": "false"})
-    for yy in range(block_y + 1, min(block_y + headroom + 1, t.size[1] - 1)):
-        t.put(x, yy, z, "minecraft:air")
+TILE = "minecraft:deepslate_tiles"
+STAIR = "minecraft:deepslate_tile_stairs"
 
 
-def linear_slope_surface(t, x, z, surface_half, next_half, facing):
-    """Use a stair only for a full-block rise; shallow/flat runs use half slabs."""
-    if next_half - surface_half >= 2:
-        block_y = max(0, surface_half // 2)
-        for yy in range(1, block_y):
-            t.put(x, yy, z, "sevenstars:triangle_stone_bricks")
-        t.put(x, block_y, z, "minecraft:deepslate_tile_stairs",
-              {"facing": facing, "half": "bottom", "shape": "straight", "waterlogged": "false"})
-        for yy in range(block_y + 1, min(block_y + 5, t.size[1] - 1)):
-            t.put(x, yy, z, "minecraft:air")
-    else:
-        slab_surface(t, x, z, surface_half)
+def tread(t, x, y, z, facing):
+    t.put(x,y,z,STAIR,{"facing":facing,"half":"bottom","shape":"straight","waterlogged":"false"})
 
 
-def spiral_surface(t, x, z, standing_y, previous_y, ascent_facing):
-    """Build a conventional spiral tread: oriented stair at each drop, top slab between drops."""
-    if previous_y > standing_y:
-        for yy in range(1, standing_y):
-            t.put(x, yy, z, "sevenstars:triangle_stone_bricks")
-        t.put(x, standing_y, z, "minecraft:deepslate_tile_stairs",
-              {"facing": ascent_facing, "half": "bottom", "shape": "straight", "waterlogged": "false"})
-        for yy in range(standing_y + 1, min(standing_y + 4, t.size[1] - 1)):
-            t.put(x, yy, z, "minecraft:air")
-    else:
-        slab_surface(t, x, z, standing_y * 2, headroom=3)
+def build_straight_descent(t, high, low):
+    width, _, depth = t.size
+    # Keep the east return aisle independent of the south approach.
+    turns = t.name == "stairs_down"
+    left, right = (1,3) if turns else (width//2-2,width//2+2)
+    start = (depth - (high-low)) // 2 + 1
+    stop = start + high-low
+    floor_rect(t,left,stop,width-2 if turns else right,depth-1,TILE,high-1)
+    for x in range(left,right+1):
+        for z in range(start,stop):
+            y = low + z-start
+            column(t,x,z,1,y-1,TILE)
+            tread(t,x,y,z,"south")
+    if turns:
+        for z in range(start,stop):
+            column(t,4,z,1,high+2)
+            if z%4==0: t.put(4,1+z-start,z,"sevenstars:qi_crystal_lamp")
+        floor_rect(t,5,1,7,11,"sevenstars:triangle_rune_tiles")
+        floor_rect(t,5,stop-1,7,stop-1,"minecraft:polished_deepslate",high)
 
 
-def build_straight_descent(t, high_y, low_y):
-    """Five-wide stair descending from the south high door to north low door."""
-    x, _, z = t.size
-    cx = x // 2
-    run = list(range(1, z-1))
-    slope_start, slope_end = 2, z - 3
-    # Lay down both landings first. The slope then owns the transition cells,
-    # so a landing can never overwrite the first/last stair tread.
-    floor_rect(t,cx-2,1,cx+2,2,"minecraft:deepslate_bricks",low_y-1)
-    floor_rect(t,cx-2,z-3,cx+2,z-2,"minecraft:deepslate_bricks",high_y-1)
-    levels = {
-        pz: low_y * 2 + round(
-            (min(max(pz, slope_start), slope_end) - slope_start)
-            * (high_y-low_y) * 2 / max(1, slope_end-slope_start))
-        for pz in run
-    }
-    for pz in run:
-        surface_half = levels[pz]
-        next_half = levels[min(pz + 1, z - 2)]
-        for px in range(cx-2, cx+3):
-            linear_slope_surface(t, px, pz, surface_half, next_half, "south")
-
-
-def build_spiral_descent(t):
-    """A wall-free two-wide 1.5-turn helix with oriented stairs at every drop."""
-    high_y=t.size[1]-4
-    for px in range(5,8):
-        for pz in range(5,8):
-            column(t,px,pz,1,t.size[1]-2)
-    path=[]
-    path += [(px,10) for px in range(6,1,-1)]
-    path += [(2,pz) for pz in range(9,1,-1)]
-    path += [(px,2) for px in range(3,11)]
-    path += [(10,pz) for pz in range(3,11)]
-    path += [(px,10) for px in range(9,1,-1)]
-    path += [(2,pz) for pz in range(9,1,-1)]
-    path += [(px,2) for px in range(3,7)]
-    # The south bridge narrows into the outside of the first turn. Keeping its
-    # west edge clear prevents it from flattening the first descending tread.
-    floor_rect(t,4,12,8,t.size[2]-1,"minecraft:deepslate_bricks",high_y-1)
-    floor_rect(t,6,10,8,12,"minecraft:deepslate_bricks",high_y-1)
-    floor_rect(t,4,1,8,3,"minecraft:deepslate_bricks",0)
-    for idx,(px,pz) in enumerate(path):
-        standing_y = high_y - round(idx * (high_y-1) / (len(path)-1))
-        previous_y = high_y - round(max(0, idx-1) * (high_y-1) / (len(path)-1))
-        previous = path[max(0,idx-1)]
-        ascent_dx,ascent_dz=previous[0]-px,previous[1]-pz
-        ascent_facing = "east" if ascent_dx>0 else "west" if ascent_dx<0 else "south" if ascent_dz>0 else "north"
-        neighbor = path[min(idx + 1, len(path)-1)] if idx < len(path)-1 else path[idx-1]
-        dx,dz=neighbor[0]-px,neighbor[1]-pz
-        if dx:
-            ox,oz=0,(1 if pz>6 else -1)
-        else:
-            ox,oz=(1 if px>6 else -1),0
-        for sx,sz in {(px,pz),(px+ox,pz+oz)}:
-            if 0 < sx < 12 and 0 < sz < 12:
-                spiral_surface(t,sx,sz,standing_y,previous_y,ascent_facing)
-
-
-def build_low_east_turn(t):
-    """Connect the north low landing to an east-facing exit on standing Y=1."""
-    cx=t.size[0]//2; cz=t.size[2]//2; bend=t.size[0]-3
-    floor_rect(t,cx-1,1,bend+1,3,"minecraft:deepslate_bricks",0)
-    floor_rect(t,bend-1,2,bend+1,cz+1,"minecraft:deepslate_bricks",0)
-    floor_rect(t,bend-1,cz-1,t.size[0]-1,cz+1,"minecraft:deepslate_bricks",0)
-    for px in range(cx-1,bend+2):
-        for pz in range(1,4):
-            for yy in range(1,5): t.put(px,yy,pz,"minecraft:air")
-    for pz in range(2,cz+2):
-        for px in range(bend-1,min(bend+2,t.size[0])):
-            for yy in range(1,5): t.put(px,yy,pz,"minecraft:air")
+def build_switchback(t):
+    # 15 -> 8 -> 1. Two turns on full blocks, low east exit beyond the partition.
+    floor_rect(t,1,10,8,11,TILE,14)
+    floor_rect(t,5,12,7,12,TILE,14)
+    floor_rect(t,1,1,7,2,TILE,7)
+    for z in range(3,10):
+        for x in (1,2,3):
+            column(t,x,z,1,z+4,TILE)
+            tread(t,x,z+5,z,"south")
+            tread(t,x+4,10-z,z,"north")
+        for x in (4,8):
+            column(t,x,z,1,17)
+            if z in (3,6,9):
+                for y in (2,9,15): t.put(x,y,z,"sevenstars:qi_crystal_lamp")
+    floor_rect(t,5,9,7,9,"minecraft:polished_deepslate",15)
+    floor_rect(t,9,5,11,11,"sevenstars:triangle_rune_tiles")
 
 
 def extension_variant(base, new_name, continues=True):
@@ -368,15 +304,6 @@ def extension_variant(base, new_name, continues=True):
         opposite={"north":"south","south":"north","east":"west","west":"east"}[entry_side]
         exit_to(result,opposite,"sevenstars:town/extension_entry","extension_pool")
     return result
-
-
-def build_axis_stair(t, x1, x2, zc, low_y, high_y):
-    """Five-wide west-to-east stair used inside the multi-level crossing."""
-    for px in range(x1,x2+1):
-        surface_half=low_y*2+round((px-x1)*(high_y-low_y)*2/max(1,x2-x1))
-        next_half=low_y*2+round((min(px+1,x2)-x1)*(high_y-low_y)*2/max(1,x2-x1))
-        for pz in range(zc-2,zc+3):
-            linear_slope_surface(t,px,pz,surface_half,next_half,"east")
 
 
 def macro_extension_templates():
@@ -418,47 +345,69 @@ def macro_extension_templates():
     exit_to(t,"east","sevenstars:town/extension_entry","extension_pool",17)
     floor_rect(t,0,12,8,18,"minecraft:deepslate_bricks",0)
     floor_rect(t,11,0,19,30,"minecraft:deepslate_bricks",8)
-    floor_rect(t,22,12,30,18,"minecraft:deepslate_bricks",16)
-    build_axis_stair(t,2,15,15,1,9); build_axis_stair(t,15,28,15,9,17)
+    floor_rect(t,28,12,30,18,TILE,16)
+    for z in range(13,18):
+        for k in range(8):
+            tread(t,3+k,1+k,z,"east")
+            tread(t,20+k,9+k,z,"east")
     for px,pz in ((5,10),(5,20),(15,8),(15,22),(25,10),(25,20)): column(t,px,pz,1,18,"sevenstars:triangle_core_pillar")
-    for px,pz,yy in ((5,15,3),(15,15,11),(25,15,19)): t.put(px,yy,pz,"minecraft:soul_lantern")
     result[t.name]=t
     return result
 
 
-def build_grand_helix(t):
-    """Four closed, two-wide flights that land exactly on every district gallery."""
-    ring=[]
-    ring += [(px,31) for px in range(23,14,-1)]
-    ring += [(15,pz) for pz in range(30,14,-1)]
-    ring += [(px,15) for px in range(16,32)]
-    ring += [(31,pz) for pz in range(16,32)]
-    ring += [(px,31) for px in range(30,22,-1)]
-    landings=(41,37,25,13,1)
-    route=[]
-    for flight,(high_y,low_y) in enumerate(zip(landings,landings[1:])):
-        for idx,(px,pz) in enumerate(ring):
-            if flight > 0 and idx == 0:
-                continue
-            # Reach the target one cell before the end, leaving a flat tread at
-            # the shared gallery coordinate instead of ending on a stair block.
-            progress=min(idx,len(ring)-2)
-            standing_y=high_y-round(progress*(high_y-low_y)/max(1,len(ring)-2))
-            route.append((px,pz,standing_y))
-    for idx,(px,pz,standing_y) in enumerate(route):
-        previous_x,previous_z,previous_y=route[max(0,idx-1)]
-        ascent_dx,ascent_dz=previous_x-px,previous_z-pz
-        ascent_facing="east" if ascent_dx>0 else "west" if ascent_dx<0 else "south" if ascent_dz>0 else "north"
-        neighbor_x,neighbor_z,_neighbor_y=route[min(idx+1,len(route)-1)] if idx<len(route)-1 else route[idx-1]
-        dx,dz=neighbor_x-px,neighbor_z-pz
-        if dx:
-            ox,oz=0,(1 if pz>23 else -1)
-        else:
-            ox,oz=(1 if px>23 else -1),0
-        for sx,sz in {(px,pz),(px+ox,pz+oz)}:
-            spiral_surface(t,sx,sz,standing_y,previous_y,ascent_facing)
-    for px in range(20,27):
-        for pz in range(20,27): column(t,px,pz,1,44,"sevenstars:triangle_stone_bricks")
+def build_district_stairs(t):
+    # The six intermediate flights share a spine, never a support through the route below.
+    for level in (37,25,13,1):
+        floor_rect(t,8,26,38,30,TILE,level-1)
+        floor_rect(t,21,31,25,38,TILE,level-1)
+        if level == 1: break
+        floor_rect(t,17,16,29,19,TILE,level-7)
+        for k in range(6):
+            for x in range(17,22):
+                tread(t,x,level-1-k,25-k,"south")
+                tread(t,x+8,level-7-k,20+k,"north")
+    for z in range(20,26):
+        for x in (22,23,24):
+            column(t,x,z,1,41)
+            if x==23 and z in (20,25):
+                for y in range(2,40,6): t.put(x,y,z,"sevenstars:qi_crystal_lamp")
+    floor_rect(t,21,44,25,46,TILE,40)
+    floor_rect(t,21,31,25,39,TILE,36)
+    for x in range(21,26):
+        for z in range(40,44): tread(t,x,z-3,z,"south")
+    floor_rect(t,25,25,29,25,"minecraft:polished_deepslate",37)
+
+
+def check_walk(t):
+    # Half-block sampling models both halves of each stair. A jump, a fall or
+    # a low ceiling cannot serve as a connection between two doorways.
+    from collections import deque
+    surfaces, doors = set(), []
+    directions = {"south":(0,1),"north":(0,-1),"east":(1,0),"west":(-1,0)}
+    for (x,y,z),(block,props,_) in t.blocks.items():
+        if block == "minecraft:jigsaw":
+            dx,dz = directions[props["orientation"].split("_")[0]]
+            doors.append((2*(x-dx),2*y,2*(z-dz)))
+        if block in ("minecraft:air","minecraft:chain","minecraft:soul_lantern","minecraft:jigsaw"): continue
+        if any(t.blocks.get((x,y+k,z),(None,))[0]!="minecraft:air" for k in (1,2)): continue
+        for i in (0,1):
+            for k in (0,1):
+                top = 2*y+2
+                if block==STAIR:
+                    dx,dz = directions[props["facing"]]
+                    if (2*i-1)*dx+(2*k-1)*dz < 0: top -= 1
+                surfaces.add((2*x+i,top,2*z+k))
+    assert doors and doors[0] in surfaces, (t.name,doors)
+    pending, seen = deque([doors[0]]), {doors[0]}
+    while pending:
+        x,y,z = pending.popleft()
+        for dx,dz in directions.values():
+            for dy in (-1,0,1):
+                p = x+dx,y+dy,z+dz
+                if p in surfaces and p not in seen:
+                    pending.append(p)
+                    seen.add(p)
+    assert set(doors)<=seen, (t.name, set(doors)-seen)
 
 
 def vertical_district_templates():
@@ -482,14 +431,12 @@ def vertical_district_templates():
     ]
     for side,yy,offset,room in exits:
         exit_to(district,side,f"sevenstars:town/{room}_entry",f"{room}_pool",yy,offset)
-    # Four broad galleries, each with bridges from the helix to the outer wall.
+    # Four broad galleries, each with bridges from the stairs to the outer wall.
     for floor_y in (0,12,24,36):
         for px in range(5,42):
             for pz in range(5,42):
                 if px in range(5,11) or px in range(36,42) or pz in range(5,11) or pz in range(36,42):
                     district.put(px,floor_y,pz,"minecraft:deepslate_bricks")
-        floor_rect(district,8,21,38,25,"minecraft:polished_deepslate",floor_y)
-        floor_rect(district,21,8,25,38,"minecraft:polished_deepslate",floor_y)
         for px,pz in ((8,8),(38,8),(8,38),(38,38)):
             column(district,px,pz,floor_y+1,min(floor_y+8,45),"sevenstars:triangle_core_pillar")
             district.put(px,min(floor_y+9,45),pz,"minecraft:soul_lantern")
@@ -502,9 +449,7 @@ def vertical_district_templates():
         else:
             cz=23+offset; x1,x2=(0,10) if side=="west" else (36,46)
             floor_rect(district,x1,cz-2,x2,cz+2,"minecraft:polished_deepslate",floor_y)
-    floor_rect(district,21,31,25,46,"minecraft:polished_deepslate",40)
-    build_grand_helix(district)
-    for yy in range(4,44,6): district.put(23,yy,19,"minecraft:chain")
+    build_district_stairs(district)
     result[district.name]=district
 
     for name,(sx,sz,sy) in VERTICAL_ROOMS.items():
@@ -729,7 +674,86 @@ def decorate(t):
         for px,pz in ((4,8),(5,7),(6,8)): t.put(px,2,pz,"sevenstars:triangle_rune_tiles")
 
 
+def furnish_town(t, tables):
+    """Place once-only encounters on clear floor cells after all architectural trims."""
+    key = EXTENSION_VARIANTS.get(t.name, (t.name,))[0]
+    width, _, depth = t.size
+    occupied = set()
+    air, lamp = "minecraft:air", "sevenstars:soul_calming_lamp"
+
+    def spot(cx,cz,y=1):
+        cells = ((x,z) for x in range(2,width-2) for z in range(2,depth-2))
+        for x,z in sorted(cells,key=lambda p:(p[0]-cx)**2+(p[1]-cz)**2):
+            if (x,y,z) in occupied: continue
+            if not all(t.blocks[x,row,z][0]==air for row in (y,y+1)): continue
+            if t.blocks[x,y-1,z][0] in (air,"minecraft:water","minecraft:lava",STAIR): continue
+            if not any(t.blocks[x+dx,y,z+dz][0]==air and t.blocks[x+dx,y+1,z+dz][0]==air
+                       for dx,dz in ((0,1),(0,-1),(1,0),(-1,0))): continue
+            occupied.add((x,y,z))
+            return x,y,z
+        raise ValueError((t.name,cx,y,cz))
+
+    def chest(x,z,name):
+        t.chest(*spot(x,z),name)
+
+    def mob(name,x,z,y=1):
+        x,y,z = spot(x,z,y)
+        t.entities.append({"pos":list_of(6,[x+.5,float(y),z+.5]),"blockPos":list_of(3,[x,y,z]),
+                           "nbt":compound({"id":s("sevenstars:"+name),"PersistenceRequired":b(1)})})
+
+    def haunting(x,z,dx,dz,y=1):
+        lx,ly,lz = spot(x,z,y)
+        t.put(lx,ly,lz,lamp)
+        mob("tormented_wraith",x+dx,z+dz,y)
+        mx,my,mz = t.entities[-1]["blockPos"][1][1]
+        assert (lx-mx)**2+(lz-mz)**2+(ly-my)**2 <= 49, t.name
+
+    if key in ("living_hub","control_hub"):
+        for x in range(22,25):
+            for z in (9,21): column(t,x,z,1,3,air)
+        haunting(12,6,-3,-1)
+        haunting(34,24,3,1)
+        chest(25,14,"residential_ruin" if key=="living_hub" else "guard_station")
+        for x,z in ((16,16),(30,13),(36,8)): mob("rune_beetle",x,z)
+        mob("lamp_keeper",21,12)
+    elif key=="town_square":
+        for p in ((10,19,-3,1),(20,19,3,1),(16,8,-3,-1)): haunting(*p)
+        mob("rune_beetle",13,20)
+        mob("rune_beetle",18,14)
+        mob("lamp_keeper",18,9)
+        chest(5,11,"corridor_chest")
+    elif key=="lower_hub":
+        for p in ((19,10,-4,2),(30,14,3,-1),(21,23,4,1),(11,34,-2,-3),(34,34,3,-1)): haunting(*p)
+        for x,z in ((11,19),(30,29),(23,37)): mob("rune_beetle",x,z)
+        for x,z in ((15,29),(31,19)): mob("lamp_keeper",x,z)
+        chest(8,36,"sealed_materials")
+        chest(38,36,"guard_station")
+    elif key=="vertical_district":
+        for i,y in enumerate((1,13,25,37)):
+            x = 8 if i%2 else 38
+            haunting(x,20,0,4,y)
+            mob("lamp_keeper",46-x,16,y)
+            mob("rune_beetle",22,8,y)
+    elif key in ("extension_long_corridor","extension_crossroads"):
+        mob("rune_beetle",width//2+1,depth//2)
+    elif key in tables:
+        existing = [p for p,block in t.blocks.items() if block[0]=="minecraft:chest"]
+        if existing:
+            for p in existing: t.chest(*p,"sealed_materials" if t.name=="extension_core_room" else key)
+        else:
+            chest(width//2+3,4,key)
+        if key in ("guard_station","forge_chamber","ritual_classroom","map_room","observation_gallery"):
+            mob("lamp_keeper",width//2-2,depth//2)
+        elif key in ("maintenance_workshop","brewing_room","ossuary","meditation_cells","residential_ruin"):
+            mob("rune_beetle",width//2-3,depth//2+1)
+    for (x,y,z),(block,_,nbt) in t.blocks.items():
+        if block=="minecraft:chest":
+            assert nbt["LootTable"][1].split("/")[-1] in tables, t.name
+            assert t.blocks[x,y+1,z][0]==air, (t.name,x,y,z,"blocked lid")
+
+
 def generate_templates():
+    tables = triangle_loot.generate(ROOT / "src/main/resources/data/sevenstars/loot_tables/chests/triangle_stone_town")
     templates = {name: Template(name,*dims) for name,dims in DIMS.items()}
     for t in templates.values():
         t.box(ceiling=t.name != "entrance", clear_interior=t.name != "entrance")
@@ -753,8 +777,8 @@ def generate_templates():
     t=templates["control_hub"]; entry(t,"south",name="sevenstars:town/control_hub_entry"); exit_to(t,"north","sevenstars:town/prison_entry","prison_pool",offset=-12); exit_to(t,"north","sevenstars:town/guard_entry","guard_pool",offset=12); exit_to(t,"east","sevenstars:town/research_entry","research_pool"); exit_to(t,"west","sevenstars:town/extension_entry","extension_pool")
     for name,key in (("prison","prison"),("guard_station","guard")): entry(templates[name],name=f"sevenstars:town/{key}_entry")
     entry(templates["research_room"],"west",name="sevenstars:town/research_entry")
-    t=templates["stairs_down"]; entry(t,"south",15,"sevenstars:town/descent_entry"); exit_to(t,"east","sevenstars:town/lower_hub_entry","lower_hub_pool",1); build_low_east_turn(t); build_straight_descent(t,15,1)
-    t=templates["stairs_spiral_down"]; entry(t,"south",15,"sevenstars:town/descent_entry"); exit_to(t,"east","sevenstars:town/lower_hub_entry","lower_hub_pool",1); build_low_east_turn(t); build_spiral_descent(t)
+    t=templates["stairs_down"]; entry(t,"south",15,"sevenstars:town/descent_entry"); exit_to(t,"east","sevenstars:town/lower_hub_entry","lower_hub_pool",1); build_straight_descent(t,15,1)
+    t=templates["stairs_spiral_down"]; entry(t,"south",15,"sevenstars:town/descent_entry"); exit_to(t,"east","sevenstars:town/lower_hub_entry","lower_hub_pool",1); build_switchback(t)
     t=templates["lower_hub"]; entry(t,"west",name="sevenstars:town/lower_hub_entry"); exit_to(t,"west","sevenstars:town/treasure_entry","treasure_pool",offset=-20); exit_to(t,"north","sevenstars:town/corridor_chest_entry","corridor_chest_pool"); exit_to(t,"east","sevenstars:town/observation_entry","observation_pool"); exit_to(t,"south","sevenstars:town/vertical_access_entry","vertical_access_pool"); exit_to(t,"south","sevenstars:town/extension_entry","extension_pool",offset=-20); exit_to(t,"south","sevenstars:town/extension_entry","extension_pool",offset=20)
     for n in range(1,5): entry(templates[f"treasure_room_0{n}"],"east",name="sevenstars:town/treasure_entry")
     t=templates["observation_gallery"]; entry(t,name="sevenstars:town/observation_entry"); exit_to(t,"north","sevenstars:town/sealed_entry","sealed_pool")
@@ -770,6 +794,7 @@ def generate_templates():
     templates.update(vertical_district_templates())
     for t in templates.values():
         finish(t)
+        furnish_town(t,tables)
     validate_connector_graph(templates)
     for t in templates.values():
         if t.name != "entrance":
@@ -796,27 +821,9 @@ def generate_templates():
             assert frame_nbt["Item"][1]["id"] == s("sevenstars:azure_dragon_scale")
         if t.name == "extension_library":
             assert not t.entities, "extension libraries must not duplicate the unique chapter unlock"
-        if t.name in {"stairs_spiral_down", "vertical_district"}:
-            stair_facings={props.get("facing") for block,props,_nbt in t.blocks.values()
-                           if block == "minecraft:deepslate_tile_stairs"}
-            assert stair_facings == {"north", "south", "east", "west"}, \
-                f"{t.name} must retain stairs turning through all four directions"
-            assert all(block != "minecraft:deepslate_brick_wall"
-                       for block,_props,_nbt in t.blocks.values()), \
-                f"{t.name} must widen the spiral instead of adding guard walls"
-        if t.name == "stairs_down":
-            assert t.blocks[(t.size[0]//2, 1, 2)][0] == "minecraft:deepslate_tile_stairs", \
-                "straight descent must retain its low-landing connection stair"
-        if t.name == "stairs_spiral_down":
-            assert t.blocks[(4, 14, 10)][0] == "minecraft:deepslate_tile_stairs", \
-                "spiral descent must retain its high-landing connection stair"
-            assert t.blocks[(5, 1, 2)][0] == "minecraft:deepslate_tile_stairs", \
-                "spiral descent must retain its low-landing connection stair"
-        if t.name == "vertical_district":
-            for standing_y in (41,37,25,13,1):
-                block,props,_nbt=t.blocks[(23,standing_y-1,31)]
-                assert block == "minecraft:deepslate_tile_slab" and props.get("type") == "top", \
-                    f"grand helix must meet the gallery landing at standing Y={standing_y}"
+        if t.name in {"stairs_down","stairs_spiral_down","vertical_district","entrance_descent",
+                      "extension_vertical_descent","extension_vertical_ascent","extension_multilevel_hall"}:
+            check_walk(t)
         for block, _props, nbt in t.blocks.values():
             if block == "minecraft:jigsaw":
                 assert nbt["final_state"] == s("sevenstars:triangle_stone_bricks"), \

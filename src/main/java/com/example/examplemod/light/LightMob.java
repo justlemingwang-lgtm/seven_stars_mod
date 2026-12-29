@@ -34,10 +34,10 @@ import org.joml.Vector3f;
 
 public final class LightMob extends Monster {
     enum Action{
-        IDLE(0,0),STAFF(9,0),BURST(7,8),WEIGH(13,20),CHOP(9,6),CHAIN(11,12),
-        SWEEP(13,0),RAY(14,12),BLESS(24,0),THRUST(17,0),SLAM(24,0),BEAM(20,22),
-        WHEEL(48,64),RETURN(22,18),RAIN(30,42),SUN(40,0),WALL(40,56),PHASE(80,0),
-        RUSH(12,0),PLUNGE(12,32),VERDICT(48,56);
+        IDLE(0,0),STAFF(9,0),BURST(7,14),WEIGH(13,com.example.examplemod.balance.BalanceArt.SCALE.qiCost()),CHOP(9,12),CHAIN(11,18),
+        SWEEP(13,0),RAY(14,20),BLESS(24,0),THRUST(17,0),SLAM(24,0),BEAM(20,32),
+        WHEEL(48,84),RETURN(22,26),RAIN(30,58),SUN(40,0),WALL(40,72),PHASE(80,0),
+        RUSH(12,0),PLUNGE(12,44),VERDICT(48,72);
         final int wind,cost;
         Action(int wind,int cost){this.wind=wind;this.cost=cost;}
     }
@@ -193,25 +193,27 @@ public final class LightMob extends Monster {
         if(mage()){
             if(d>5)return null;
             if(magic){
-                if(d<3.2&&q>=20&&random.nextInt(3)==0)return Action.WEIGH;
-                if(d<3&&q>=6&&random.nextBoolean())return Action.CHOP;
-                if(q>=12&&random.nextInt(3)==0)return Action.CHAIN;
-                if(q>=8)return Action.BURST;
+                if(d<3.2&&q>=Action.WEIGH.cost&&random.nextInt(3)==0)return Action.WEIGH;
+                if(d<3&&q>=Action.CHOP.cost&&random.nextBoolean())return Action.CHOP;
+                if(q>=Action.CHAIN.cost&&random.nextInt(3)==0)return Action.CHAIN;
+                if(q>=Action.BURST.cost)return Action.BURST;
             }
             return d<2.8?Action.STAFF:null;
         }
         if(solar<=0&&level().getEntitiesOfClass(LightMob.class,getBoundingBox().inflate(10)).stream().anyMatch(
                 m->QiManager.getQi(m)<QiManager.getMaxQi(m)*.45))return boss()?Action.SUN:Action.BLESS;
         if(!boss())return d<=3.5&&random.nextBoolean()?Action.SWEEP:
-                d<=9&&magic&&q>=12?Action.RAY:d<=3.5?Action.SWEEP:null;
+                d<=9&&magic&&q>=Action.RAY.cost?Action.RAY:d<=3.5?Action.SWEEP:null;
         // Do not spend several seconds attacking an empty crossing while fighting in an aisle.
         Vec3 field=t.position().subtract(center());
-        if(magic&&large<=0&&q>=64&&field.horizontalDistance()<=22&&Math.abs(field.y)<4)
-            return phase&&pattern++%2==0?Action.WALL:Action.WHEEL;
-        if(magic&&q>=42&&field.lengthSqr()<=16.5*16.5&&random.nextInt(4)==0)return Action.RAIN;
+        if(magic&&large<=0&&field.horizontalDistance()<=22&&Math.abs(field.y)<4){
+            Action fieldArt=phase&&(pattern%2==0||q<Action.WHEEL.cost)?Action.WALL:Action.WHEEL;
+            if(q>=fieldArt.cost){if(phase)pattern++;return fieldArt;}
+        }
+        if(magic&&q>=Action.RAIN.cost&&field.lengthSqr()<=16.5*16.5&&random.nextInt(4)==0)return Action.RAIN;
         if(d<6&&random.nextBoolean())return Action.THRUST;
         if(d<9&&random.nextBoolean())return Action.SLAM;
-        if(d<=24&&magic&&q>=22)return random.nextBoolean()?Action.BEAM:Action.RETURN;
+        if(d<=24&&magic&&q>=Action.RETURN.cost)return q>=Action.BEAM.cost&&random.nextBoolean()?Action.BEAM:Action.RETURN;
         return d<=9?Action.SLAM:null;
     }
     public void tick(){
@@ -284,9 +286,9 @@ public final class LightMob extends Monster {
             if(e instanceof LightMob)continue;
             if(a==Action.WEIGH){
                 int q=QiManager.getQi(this),other=QiManager.getQi(e);
-                int pay=other<q?Math.min(30,q):20;
-                if(!QiManager.consumeQi(this,pay))break;
-                drain=other>q?26:20;damage=Math.round(6*pay/20f);
+                var hit=Balance.strike(q,other);
+                if(!QiManager.consumeQi(this,hit.cost()))break;
+                drain=hit.drain();damage=Math.round(6f*hit.cost()/a.cost);
             }
             if(strike(e,damage,drain,a!=Action.RETURN&&a!=Action.CHOP&&a!=Action.THRUST&&a!=Action.SLAM&&a!=Action.RUSH)){
                 if(a==Action.WEIGH)Balance.seal(e);
@@ -348,9 +350,9 @@ public final class LightMob extends Monster {
         }
         switch(a){
             case STAFF,SWEEP->{sweep(l,mage()?2.8:3.5,mage()?4:8);finish(mage()?12:35);}
-            case BURST->{trace(l,a,5,.18,4,8);if(--burst>0){elapsed=-2;face(t);}else finish(7);}
-            case WEIGH,CHOP,CHAIN->{trace(l,a,a==Action.CHAIN?5:3.2,.45,a==Action.CHOP?7:5,a==Action.CHOP?6:8);finish(9);}
-            case RAY,BEAM->{trace(l,a,boss()?24:9,boss()?.75:.35,boss()?12:8,boss()?20:12);finish(boss()?26:30);}
+            case BURST->{trace(l,a,5,.18,4,12);if(--burst>0){elapsed=-2;face(t);}else finish(7);}
+            case WEIGH,CHOP,CHAIN->{trace(l,a,a==Action.CHAIN?5:3.2,.45,a==Action.CHOP?7:5,a==Action.CHOP?10:12);finish(9);}
+            case RAY,BEAM->{trace(l,a,boss()?24:9,boss()?.75:.35,boss()?12:8,boss()?28:16);finish(boss()?26:30);}
             case SUN,BLESS->{
                 SunArt.sun(this,boss()?16:10,boss()?100:80);
                 for(var m:l.getEntitiesOfClass(LightMob.class,getBoundingBox().inflate(12)))m.solar=Math.max(m.solar,120);

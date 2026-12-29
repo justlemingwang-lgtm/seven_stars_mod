@@ -100,11 +100,11 @@ public class BalanceCheck {
             t.assertTrue(QiManager.getQi(p)==100&&Balance.state(p).getBoolean("combo"),"shield spent combo");
             p.stopUsingItem();
             SkillManager.castSlot(p,0,SkillRank.ULTIMATE);
-            t.assertTrue(QiManager.getQi(p)==70&&!Balance.state(p).contains("ready"),"one payment");
+            t.assertTrue(QiManager.getQi(p)==50&&!Balance.state(p).contains("ready"),"one payment");
             Balance.seal(p);
             t.assertTrue(SkillDisableManager.getDisabledTicks(p,"level_guard")==300&&Balance.state(p).getInt("shield")==0,"seal");
             SkillManager.drain(null,p,40,50);
-            t.assertTrue(QiManager.getQi(p)==30,"disabled defense");
+            t.assertTrue(QiManager.getQi(p)==10,"disabled defense");
             t.succeed();
         });
     }
@@ -186,7 +186,7 @@ public class BalanceCheck {
             p.setItemInHand(InteractionHand.MAIN_HAND,book);
             SkillManager.castSlot(p,0,SkillRank.NORMAL);
             Balance.toggleLevel(p,0);
-            t.assertTrue(Balance.reserveMode(p) && !s.contains("ready") && QiManager.getQi(p)==70 &&
+            t.assertTrue(Balance.reserveMode(p) && !s.contains("ready") && QiManager.getQi(p)==50 &&
                     s.getInt("shield")==60,"combo wins over toggle and spends real Qi only");
             Balance.toggleLevel(p,-1);
             t.assertTrue(s.getInt("shield")==60 && Balance.canGuard(p),"both directions keep shield");
@@ -207,7 +207,7 @@ public class BalanceCheck {
         }
         Balance.guard(mob,true);
         t.assertTrue(Balance.state(mob).getInt("shield")==60&&mob.getAbsorptionAmount()==8,"strong");
-        t.assertTrue(Balance.strike(25,5).cost()==25&&Balance.strike(22,40).drain()==26&&Balance.strike(55,10).multiplier()==1.875f,"cost curve");
+        t.assertTrue(Balance.strike(39,5).cost()==39&&Balance.strike(32,40).drain()==39&&Balance.strike(55,10).multiplier()==1.875f,"cost curve");
         t.succeed();
     }
     @GameTest(template="spellcheck")
@@ -247,7 +247,7 @@ public class BalanceCheck {
         QiManager.setMaxQi(victim,100,true);
         Balance.state(victim).putInt("shield",12);
         Balance.fist(p);
-        t.assertTrue(QiManager.getQi(victim)==92&&Balance.state(victim).getInt("shield")==0,"20 through, 12 reserve, 8 real");
+        t.assertTrue(QiManager.getQi(victim)==87&&Balance.state(victim).getInt("shield")==0,"25 through, 12 reserve, 13 real");
         t.assertTrue(Balance.state(victim).getLong("sealed")==p.level().getGameTime()+300,"seal follows drain");
         var book=new ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
         SevenStarScrollHelper.setSkill(book,0,"series:balance");
@@ -257,10 +257,10 @@ public class BalanceCheck {
         t.assertTrue(!Balance.state(p).getBoolean("combo") && Balance.state(p).contains("ready"),"no shield, normal only");
         victim.invulnerableTime=0;
         p.attack(victim);
-        t.assertTrue(QiManager.getQi(p)==70 && QiManager.getQi(victim)==72,"normal cost and drain");
+        t.assertTrue(QiManager.getQi(p)==52 && QiManager.getQi(victim)==57,"normal cost and drain");
         victim.invulnerableTime=0;
         p.attack(victim);
-        t.assertTrue(QiManager.getQi(p)==70 && QiManager.getQi(victim)==72,"one hit only");
+        t.assertTrue(QiManager.getQi(p)==52 && QiManager.getQi(victim)==57,"one hit only");
         t.succeed();
     }
     @GameTest(template="spellcheck")

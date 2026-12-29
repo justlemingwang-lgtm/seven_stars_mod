@@ -71,7 +71,7 @@ public class TormentedWraithEntity extends Monster {
         if (!level().isClientSide() && tickCount == 1) {
             QiManager.setMaxQi(this, Stage2Constants.WRAITH_MAX_QI, true);
         }
-        if (!level().isClientSide() && tickCount % Stage2Constants.SOUL_LAMP_CHECK_INTERVAL == 0) {
+        if (!level().isClientSide() && (tickCount + getId()) % Stage2Constants.SOUL_LAMP_CHECK_INTERVAL == 0) {
             updateManifestedState();
         }
         if (!level().isClientSide() && rangedCooldown > 0) {
@@ -103,7 +103,7 @@ public class TormentedWraithEntity extends Monster {
         BlockPos center = blockPosition();
         boolean foundActiveLamp = false;
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
-            if (pos.distSqr(center) > radius * radius) {
+            if (pos.distSqr(center) > radius * radius || !level().hasChunkAt(pos)) {
                 continue;
             }
             BlockState state = level().getBlockState(pos);

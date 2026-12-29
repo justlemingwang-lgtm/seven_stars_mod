@@ -60,7 +60,7 @@ public class Arbiter extends Monster {
             if(--wind==0) {
                 entityData.set(STANCE,0);
                 rest=art==3?66:34;
-                if(art==3 && QiManager.consumeQi(this,30)) {
+                if(art==3 && QiManager.consumeQi(this,BalanceArt.FIST.qiCost())) {
                     Balance.fist(this);
                     s.putInt("shield",0);
                 } else if(d<3.55 && hasLineOfSight(t)) {
@@ -80,8 +80,8 @@ public class Arbiter extends Monster {
         entityData.set(STANCE,0);
         if(d>2.4 || !hasLineOfSight(t))getNavigation().moveTo(t,1.05);
         if(rest>0 || !hasLineOfSight(t))return;
-        boolean magic=QiManager.getQi(this)>=20 && (QiManager.getQi(this)*3>=QiManager.getMaxQi(this) || random.nextInt(4)==0);
-        if(s.getInt("shield")>0 && d<=5.5 && magic && QiManager.getQi(this)>=30){
+        boolean magic=QiManager.getQi(this)>=BalanceArt.SCALE.qiCost() && (QiManager.getQi(this)*3>=QiManager.getMaxQi(this) || random.nextInt(4)==0);
+        if(s.getInt("shield")>0 && d<=5.5 && magic && QiManager.getQi(this)>=BalanceArt.FIST.qiCost()){
             wind=26;entityData.set(STANCE,3);
             playSound(SoundEvents.BEACON_ACTIVATE,1,1.6f);
         } else if(guardDelay==0 && d<=5 && s.getLong("sealed")<=now) {

@@ -7,6 +7,102 @@ import net.minecraft.client.model.geom.builders.*;
 public final class CreatureLayers {
     private CreatureLayers() {}
 
+    public static LayerDefinition rune_beetle() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        root.addOrReplaceChild("shell", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-4F, -1F, -4F, 8F, 3F, 9F)
+                .texOffs(34, 0).addBox(-5F, -3F, -4F, 5F, 3F, 8F)
+                .texOffs(34, 0).addBox(0F, -3F, -4F, 5F, 3F, 8F)
+                .texOffs(78, 0).addBox(-2.5F, -3.5F, -2F, 5F, 1F, 1F)
+                .texOffs(98, 0).addBox(-1.5F, -3.5F, 0F, 3F, 1F, 1F)
+                .texOffs(120, 0).addBox(-0.5F, -3.5F, 2F, 1F, 1F, 1F),
+                PartPose.offsetAndRotation(0F, 20F, 1F, 0F, 0F, 0F));
+        root.addOrReplaceChild("leg0", CubeListBuilder.create()
+                .texOffs(90, 0).addBox(-2F, -1F, -1F, 2F, 2F, 2F)
+                .texOffs(114, 0).addBox(-3F, -1F, -1F, 1F, 4F, 2F),
+                PartPose.offsetAndRotation(-3F, 21F, -2F, 0F, 0.383972F, -0.20944F));
+        root.addOrReplaceChild("leg1", CubeListBuilder.create()
+                .texOffs(90, 0).addBox(-2F, -1F, -1F, 2F, 2F, 2F)
+                .texOffs(114, 0).addBox(-3F, -1F, -1F, 1F, 4F, 2F),
+                PartPose.offsetAndRotation(-3F, 21F, 1F, 0F, 0F, -0.20944F));
+        root.addOrReplaceChild("leg2", CubeListBuilder.create()
+                .texOffs(90, 0).addBox(-2F, -1F, -1F, 2F, 2F, 2F)
+                .texOffs(114, 0).addBox(-3F, -1F, -1F, 1F, 4F, 2F),
+                PartPose.offsetAndRotation(-3F, 21F, 4F, 0F, -0.383972F, -0.20944F));
+        root.addOrReplaceChild("leg3", CubeListBuilder.create()
+                .texOffs(90, 0).addBox(0F, -1F, -1F, 2F, 2F, 2F)
+                .texOffs(114, 0).addBox(2F, -1F, -1F, 1F, 4F, 2F),
+                PartPose.offsetAndRotation(3F, 21F, -2F, 0F, -0.383972F, 0.20944F));
+        root.addOrReplaceChild("leg4", CubeListBuilder.create()
+                .texOffs(90, 0).addBox(0F, -1F, -1F, 2F, 2F, 2F)
+                .texOffs(114, 0).addBox(2F, -1F, -1F, 1F, 4F, 2F),
+                PartPose.offsetAndRotation(3F, 21F, 1F, 0F, 0F, 0.20944F));
+        root.addOrReplaceChild("leg5", CubeListBuilder.create()
+                .texOffs(90, 0).addBox(0F, -1F, -1F, 2F, 2F, 2F)
+                .texOffs(114, 0).addBox(2F, -1F, -1F, 1F, 4F, 2F),
+                PartPose.offsetAndRotation(3F, 21F, 4F, 0F, 0.383972F, 0.20944F));
+        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
+                .texOffs(60, 0).addBox(-3F, -2F, -3F, 6F, 4F, 3F)
+                .texOffs(124, 0).addBox(-2.5F, -1F, -3.5F, 1F, 1F, 1F)
+                .texOffs(124, 0).addBox(1.5F, -1F, -3.5F, 1F, 1F, 1F),
+                PartPose.offsetAndRotation(0F, 21F, -3F, 0F, 0F, 0F));
+        head.addOrReplaceChild("right", CubeListBuilder.create()
+                .texOffs(106, 0).addBox(-0.5F, -1F, -3F, 1F, 2F, 3F),
+                PartPose.offsetAndRotation(-2F, 1F, -2F, 0F, 0.261799F, 0F));
+        head.addOrReplaceChild("left", CubeListBuilder.create()
+                .texOffs(106, 0).addBox(-0.5F, -1F, -3F, 1F, 2F, 3F),
+                PartPose.offsetAndRotation(2F, 1F, -2F, 0F, -0.261799F, 0F));
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    public static LayerDefinition lamp_keeper() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        root.addOrReplaceChild("torso", CubeListBuilder.create()
+                .texOffs(88, 0).addBox(-4F, -2F, -2F, 8F, 7F, 4F)
+                .texOffs(32, 0).addBox(-4.5F, 3F, -2.5F, 9F, 2F, 5F)
+                .texOffs(36, 12).addBox(-1F, 3F, -3F, 2F, 2F, 1F)
+                .texOffs(100, 11).addBox(-2F, 5F, -2.5F, 4F, 4F, 1F),
+                PartPose.offsetAndRotation(0F, 12F, 0F, 0F, 0F, 0F));
+        root.addOrReplaceChild("head", CubeListBuilder.create()
+                .texOffs(60, 0).addBox(-4F, -7F, -3F, 8F, 7F, 6F)
+                .texOffs(0, 0).addBox(-4.5F, -7.5F, -3.5F, 9F, 2F, 7F)
+                .texOffs(112, 7).addBox(-3F, -5F, -3.5F, 6F, 2F, 1F)
+                .texOffs(48, 7).addBox(-2.5F, -7F, -4F, 5F, 1F, 1F)
+                .texOffs(28, 12).addBox(-1.5F, -8F, -4F, 3F, 1F, 1F)
+                .texOffs(28, 9).addBox(-0.5F, -9F, -4F, 1F, 1F, 1F)
+                .texOffs(124, 10).addBox(-0.5F, -6F, -4F, 1F, 2F, 1F)
+                .texOffs(42, 12).addBox(-2.5F, -5F, -4F, 2F, 1F, 1F)
+                .texOffs(42, 12).addBox(0.5F, -5F, -4F, 2F, 1F, 1F),
+                PartPose.offsetAndRotation(0F, 10F, 0F, 0F, 0F, 0F));
+        root.addOrReplaceChild("right_leg", CubeListBuilder.create()
+                .texOffs(48, 9).addBox(-1.5F, 0F, -1.5F, 3F, 6F, 3F)
+                .texOffs(0, 9).addBox(-1.5F, 5F, -2.5F, 3F, 2F, 4F),
+                PartPose.offsetAndRotation(-2F, 17F, 0F, 0F, 0F, 0F));
+        root.addOrReplaceChild("right_arm", CubeListBuilder.create()
+                .texOffs(112, 10).addBox(-1.5F, -1F, -1.5F, 3F, 8F, 3F)
+                .texOffs(112, 0).addBox(-2F, -2F, -2F, 4F, 3F, 4F)
+                .texOffs(14, 9).addBox(-1.5F, 5F, -2F, 3F, 1F, 4F),
+                PartPose.offsetAndRotation(-5F, 12F, 0F, 0F, 0F, 0F));
+        root.addOrReplaceChild("left_leg", CubeListBuilder.create()
+                .texOffs(48, 9).addBox(-1.5F, 0F, -1.5F, 3F, 6F, 3F)
+                .texOffs(0, 9).addBox(-1.5F, 5F, -2.5F, 3F, 2F, 4F),
+                PartPose.offsetAndRotation(2F, 17F, 0F, 0F, 0F, 0F));
+        PartDefinition left_arm = root.addOrReplaceChild("left_arm", CubeListBuilder.create()
+                .texOffs(112, 10).addBox(-1.5F, -1F, -1.5F, 3F, 8F, 3F)
+                .texOffs(112, 0).addBox(-2F, -2F, -2F, 4F, 3F, 4F)
+                .texOffs(14, 9).addBox(-1.5F, 5F, -2F, 3F, 1F, 4F),
+                PartPose.offsetAndRotation(5F, 12F, 0F, 0F, 0F, 0F));
+        left_arm.addOrReplaceChild("lantern", CubeListBuilder.create()
+                .texOffs(60, 13).addBox(-0.5F, 0F, -0.5F, 1F, 3F, 1F)
+                .texOffs(32, 7).addBox(-2F, 2F, -2F, 4F, 1F, 4F)
+                .texOffs(88, 11).addBox(-1.5F, 3F, -1.5F, 3F, 3F, 3F)
+                .texOffs(32, 7).addBox(-2F, 6F, -2F, 4F, 1F, 4F),
+                PartPose.offsetAndRotation(0F, 7F, -1F, 0F, 0F, 0F));
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
     public static LayerDefinition star_mane_pegasus() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();

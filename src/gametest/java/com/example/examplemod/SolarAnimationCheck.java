@@ -1,5 +1,6 @@
 package com.example.examplemod.light;
 
+import com.example.examplemod.Config;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.balance.Balance;
 import com.example.examplemod.balance.Road;
@@ -50,7 +51,9 @@ public class SolarAnimationCheck {
                 if(!reserve){
                     t.assertTrue(boss.hit(p,2,0,false),"sweep rejected");
                     int spent=left-s.getInt("shield");
-                    t.assertTrue(spent>=3&&spent<=5,"ordinary strike did not pierce guard: "+spent);
+                    int min = Config.playerHurtQiLossMin / 2;
+                    int max = Math.max(min, Config.playerHurtQiLossMax / 2);
+                    t.assertTrue(spent>=min&&spent<=max,"ordinary strike did not pierce guard: "+spent);
                 }
                 SunHunt.seal(p);
                 for(var id:new String[]{SkillIds.GOAT_HORN,SkillIds.TRIANGLE,SkillIds.FULL_BOWL})
@@ -93,7 +96,7 @@ public class SolarAnimationCheck {
         for(int i=34;i<56;i++)boss.attack(l,target,Action.PLUNGE);
         t.assertTrue(boss.distanceToSqr(mark)<.05&&!boss.isNoGravity()&&boss.distanceToSqr(boss.center())>256,
             "missed fixed landing outside lamp: "+boss.position()+" vs "+mark);
-        t.assertTrue(QiManager.getQi(boss)==148,"wrong plunge cost");
+        t.assertTrue(QiManager.getQi(boss)==136,"wrong plunge cost");
         t.assertTrue(l.getBlockState(t.absolutePos(new BlockPos(7,2,3))).is(Blocks.STONE),"wall destroyed");
         boss.begin(Action.PLUNGE,target);
         for(int i=0;i<20;i++)boss.attack(l,target,Action.PLUNGE);
@@ -130,7 +133,7 @@ public class SolarAnimationCheck {
         target.setPos(anchor.add(0,0,4));
         for(int i=16;i<48;i++)boss.attack(l,target,Action.VERDICT);
         t.assertTrue(!boss.hunt.insideSeal(target)&&boss.mark().equals(anchor),"sigil chased after lock");
-        t.assertTrue(QiManager.getQi(boss)==124,"wrong seal cost");
+        t.assertTrue(QiManager.getQi(boss)==108,"wrong seal cost");
         target.setPos(anchor.add(0,0,2));
         for(int i=1;i<=3;i++)t.setBlock(new BlockPos(7,i,3),Blocks.STONE);
         t.assertTrue(!boss.hunt.insideSeal(target),"local cover ignored");
@@ -168,7 +171,7 @@ public class SolarAnimationCheck {
         boss.begin(Action.BEAM,target);
         for(int i=0;i<20;i++)boss.attack(t.getLevel(),target,Action.BEAM);
         t.assertTrue(boss.released()&&boss.move()==Action.IDLE&&boss.motion()==Action.BEAM,"lost follow-through");
-        t.assertTrue(QiManager.getQi(boss)==158,"beam charge");
+        t.assertTrue(QiManager.getQi(boss)==148,"beam charge");
         var point=boss.impact();
         boss.setPos(boss.position().add(.2,0,0));
         t.assertTrue(boss.impact().equals(point),"strike moved with caster");

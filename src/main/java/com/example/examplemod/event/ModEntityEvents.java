@@ -8,6 +8,7 @@ import com.example.examplemod.entity.CultistEchoEntity;
 import com.example.examplemod.entity.FrostShellSilverfishEntity;
 import com.example.examplemod.entity.GoatHunterButcherEntity;
 import com.example.examplemod.entity.StarManePegasusEntity;
+import com.example.examplemod.entity.TownMob;
 import com.example.examplemod.entity.TormentedWraithEntity;
 import com.example.examplemod.entity.AzureDragonEntity;
 import com.example.examplemod.registry.ModEntities;
@@ -33,6 +34,8 @@ public class ModEntityEvents {
         event.put(ModEntities.CHAIN_WARDEN.get(), com.example.examplemod.relic.ChainWarden.attributes().build());
         event.put(ModEntities.ALTAR_CULTIST.get(), AltarCultistEntity.createAttributes().build());
         event.put(ModEntities.GOAT_HUNTER_BUTCHER.get(), GoatHunterButcherEntity.createAttributes().build());
+        event.put(ModEntities.RUNE_BEETLE.get(), TownMob.Beetle.attributes().build());
+        event.put(ModEntities.LAMP_KEEPER.get(), TownMob.Keeper.attributes().build());
         event.put(ModEntities.TORMENTED_WRAITH.get(), TormentedWraithEntity.createAttributes().build());
         event.put(ModEntities.AZURE_DRAGON.get(), AzureDragonEntity.createAttributes().build());
     }

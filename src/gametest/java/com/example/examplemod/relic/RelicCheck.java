@@ -103,12 +103,12 @@ public class RelicCheck {
             for (int i = 0; i < 18; i++) w.aiStep();
             test.assertTrue(p.getHealth() == 7 && QiManager.getQi(p) == 88 && !BowlItem.canActivate(p),
                     "Sweep should seal and drain on the first hit");
-            QiManager.setQi(w, 23);
+            QiManager.setQi(w, 35);
             p.setPos(w.position().add(12, 0, 0));
             for (int i = 0; i < 21; i++) w.aiStep();
-            test.assertTrue(w.moveType() == ChainWarden.Move.SEEK && QiManager.getQi(w) == 23,
+            test.assertTrue(w.moveType() == ChainWarden.Move.SEEK && QiManager.getQi(w) == 35,
                     "Warden cast without enough Qi");
-            QiManager.setQi(w, 24);
+            QiManager.setQi(w, 36);
             w.aiStep();
             test.assertTrue(w.moveType() == ChainWarden.Move.PYRE && QiManager.getQi(w) == 0, "Missing sweep follow-up");
         } finally {
@@ -256,7 +256,7 @@ public class RelicCheck {
         CuriosApi.getCuriosInventory(spare).resolve().orElseThrow().setEquippedCurio(QiDamageRules.SLOT, 0,
                 new ItemStack(ModItems.TRIANGLE_ARMOR.get()));
         w.fight(group);
-        test.assertTrue(w.moveType() == ChainWarden.Move.PYRE && QiManager.getQi(w) == 76, "Spell did not consume Qi");
+        test.assertTrue(w.moveType() == ChainWarden.Move.PYRE && QiManager.getQi(w) == 64, "Spell did not consume Qi");
         dodger.setPos(dodger.position().add(3, 0, 0));
         for (int i = 0; i < ChainWarden.PYRE_TICKS - 1; i++) w.fight(group);
         test.assertTrue(p.getHealth() == 20, "Early detonation");
@@ -307,8 +307,8 @@ public class RelicCheck {
             var pillar = guard.pillar();
             ChainLinks.whip(p, guard);
             test.assertTrue(pillar.isRemoved(), "Broken ring left a pillar");
-            test.assertTrue(guard.moveType() == ChainWarden.Move.KNEEL && QiManager.getQi(guard) == 62,
-                    "Whip should break the ring and drain 8 + 30 Qi once");
+            test.assertTrue(guard.moveType() == ChainWarden.Move.KNEEL && QiManager.getQi(guard) == 58,
+                    "Whip should break the ring and drain 12 + 30 Qi once");
             // Leaving the room clears the duel without spending this ship's first victory.
             p.setPos(Vec3.atBottomCenterOf(trial.local(0, 2, 1)));
             trial.tick();
@@ -541,12 +541,14 @@ public class RelicCheck {
         p.getInventory().setItem(5, scroll);
         SkillManager.grantSkillDirect(p, RelicSkill.WHIP.id());
         SevenStarScrollHelper.setSkill(scroll, 0, SkillEntryHelper.seriesEntry(SkillSeries.IRON_CHAIN));
+        SkillManager.castSlot(p, 0, SkillRank.NORMAL);
+        test.assertTrue(QiManager.getQi(p) == 100, "Empty whip consumed Qi");
         var mob = test.spawn(EntityType.ZOMBIE, new Vec3(4.5, 1, 6.5));
         mob.setNoAi(true);
         QiManager.setQi(mob, 100);
         SkillManager.castSlot(p, 0, SkillRank.NORMAL);
         test.assertTrue(p.getMainHandItem().isEmpty() && mob.getActiveEffects().isEmpty()
-                && QiManager.getQi(mob) == 92, "Empty hand wheel cast failed");
+                && QiManager.getQi(mob) == 88 && QiManager.getQi(p) == 88, "Empty hand wheel cast failed");
         var other = test.spawn(EntityType.ZOMBIE, new Vec3(7.5, 1, 4.5));
         other.setNoAi(true);
         QiManager.setQi(other, 100);
@@ -555,8 +557,8 @@ public class RelicCheck {
         test.assertTrue(QiManager.getQi(p) == 100, "First hook charged Qi");
         p.setYRot(-90);
         SkillManager.castSlot(p, 0, SkillRank.ULTIMATE);
-        test.assertTrue(QiManager.getQi(p) == 55 && QiManager.getQi(other) == 55
-                && QiManager.getQi(mob) == 47, "Bond did not charge both targets once");
+        test.assertTrue(QiManager.getQi(p) == 32 && QiManager.getQi(other) == 52
+                && QiManager.getQi(mob) == 40, "Bond did not charge both targets once");
         test.succeed();
     }
 

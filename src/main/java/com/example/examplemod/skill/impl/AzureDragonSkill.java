@@ -44,9 +44,9 @@ public record AzureDragonSkill(SkillRank rank) implements Skill {
 
     public static int cost(SkillRank rank) {
         return switch (rank) {
-            case NORMAL -> 12;
-            case MEDIUM -> 36;
-            case ULTIMATE -> 70;
+            case NORMAL -> 22;
+            case MEDIUM -> 58;
+            case ULTIMATE -> 90;
         };
     }
 

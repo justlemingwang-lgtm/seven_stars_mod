@@ -3,6 +3,10 @@ package com.example.examplemod.light;
 import com.example.examplemod.qi.QiManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -26,7 +30,7 @@ import net.minecraft.world.level.levelgen.structure.*;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import static net.minecraft.world.level.block.Blocks.*;
 
-final class Cathedral extends Structure {
+public final class Cathedral extends Structure {
     static final Codec<Cathedral> CODEC=simpleCodec(Cathedral::new);
     // Offsets relative to the lamp. Used for both construction and activation.
     static final int[][] CAGES={{-42,10,-10},{0,0,-29},{33,3,0},{6,-8,23}};
@@ -34,12 +38,65 @@ final class Cathedral extends Structure {
             {38,3,4,3},{-6,-8,23,0},{-7,0,29,2},{-33,0,7,0}};
     Cathedral(StructureSettings s){super(s);}
     public StructureType<?> type(){return SITE.get();}
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("sevenstars","holy_cathedral");
+    private static final int FLOOR = 43;
+
+    private static BoundingBox bounds(BlockPos p) {
+        return new BoundingBox(p.getX()-52,p.getY()-14,p.getZ()-36,p.getX()+52,p.getY()+65,p.getZ()+36);
+    }
+
+    // Probe the same random-spread cells as the generator, without requesting any neighboring chunks.
+    private static boolean nearby(GenerationContext c, StructureSet set, int radius, Predicate<ChunkPos> conflict) {
+        if (set == null || !(set.placement() instanceof RandomSpreadStructurePlacement spread)) return false;
+        int step = spread.spacing(), x = c.chunkPos().x, z = c.chunkPos().z;
+        for (int i = Math.floorDiv(x-radius,step); i <= Math.floorDiv(x+radius,step); i++) {
+            for (int k = Math.floorDiv(z-radius,step); k <= Math.floorDiv(z+radius,step); k++) {
+                ChunkPos pos = spread.getPotentialStructureChunk(c.seed(),i*step,k*step);
+                if (Math.abs(pos.x-x) <= radius && Math.abs(pos.z-z) <= radius && conflict.test(pos)) return true;
+            }
+        }
+        return false;
+    }
+
+    // Road sites yield to the hall, including outlying markers up to 87 blocks from the site.
+    public static boolean reserved(GenerationContext c, BoundingBox piece) {
+        var hall = c.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ID);
+        var set = c.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(ID);
+        return hall != null && nearby(c,set,10,chunk -> {
+            var p = chunk.getMiddleBlockPosition(FLOOR);
+            return bounds(p).inflatedBy(2).intersects(piece) && hall.biomes().contains(c.biomeSource().getNoiseBiome(
+                    QuartPos.fromBlock(p.getX()), QuartPos.fromBlock(FLOOR), QuartPos.fromBlock(p.getZ()), c.randomState().sampler()));
+        });
+    }
+
+    private static boolean overlaps(GenerationContext c, StructureSet set, int radius, BoundingBox hall) {
+        return nearby(c,set,radius,chunk -> {
+            for (var entry : set.structures()) {
+                Structure other = entry.structure().value();
+                if (other instanceof Cathedral) continue;
+                // Use a private random stream. Never advance the candidate hall's generation random.
+                var probe = new GenerationContext(c.registryAccess(),c.chunkGenerator(),c.biomeSource(),c.randomState(),
+                        c.structureTemplateManager(),c.seed(),chunk,c.heightAccessor(),other.biomes()::contains);
+                var point = other.findValidGenerationPoint(probe);
+                if (point.isPresent() && point.get().getPiecesBuilder().findCollisionPiece(hall) != null) return true;
+            }
+            return false;
+        });
+    }
+
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext c){
-        var pos=c.chunkPos().getMiddleBlockPosition(43);
+        var pos=c.chunkPos().getMiddleBlockPosition(FLOOR);
+        if (!c.validBiome().test(c.biomeSource().getNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(FLOOR),
+                QuartPos.fromBlock(pos.getZ()), c.randomState().sampler()))) return Optional.empty();
+        var sets = c.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+        var hall = bounds(pos).inflatedBy(2);
+        if (overlaps(c, sets.get(BuiltinStructureSets.NETHER_COMPLEXES), 13, hall)
+                || overlaps(c, sets.get(BuiltinStructureSets.RUINED_PORTALS), 6, hall.inflatedBy(12))
+                || overlaps(c, sets.get(BuiltinStructureSets.NETHER_FOSSILS), 5, hall)) return Optional.empty();
         return Optional.of(new GenerationStub(pos,b->b.addPiece(new Hall(pos))));
     }
     static final class Hall extends StructurePiece{
-        Hall(BlockPos p){super(PIECE.get(),0,new BoundingBox(p.getX()-52,p.getY()-14,p.getZ()-36,p.getX()+52,p.getY()+65,p.getZ()+36));}
+        Hall(BlockPos p){super(PIECE.get(),0,Cathedral.bounds(p));}
         Hall(CompoundTag tag){super(PIECE.get(),tag);}
         protected void addAdditionalSaveData(StructurePieceSerializationContext c,CompoundTag tag){}
         public void postProcess(WorldGenLevel l, StructureManager m, ChunkGenerator gen, RandomSource r,BoundingBox clip,ChunkPos chunk,BlockPos pivot){

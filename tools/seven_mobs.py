@@ -22,6 +22,54 @@ def bone(name, p=(0, 0, 0), r=(0, 0, 0), parent='root'):
     return box
 
 
+def rune_beetle():
+    box = bone('shell',(0,20,1))
+    box('coal',-4,-1,-4,8,3,9)
+    for side, sign in enumerate((-1,1)):
+        box('patina',-5 if sign<0 else 0,-3,-4,5,3,8)
+        for n in range(3):
+            leg = bone('leg'+str(3*side+n),(3*sign,21,3*n-2),(0,sign*(n-1)*22,sign*12))
+            leg('gold',-2 if sign<0 else 0,-1,-1,2,2,2)
+            leg('coal',-3 if sign<0 else 2,-1,-1,1,4,2)
+    for n in range(3):
+        box('gem',n-2.5,-3.5,2*n-2,5-2*n,1,1)
+    head = bone('head',(0,21,-3))
+    head('shroud',-3,-2,-3,6,4,3)
+    for sign, name in SIDES:
+        head('ember',sign*2-0.5,-1,-3.5,1,1,1)
+        jaw = bone(name,(2*sign,1,-2),(0,-sign*15,0),'head')
+        jaw('gold',-0.5,-1,-3,1,2,3)
+
+
+def lamp_keeper():
+    box = bone('torso',(0,12,0))
+    box('clay',-4,-2,-2,8,7,4)
+    box('patina',-4.5,3,-2.5,9,2,5)
+    box('gold',-1,3,-3,2,2,1)
+    box('sigil',-2,5,-2.5,4,4,1)
+    head = bone('head',(0,10,0))
+    head('clay',-4,-7,-3,8,7,6)
+    head('patina',-4.5,-7.5,-3.5,9,2,7)
+    head('ink',-3,-5,-3.5,6,2,1)
+    for n in range(3):
+        head('gold',n-2.5,-7-n,-4,5-2*n,1,1)
+    head('gem',-0.5,-6,-4,1,2,1)
+    for sign, name in SIDES:
+        head('mist',sign*1.5-1,-5,-4,2,1,1)
+        leg = bone(name+'_leg',(sign*2,17,0))
+        leg('clay',-1.5,0,-1.5,3,6,3)
+        leg('coal',-1.5,5,-2.5,3,2,4)
+        arm = bone(name+'_arm',(sign*5,12,0))
+        arm('clay',-1.5,-1,-1.5,3,8,3)
+        arm('patina',-2,-2,-2,4,3,4)
+        arm('gold',-1.5,5,-2,3,1,4)
+    lamp = bone('lantern',(0,7,-1),parent='left_arm')
+    lamp('chain',-0.5,0,-0.5,1,3,1)
+    lamp('gold',-2,2,-2,4,1,4)
+    lamp('gem',-1.5,3,-1.5,3,3,3)
+    lamp('gold',-2,6,-2,4,1,4)
+
+
 def pegasus():
     b = bone('body')
     b('snow', -5, 1, -10, 10, 10, 21)
@@ -207,6 +255,7 @@ def humanoid(kind):
 
 # Four-step local ramps are interpolated per texel, with separate trim, eye and textile motifs.
 colors = {
+    'clay':'461f21 954534 c97b51 ffcd8a', 'patina':'112632 1e555e 4e9988 a1dfc5',
     'snow':'7295bc c3d6e9 f4f6ff ffffff', 'mane':'141b4b 333777 665ec1 95cffe',
     'starlight':'202960 525ec7 8eabff c6ffff', 'plume':'384e98 78adf4 b2e7ff f1fcff',
     'feather':'607fbd a4bdec d8eeff ffffff', 'ear':'9f7796 fbd0cb e8e5ff ffffff',
@@ -362,7 +411,7 @@ def layer(name):
     return '\n'.join(lines).replace(')\n                , PartPose', '),\n                PartPose')
 
 
-ANIMALS = {'star_mane_pegasus':pegasus, 'black_mane_hound':hound, 'frost_shell_silverfish':silverfish}
+ANIMALS = {'rune_beetle':rune_beetle, 'lamp_keeper':lamp_keeper, 'star_mane_pegasus':pegasus, 'black_mane_hound':hound, 'frost_shell_silverfish':silverfish}
 PEOPLE = {'ancient_cultist':'ancient', 'altar_cultist':'altar', 'cultist_echo':'echo',
           'goat_hunter_butcher':'butcher', 'tormented_wraith':'wraith'}
 

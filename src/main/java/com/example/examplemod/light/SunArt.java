@@ -31,9 +31,9 @@ import java.util.*;
 
 @Mod.EventBusSubscriber(modid="sevenstars")
 public enum SunArt implements Skill {
-    RAY("radiant_wave",8,12,SkillRank.NORMAL),
+    RAY("radiant_wave",20,12,SkillRank.NORMAL),
     SUN("holy_sun",0,440,SkillRank.MEDIUM),
-    STAR("star_beam",48,240,SkillRank.ULTIMATE);
+    STAR("star_beam",72,240,SkillRank.ULTIMATE);
     private final String key;
     private final int cost,cd;
     private final SkillRank rank;
@@ -52,7 +52,7 @@ public enum SunArt implements Skill {
     public List<ItemStack> unlockCost(){return List.of();}
     public boolean cast(ServerPlayer p){
         if(this==SUN)sun(p,12,120);
-        else if(this==RAY)LightWaveProjectileEntity.castBeam(p,8,9);
+        else if(this==RAY)LightWaveProjectileEntity.castBeam(p,8,9,16);
         return true;
     }
     public static boolean reward(ServerPlayer p){
@@ -134,7 +134,7 @@ public enum SunArt implements Skill {
             return;
         }
         WIND.remove(p);
-        boolean fire=!stop&&QiManager.consumeQi(p,48);
+        boolean fire=!stop&&QiManager.consumeQi(p,STAR.qiCost());
         if(!SkillManager.hasCooldownOverride(p)){
             int ticks=fire?240:40;
             SkillManager.getData(p).ifPresent(d->d.setCooldown(STAR.id(),l.getGameTime()+ticks));
@@ -149,7 +149,7 @@ public enum SunArt implements Skill {
                 float dmg=count==0?22:14;
                 if(t instanceof TormentedWraithEntity w&&w.isManifested())dmg*=1.5f;
                 if(!SkillManager.applySkillDamage(p,t,dmg))continue;
-                SkillManager.applySkillQiDrain(p,t,count==0?34:18);
+                SkillManager.applySkillQiDrain(p,t,count==0?48:24);
                 if(t instanceof Player player)SkillDisableManager.disableSkill(player,SkillIds.TRIANGLE,160);
                 if(++count==5)break;
             }

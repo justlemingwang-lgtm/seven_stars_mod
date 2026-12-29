@@ -1,6 +1,7 @@
 package com.example.examplemod.entity;
 
 import com.example.examplemod.network.ModNetwork;
+import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.network.QinglongIllusionPacket;
 import com.example.examplemod.registry.ModBlocks;
 import com.example.examplemod.registry.ModEntities;
@@ -524,7 +525,13 @@ public class AzureDragonEntity extends Monster {
         startAttack(selected);
     }
 
-    private static void addWeighted(List<AzureDragonAttackType> pool, AzureDragonAttackType type, int weight) {
+    private static final int AZURE_BREATH_COST = 30;
+
+    private void addWeighted(List<AzureDragonAttackType> pool, AzureDragonAttackType type, int weight) {
+        if (type == AzureDragonAttackType.AZURE_BREATH) {
+            int qi = QiManager.getQi(this);
+            if (qi < AZURE_BREATH_COST || (qi * 3 < QiManager.getMaxQi(this) && random.nextInt(4) != 0)) return;
+        }
         for (int index = 0; index < weight; index++) pool.add(type);
     }
 
@@ -636,6 +643,10 @@ public class AzureDragonEntity extends Monster {
             }
             case AZURE_BREATH -> {
                 int activeTick = tick - Stage3Constants.AZURE_BREATH_WINDUP;
+                if (activeTick == 0 && !QiManager.consumeQi(this, AZURE_BREATH_COST)) {
+                    finishAttack();
+                    return;
+                }
                 if (activeTick >= 0 && activeTick < Stage3Constants.AZURE_BREATH_ACTIVE) {
                     tickBreath(target, true, activeTick);
                 }

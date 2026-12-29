@@ -68,6 +68,11 @@ public class ExampleMod
         modEventBus.addListener(this::addCreative);
 
         // Register our mod's ForgeConfigSpec so that Forge can create and load the config file for us
+        try {
+            Config.migrateQiCosts(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve(MODID + "-common.toml"));
+        } catch (java.io.IOException | RuntimeException ex) {
+            LOGGER.warn("Cannot migrate Qi costs. Loading the existing configuration.", ex);
+        }
         context.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
     }

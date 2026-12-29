@@ -11,9 +11,11 @@ public final class GoatHornSpikeCaster {
 
     public static boolean cast(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        var volley = new GoatHornSpikeProjectileEntity.Volley();
         for (int i = 0; i < Stage2Constants.GOAT_HORN_SPIKES_COUNT; i++) {
             GoatHornSpikeProjectileEntity projectile = new GoatHornSpikeProjectileEntity(ModEntities.GOAT_HORN_SPIKE_PROJECTILE.get(), level);
             projectile.setOwner(player);
+            projectile.setVolley(volley);
             projectile.setPos(player.getX(), player.getEyeY() - 0.15D, player.getZ());
             projectile.setSkillValues(Stage2Constants.GOAT_HORN_SPIKE_DAMAGE, Stage2Constants.GOAT_HORN_SPIKE_RANGE, Stage2Constants.GOAT_HORN_SPIKE_DRAIN_QI);
             float yaw = player.getYRot() + (player.getRandom().nextFloat() * 2.0F - 1.0F) * Stage2Constants.GOAT_HORN_SPIKE_SPREAD_DEGREES;

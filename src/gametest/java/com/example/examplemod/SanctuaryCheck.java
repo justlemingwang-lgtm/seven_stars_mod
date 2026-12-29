@@ -7,6 +7,7 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
@@ -18,6 +19,28 @@ import static com.example.examplemod.light.Radiance.*;
 @GameTestHolder("sevenstars")
 @PrefixGameTestTemplate(false)
 public class SanctuaryCheck {
+    @GameTest(batch="sanctuary",template="spellcheck")
+    public static void bossesCannotBoardBoats(GameTestHelper t){
+        var level=t.getLevel();
+        var sun=BOSS.get().create(level);
+        var dragon=ModEntities.AZURE_DRAGON.get().create(level);
+        var guard=GUARD.get().create(level);
+        for(var boat:java.util.List.of(EntityType.BOAT.create(level),EntityType.CHEST_BOAT.create(level),
+                HULL.get().create(level),HOLD.get().create(level))){
+            for(var boss:java.util.List.of(sun,dragon)){
+                t.assertTrue(!boss.startRiding(boat) && !boss.startRiding(boat,true),"boss boarded "+boat.getType());
+                t.assertTrue(!boss.isPassenger() && boat.getPassengers().isEmpty(),"blocked mount took a seat");
+            }
+            var mob=EntityType.ZOMBIE.create(level);
+            t.assertTrue(mob.startRiding(boat),"ordinary passengers blocked");
+            mob.stopRiding();
+            t.assertTrue(boat.getPassengers().isEmpty(),"dismount blocked");
+        }
+        t.assertTrue(guard.startRiding(EntityType.BOAT.create(level)),"guard mistaken for the boss");
+        t.assertTrue(sun.startRiding(EntityType.MINECART.create(level),true),"unrelated vehicle blocked");
+        t.succeed();
+    }
+
     @GameTest(batch="sanctuary",template="spellcheck",timeoutTicks=500)
     public static void cathedralGeneration(GameTestHelper t){
         var l=t.getLevel().getServer().getLevel(Level.NETHER);
@@ -28,6 +51,23 @@ public class SanctuaryCheck {
         t.assertTrue(pair!=null,"no cathedral in Nether");
         var pos=new net.minecraft.world.level.ChunkPos(pair.getFirst()).getMiddleBlockPosition(43);
         l.getChunkAt(pos);
+        var manager = l.structureManager();
+        var start = manager.getStructureAt(pos, target.value());
+        t.assertTrue(start.isValid(), "Invalid cathedral start");
+        var bounds = start.getBoundingBox();
+        var seen = new java.util.HashSet<net.minecraft.world.level.levelgen.structure.StructureStart>();
+        for (int x = bounds.minX() >> 4; x <= bounds.maxX() >> 4; x++) {
+            for (int z = bounds.minZ() >> 4; z <= bounds.maxZ() >> 4; z++) {
+                var chunk = new net.minecraft.world.level.ChunkPos(x,z);
+                for (var other : manager.startsForStructure(chunk, s -> s != target.value())) {
+                    if (!seen.add(other)) continue;
+                    for (var piece : other.getPieces()) {
+                        t.assertTrue(!piece.getBoundingBox().intersects(bounds),
+                                "Cathedral overlaps " + registry.getKey(other.getStructure()) + " at " + pos);
+                    }
+                }
+            }
+        }
         t.assertTrue(l.getBlockEntity(pos) instanceof Lamp.Heart,"lamp missing at "+pos);
         for(var a:Cathedral.CAGES){
             var p=pos.offset(a[0],a[1],a[2]);

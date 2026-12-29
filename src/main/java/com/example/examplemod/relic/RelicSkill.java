@@ -24,12 +24,12 @@ public enum RelicSkill implements Skill {
     public Component description() { return Component.translatable("skill.sevenstars." + id + ".desc"); }
     public ItemStack icon() { return new ItemStack(this == BOWL ? ModItems.POTTERY_BOWL.get() : ModItems.IRON_CHAIN.get()); }
     public List<ItemStack> unlockCost() { return this == BOWL ? List.of(icon()) : List.of(); }
-    public int qiCost() { return this == BOND ? 45 : 0; }
+    public int qiCost() { return switch (this) { case BOWL -> 0; case WHIP -> 12; case BOND -> 68; }; }
     public int cooldownTicks() { return ticks; }
 
     public boolean canCast(ServerPlayer player) {
         if (this == BOWL) return BowlItem.canActivate(player);
-        return this != BOND || ChainLinks.select(player);
+        return this == WHIP ? ChainLinks.canWhip(player, ChainLinks.aim(player, 3.5)) : ChainLinks.select(player);
     }
 
     public boolean cast(ServerPlayer player) {

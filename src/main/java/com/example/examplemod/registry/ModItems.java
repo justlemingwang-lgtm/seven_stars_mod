@@ -227,6 +227,10 @@ public class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.ALTAR_CULTIST, 0x241A32, 0xE0B85A, new Item.Properties()));
     public static final RegistryObject<Item> GOAT_HUNTER_BUTCHER_SPAWN_EGG = ITEMS.register("goat_hunter_butcher_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.GOAT_HUNTER_BUTCHER, 0x4A1A1A, 0xD0C0A0, new Item.Properties()));
+    public static final RegistryObject<Item> RUNE_BEETLE_SPAWN_EGG = ITEMS.register("rune_beetle_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.RUNE_BEETLE, 0x273942, 0x43DABA, new Item.Properties()));
+    public static final RegistryObject<Item> LAMP_KEEPER_SPAWN_EGG = ITEMS.register("lamp_keeper_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LAMP_KEEPER, 0x884734, 0x75EBE6, new Item.Properties()));
     public static final RegistryObject<Item> TORMENTED_WRAITH_SPAWN_EGG = ITEMS.register("tormented_wraith_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.TORMENTED_WRAITH, 0x283044, 0xA7F3FF, new Item.Properties()));
 

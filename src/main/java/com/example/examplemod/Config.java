@@ -1,5 +1,12 @@
 package com.example.examplemod;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.toml.TomlParser;
+import com.electronwill.nightconfig.toml.TomlWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -137,7 +144,8 @@ public class Config
             .comment("Reserved duration for a future player Qi collapse protection window.")
             .defineInRange("combat.qiCollapseProtectionTicks", 0, 0, Integer.MAX_VALUE);
 
-    private static final ForgeConfigSpec.IntValue LIGHT_WAVE_QI_COST = BUILDER.defineInRange("skill.lightWaveQiCost", 8, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue LIGHT_WAVE_DRAIN_QI = BUILDER.defineInRange("skill.lightWaveDrainQi", 12, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue LIGHT_WAVE_QI_COST = BUILDER.defineInRange("skill.lightWaveQiCost", 16, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue LIGHT_WAVE_DAMAGE = BUILDER.defineInRange("skill.lightWaveDamage", 6.0D, 0.0D, Double.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue LIGHT_WAVE_COOLDOWN_TICKS = BUILDER.defineInRange("skill.lightWaveCooldownTicks", 12, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue LIGHT_WAVE_RANGE = BUILDER.defineInRange("skill.lightWaveRange", 5.0D, 1.0D, 5.0D);
@@ -148,50 +156,50 @@ public class Config
     private static final ForgeConfigSpec.IntValue SEVEN_STAR_INTERRUPT_WINDOW_TICKS = BUILDER.defineInRange("skill.sevenStarInterruptWindowTicks", 12, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue SEVEN_STAR_RECOVER_PERCENT = BUILDER.defineInRange("skill.sevenStarRecoverPercent", 0.3D, 0.0D, 1.0D);
 
-    private static final ForgeConfigSpec.IntValue SIX_MERIDIAN_SWORD_QI_COST = BUILDER.defineInRange("skill.sixMeridianSwordQiCost", 22, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue SIX_MERIDIAN_SWORD_QI_COST = BUILDER.defineInRange("skill.sixMeridianSwordQiCost", 36, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue SIX_MERIDIAN_SWORD_DAMAGE = BUILDER.defineInRange("skill.sixMeridianSwordDamage", 12.0D, 0.0D, Double.MAX_VALUE);
-    private static final ForgeConfigSpec.IntValue SIX_MERIDIAN_SWORD_DRAIN_QI = BUILDER.defineInRange("skill.sixMeridianSwordDrainQi", 20, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue SIX_MERIDIAN_SWORD_DRAIN_QI = BUILDER.defineInRange("skill.sixMeridianSwordDrainQi", 24, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue SIX_MERIDIAN_SWORD_COOLDOWN_TICKS = BUILDER.defineInRange("skill.sixMeridianSwordCooldownTicks", 13, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue SIX_MERIDIAN_SWORD_RANGE = BUILDER.defineInRange("skill.sixMeridianSwordRange", 2.0D, 1.0D, 2.0D);
     private static final ForgeConfigSpec.DoubleValue SIX_MERIDIAN_SWORD_SELF_RECOVER_RATIO = BUILDER.defineInRange("skill.sixMeridianSwordSelfRecoverRatio", 0.5D, 0.0D, 1.0D);
 
-    private static final ForgeConfigSpec.IntValue GOLDEN_FINGER_QI_COST = BUILDER.defineInRange("skill.goldenFingerQiCost", 32, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue GOLDEN_FINGER_QI_COST = BUILDER.defineInRange("skill.goldenFingerQiCost", 48, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue GOLDEN_FINGER_DAMAGE = BUILDER.defineInRange("skill.goldenFingerDamage", 14.0D, 0.0D, Double.MAX_VALUE);
-    private static final ForgeConfigSpec.IntValue GOLDEN_FINGER_DRAIN_QI = BUILDER.defineInRange("skill.goldenFingerDrainQi", 40, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue GOLDEN_FINGER_DRAIN_QI = BUILDER.defineInRange("skill.goldenFingerDrainQi", 56, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue GOLDEN_FINGER_COOLDOWN_TICKS = BUILDER.defineInRange("skill.goldenFingerCooldownTicks", 70, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue GOLDEN_FINGER_RANGE = BUILDER.defineInRange("skill.goldenFingerRange", 16.0D, 1.0D, 128.0D);
 
-    private static final ForgeConfigSpec.IntValue PEGASUS_STEP_QI_COST = BUILDER.defineInRange("skill.pegasusStepQiCost", 16, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue PEGASUS_STEP_QI_COST = BUILDER.defineInRange("skill.pegasusStepQiCost", 28, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue PEGASUS_STEP_COOLDOWN_TICKS = BUILDER.defineInRange("skill.pegasusStepCooldownTicks", 13, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue PEGASUS_STEP_DISTANCE = BUILDER.defineInRange("skill.pegasusStepDistance", 8.0D, 1.0D, 32.0D);
     private static final ForgeConfigSpec.IntValue PEGASUS_STEP_DURATION_TICKS = BUILDER.defineInRange("skill.pegasusStepDurationTicks", 8, 1, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue PEGASUS_STEP_DAMAGE = BUILDER.defineInRange("skill.pegasusStepDamage", 6.0D, 0.0D, Double.MAX_VALUE);
-    private static final ForgeConfigSpec.IntValue PEGASUS_STEP_DRAIN_QI = BUILDER.defineInRange("skill.pegasusStepDrainQi", 10, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue PEGASUS_STEP_DRAIN_QI = BUILDER.defineInRange("skill.pegasusStepDrainQi", 16, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue PEGASUS_STEP_HIT_RECOVER_QI = BUILDER.defineInRange("skill.pegasusStepHitRecoverQi", 10, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue PEGASUS_STEP_FALL_PROTECTION_TICKS = BUILDER.defineInRange("skill.pegasusStepFallProtectionTicks", 40, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue PEGASUS_STEP_SPEED_BUFF_TICKS = BUILDER.defineInRange("skill.pegasusStepSpeedBuffTicks", 40, 0, Integer.MAX_VALUE);
 
-    private static final ForgeConfigSpec.IntValue ICE_DIPPER_QI_COST = BUILDER.defineInRange("skill.iceDipperQiCost", 12, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue ICE_DIPPER_QI_COST = BUILDER.defineInRange("skill.iceDipperQiCost", 8, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue ICE_DIPPER_COOLDOWN_TICKS = BUILDER.defineInRange("skill.iceDipperCooldownTicks", 18, 0, Integer.MAX_VALUE);
-    private static final ForgeConfigSpec.DoubleValue ICE_DIPPER_MIN_DAMAGE = BUILDER.defineInRange("skill.iceDipperMinDamage", 5.0D, 0.0D, Double.MAX_VALUE);
-    private static final ForgeConfigSpec.DoubleValue ICE_DIPPER_MAX_DAMAGE = BUILDER.defineInRange("skill.iceDipperMaxDamage", 11.0D, 0.0D, Double.MAX_VALUE);
+    private static final ForgeConfigSpec.DoubleValue ICE_DIPPER_MIN_DAMAGE = BUILDER.defineInRange("skill.iceDipperMinDamage", 6.0D, 0.0D, Double.MAX_VALUE);
+    private static final ForgeConfigSpec.DoubleValue ICE_DIPPER_MAX_DAMAGE = BUILDER.defineInRange("skill.iceDipperMaxDamage", 12.0D, 0.0D, Double.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue ICE_DIPPER_CHARGE_TICKS = BUILDER.defineInRange("skill.iceDipperChargeTicks", 80, 1, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue ICE_DIPPER_RANGE = BUILDER.defineInRange("skill.iceDipperRange", 14.0D, 1.0D, 128.0D);
     private static final ForgeConfigSpec.DoubleValue ICE_DIPPER_PROJECTILE_SPEED = BUILDER.defineInRange("skill.iceDipperProjectileSpeed", 0.9D, 0.1D, 8.0D);
-    private static final ForgeConfigSpec.IntValue ICE_DIPPER_DRAIN_QI = BUILDER.defineInRange("skill.iceDipperDrainQi", 8, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue ICE_DIPPER_DRAIN_QI = BUILDER.defineInRange("skill.iceDipperDrainQi", 12, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue ICE_DIPPER_SLOW_TICKS = BUILDER.defineInRange("skill.iceDipperSlowTicks", 40, 0, Integer.MAX_VALUE);
 
-    private static final ForgeConfigSpec.IntValue HOUND_CLAW_QI_COST = BUILDER.defineInRange("skill.houndClawQiCost", 20, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue HOUND_CLAW_QI_COST = BUILDER.defineInRange("skill.houndClawQiCost", 32, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue HOUND_CLAW_COOLDOWN_TICKS = BUILDER.defineInRange("skill.houndClawCooldownTicks", 13, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue HOUND_CLAW_DAMAGE = BUILDER.defineInRange("skill.houndClawDamage", 8.0D, 0.0D, Double.MAX_VALUE);
-    private static final ForgeConfigSpec.IntValue HOUND_CLAW_DRAIN_QI = BUILDER.defineInRange("skill.houndClawDrainQi", 18, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue HOUND_CLAW_DRAIN_QI = BUILDER.defineInRange("skill.houndClawDrainQi", 24, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue HOUND_CLAW_RANGE = BUILDER.defineInRange("skill.houndClawRange", 3.2D, 1.0D, 16.0D);
     private static final ForgeConfigSpec.DoubleValue HOUND_CLAW_ANGLE = BUILDER.defineInRange("skill.houndClawAngle", 70.0D, 1.0D, 180.0D);
     private static final ForgeConfigSpec.IntValue HOUND_MARK_TICKS = BUILDER.defineInRange("skill.houndMarkTicks", 120, 1, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue HOUND_MARK_DAMAGE_BONUS = BUILDER.defineInRange("skill.houndMarkDamageBonus", 0.20D, 0.0D, 10.0D);
     private static final ForgeConfigSpec.DoubleValue HOUND_LOW_QI_THRESHOLD = BUILDER.defineInRange("skill.houndLowQiThreshold", 0.30D, 0.0D, 1.0D);
     private static final ForgeConfigSpec.DoubleValue HOUND_LOW_QI_BONUS_DAMAGE = BUILDER.defineInRange("skill.houndLowQiBonusDamage", 3.0D, 0.0D, Double.MAX_VALUE);
-    private static final ForgeConfigSpec.IntValue HOUND_LOW_QI_BONUS_DRAIN = BUILDER.defineInRange("skill.houndLowQiBonusDrain", 8, 0, Integer.MAX_VALUE);
+    private static final ForgeConfigSpec.IntValue HOUND_LOW_QI_BONUS_DRAIN = BUILDER.defineInRange("skill.houndLowQiBonusDrain", 10, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.IntValue QI_HELMET_MAX_QI = BUILDER
             .comment("Max Qi while wearing the test Qi Helmet.")
@@ -235,7 +243,8 @@ public class Config
     public static int qiExhaustionFromIceTicks = 120;
     public static boolean enableQiCollapseProtection = false;
     public static int qiCollapseProtectionTicks = 0;
-    public static int lightWaveQiCost = 8;
+    public static int lightWaveDrainQi = 12;
+    public static int lightWaveQiCost = 16;
     public static double lightWaveDamage = 6.0D;
     public static int lightWaveCooldownTicks = 12;
     public static double lightWaveRange = 5.0D;
@@ -244,51 +253,90 @@ public class Config
     public static int sevenStarCastTicks = 20;
     public static int sevenStarInterruptWindowTicks = 12;
     public static double sevenStarRecoverPercent = 0.3D;
-    public static int sixMeridianSwordQiCost = 22;
+    public static int sixMeridianSwordQiCost = 36;
     public static double sixMeridianSwordDamage = 12.0D;
-    public static int sixMeridianSwordDrainQi = 20;
+    public static int sixMeridianSwordDrainQi = 24;
     public static int sixMeridianSwordCooldownTicks = 13;
     public static double sixMeridianSwordRange = 2.0D;
     public static double sixMeridianSwordSelfRecoverRatio = 0.5D;
-    public static int goldenFingerQiCost = 32;
+    public static int goldenFingerQiCost = 48;
     public static double goldenFingerDamage = 14.0D;
-    public static int goldenFingerDrainQi = 40;
+    public static int goldenFingerDrainQi = 56;
     public static int goldenFingerCooldownTicks = 70;
     public static double goldenFingerRange = 16.0D;
-    public static int pegasusStepQiCost = 16;
+    public static int pegasusStepQiCost = 28;
     public static int pegasusStepCooldownTicks = 13;
     public static double pegasusStepDistance = 8.0D;
     public static int pegasusStepDurationTicks = 8;
     public static double pegasusStepDamage = 6.0D;
-    public static int pegasusStepDrainQi = 10;
+    public static int pegasusStepDrainQi = 16;
     public static int pegasusStepHitRecoverQi = 10;
     public static int pegasusStepFallProtectionTicks = 40;
     public static int pegasusStepSpeedBuffTicks = 40;
-    public static int iceDipperQiCost = 12;
+    public static int iceDipperQiCost = 8;
     public static int iceDipperCooldownTicks = 18;
-    public static double iceDipperMinDamage = 5.0D;
-    public static double iceDipperMaxDamage = 11.0D;
+    public static double iceDipperMinDamage = 6.0D;
+    public static double iceDipperMaxDamage = 12.0D;
     public static int iceDipperChargeTicks = 80;
     public static double iceDipperRange = 14.0D;
     public static double iceDipperProjectileSpeed = 0.9D;
-    public static int iceDipperDrainQi = 8;
+    public static int iceDipperDrainQi = 12;
     public static int iceDipperSlowTicks = 40;
-    public static int houndClawQiCost = 20;
+    public static int houndClawQiCost = 32;
     public static int houndClawCooldownTicks = 13;
     public static double houndClawDamage = 8.0D;
-    public static int houndClawDrainQi = 18;
+    public static int houndClawDrainQi = 24;
     public static double houndClawRange = 3.2D;
     public static double houndClawAngle = 70.0D;
     public static int houndMarkTicks = 120;
     public static double houndMarkDamageBonus = 0.20D;
     public static double houndLowQiThreshold = 0.30D;
     public static double houndLowQiBonusDamage = 3.0D;
-    public static int houndLowQiBonusDrain = 8;
+    public static int houndLowQiBonusDrain = 10;
     public static int qiHelmetMaxQi = 10000;
 
     private static boolean validateItemName(final Object obj)
     {
         return obj instanceof final String itemName && ForgeRegistries.ITEMS.containsKey(new ResourceLocation(itemName));
+    }
+
+    private static <T> void updateDefault(CommentedConfig config, ForgeConfigSpec.ConfigValue<T> field, T previous) {
+        if (previous.equals(config.get(field.getPath()))) config.set(field.getPath(), field.getDefault());
+    }
+
+    // Run before Forge starts watching the TOML. The independent light-wave drain identifies the new schema.
+    static void migrateQiCosts(Path file) throws IOException {
+        if (!Files.isRegularFile(file)) return;
+        CommentedConfig config = new TomlParser().parse(Files.readString(file));
+        if (config.contains(LIGHT_WAVE_DRAIN_QI.getPath())) return;
+        updateDefault(config, LIGHT_WAVE_QI_COST, 8);
+        updateDefault(config, SIX_MERIDIAN_SWORD_QI_COST, 22);
+        updateDefault(config, SIX_MERIDIAN_SWORD_DRAIN_QI, 20);
+        updateDefault(config, GOLDEN_FINGER_QI_COST, 32);
+        updateDefault(config, GOLDEN_FINGER_DRAIN_QI, 40);
+        updateDefault(config, PEGASUS_STEP_QI_COST, 16);
+        updateDefault(config, PEGASUS_STEP_DRAIN_QI, 10);
+        updateDefault(config, ICE_DIPPER_QI_COST, 12);
+        updateDefault(config, ICE_DIPPER_DRAIN_QI, 8);
+        updateDefault(config, ICE_DIPPER_MIN_DAMAGE, 5.0D);
+        updateDefault(config, ICE_DIPPER_MAX_DAMAGE, 11.0D);
+        updateDefault(config, HOUND_CLAW_QI_COST, 20);
+        updateDefault(config, HOUND_CLAW_DRAIN_QI, 18);
+        updateDefault(config, HOUND_LOW_QI_BONUS_DRAIN, 8);
+        updateDefault(config, NEGATIVE_QI_PROTECTION_RECOVER_PERCENT, 0.33D);
+        var drainKey = LIGHT_WAVE_DRAIN_QI.getPath();
+        ForgeConfigSpec.ValueSpec drainSpec = SPEC.getSpec().get(drainKey);
+        config.set(drainKey, LIGHT_WAVE_DRAIN_QI.getDefault());
+        config.setComment(drainKey, drainSpec.getComment());
+        Path backup = file.resolveSibling(file.getFileName() + ".before-qi.bak");
+        if (!Files.exists(backup)) Files.copy(file, backup);
+        Path temp = Files.createTempFile(file.getParent(), "sevenstars-qi-", ".tmp");
+        try {
+            Files.writeString(temp, new TomlWriter().writeToString(config));
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 
     @SubscribeEvent
@@ -325,14 +373,7 @@ public class Config
         castSelectedSkillKeyDefault = CAST_SELECTED_SKILL_KEY_DEFAULT.get();
         enableNegativeQiPenalty = ENABLE_NEGATIVE_QI_PENALTY.get();
         negativeQiHealthPercentDamage = NEGATIVE_QI_HEALTH_PERCENT_DAMAGE.get();
-        double configuredQiBreakRecovery = NEGATIVE_QI_PROTECTION_RECOVER_PERCENT.get();
-        if (Math.abs(configuredQiBreakRecovery - 0.33D) < 0.000001D) {
-            // Migrate the former default so existing worlds receive the new 50% protection too.
-            configuredQiBreakRecovery = 0.50D;
-            NEGATIVE_QI_PROTECTION_RECOVER_PERCENT.set(configuredQiBreakRecovery);
-            event.getConfig().save();
-        }
-        negativeQiProtectionRecoverPercent = configuredQiBreakRecovery;
+        negativeQiProtectionRecoverPercent = NEGATIVE_QI_PROTECTION_RECOVER_PERCENT.get();
         toolsTriggerNegativeQiPenalty = TOOLS_TRIGGER_NEGATIVE_QI_PENALTY.get();
         playerHurtQiLossMin = PLAYER_HURT_QI_LOSS_MIN.get();
         playerHurtQiLossMax = PLAYER_HURT_QI_LOSS_MAX.get();
@@ -343,6 +384,7 @@ public class Config
         qiExhaustionFromIceTicks = QI_EXHAUSTION_FROM_ICE_TICKS.get();
         enableQiCollapseProtection = ENABLE_QI_COLLAPSE_PROTECTION.get();
         qiCollapseProtectionTicks = QI_COLLAPSE_PROTECTION_TICKS.get();
+        lightWaveDrainQi = LIGHT_WAVE_DRAIN_QI.get();
         lightWaveQiCost = LIGHT_WAVE_QI_COST.get();
         lightWaveDamage = LIGHT_WAVE_DAMAGE.get();
         lightWaveCooldownTicks = LIGHT_WAVE_COOLDOWN_TICKS.get();

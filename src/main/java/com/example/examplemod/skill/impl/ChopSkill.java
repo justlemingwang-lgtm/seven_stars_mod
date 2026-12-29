@@ -55,10 +55,7 @@ public class ChopSkill implements Skill {
 
     @Override
     public boolean cast(ServerPlayer player) {
-        int hits = ChopSkillLogic.performChop(player, Stage2Constants.CHOP_DAMAGE);
-        if (hits == 0) {
-            player.displayClientMessage(Component.translatable("message.sevenstars.chop_missed"), true);
-        }
+        ChopSkillLogic.performChop(player, Stage2Constants.CHOP_DAMAGE);
         return true;
     }
 }

@@ -17,6 +17,7 @@ import com.example.examplemod.entity.GoatHunterButcherEntity;
 import com.example.examplemod.entity.IceDipperProjectileEntity;
 import com.example.examplemod.entity.LightWaveProjectileEntity;
 import com.example.examplemod.entity.StarManePegasusEntity;
+import com.example.examplemod.entity.TownMob;
 import com.example.examplemod.entity.TormentedWraithEntity;
 import com.example.examplemod.entity.TriangleShardProjectileEntity;
 import com.example.examplemod.entity.AzureDragonEntity;
@@ -131,6 +132,14 @@ public class ModEntities {
                     .sized(0.7F, 2.0F)
                     .clientTrackingRange(8)
                     .build("goat_hunter_butcher"));
+
+    public static final RegistryObject<EntityType<TownMob.Beetle>> RUNE_BEETLE = ENTITIES.register("rune_beetle",
+            () -> EntityType.Builder.of(TownMob.Beetle::new, MobCategory.MONSTER)
+                    .sized(0.75F, 0.55F).clientTrackingRange(8).build("rune_beetle"));
+
+    public static final RegistryObject<EntityType<TownMob.Keeper>> LAMP_KEEPER = ENTITIES.register("lamp_keeper",
+            () -> EntityType.Builder.of(TownMob.Keeper::new, MobCategory.MONSTER)
+                    .sized(0.64F, 1.45F).clientTrackingRange(8).build("lamp_keeper"));
 
     public static final RegistryObject<EntityType<TormentedWraithEntity>> TORMENTED_WRAITH = ENTITIES.register("tormented_wraith",
             () -> EntityType.Builder.of(TormentedWraithEntity::new, MobCategory.MONSTER)

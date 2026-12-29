@@ -50,6 +50,11 @@ public class TriangleShardProjectileEntity extends ThrowableItemProjectile {
             if (getOwner() instanceof ServerPlayer caster) {
                 if (SkillManager.applySkillDamage(caster, target, damage))
                     SkillManager.applySkillQiDrain(caster, target, drainQi);
+            } else if (getOwner() instanceof TownMob.Keeper keeper) {
+                if (target instanceof net.minecraft.world.entity.player.Player
+                        && SkillManager.hurtWithExplicitQi(target, damageSources().indirectMagic(this, keeper), damage)) {
+                    SkillManager.drain(null, target, drainQi, 0);
+                }
             } else {
                 target.hurt(damageSources().magic(), damage);
             }

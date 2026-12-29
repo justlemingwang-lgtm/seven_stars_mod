@@ -54,12 +54,12 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
     }
 
     // Cultists keep their slow, dodgeable projectile. The player's beam resolves immediately.
-    public static void castBeam(ServerPlayer caster, float damage, double range) {
+    public static void castBeam(ServerPlayer caster, float damage, double range, int drain) {
         Vec3 start = caster.getEyePosition();
         HitResult hit = SkillEffectEntity.trace(caster, start, start.add(caster.getLookAngle().scale(range)), 0.04);
         SkillEffectEntity.spawn(caster, SkillEffectEntity.Art.LIGHT, start, hit.getLocation().distanceTo(start));
         if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target) {
-            applyHit(caster, target, damage, range >= 9 ? 10 : com.example.examplemod.Config.lightWaveQiCost);
+            applyHit(caster, target, damage, drain);
             com.example.examplemod.light.Arsenal.extend(caster,target,damage);
         } else if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
             tryActivateSoulLamp(caster.serverLevel(), block);
@@ -78,7 +78,7 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
     }
 
     private static void applyHit(ServerPlayer caster, LivingEntity target, float damage) {
-        applyHit(caster,target,damage,com.example.examplemod.Config.lightWaveQiCost);
+        applyHit(caster,target,damage,com.example.examplemod.Config.lightWaveDrainQi);
     }
     private static void applyHit(ServerPlayer caster, LivingEntity target, float damage, int drain) {
         float appliedDamage = target instanceof TormentedWraithEntity wraith && wraith.isManifested()

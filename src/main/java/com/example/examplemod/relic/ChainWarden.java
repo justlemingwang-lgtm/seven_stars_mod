@@ -30,7 +30,7 @@ public final class ChainWarden extends Monster {
     private static final double SLASH_REACH = 3;
     public static final int PYRE_TICKS = 26, WINCH_TICKS = 30, ERUPT_TICKS = 8;
     public static final double PYRE_RADIUS = 2.75;
-    private static final int PYRE_COST = 24;
+    private static final int PYRE_COST = 36, PILLAR_COST = 24;
     private static final double PYRE_RANGE = 18;
     // Chain strikes seal the bowl. The independent fire spell respects a functioning defense.
     private enum Strike {
@@ -140,7 +140,7 @@ public final class ChainWarden extends Monster {
                         break;
                     }
                 }
-                if (hookCooldown == 0 && (distanceTo(target) > 3 || getHealth() <= getMaxHealth() / 2)) {
+                if (hookCooldown == 0 && QiManager.getQi(this) >= PILLAR_COST && (distanceTo(target) > 3 || getHealth() <= getMaxHealth() / 2)) {
                     var aimTarget = players.stream().filter(p -> distanceToSqr(p) <= 100 && hasLineOfSight(p))
                             .min(Comparator.comparing((ServerPlayer p) -> p.getUUID().equals(lastVictim))
                                     .thenComparingDouble(this::distanceToSqr)).orElse(null);
@@ -214,8 +214,8 @@ public final class ChainWarden extends Monster {
                 }
                 track(victim);
                 if (remaining == 0) {
-                    pillar = ChainPost.summon(this, victim);
-                    if (pillar == null) {
+                    pillar = QiManager.getQi(this) >= PILLAR_COST ? ChainPost.summon(this, victim) : null;
+                    if (pillar == null || !QiManager.consumeQi(this, PILLAR_COST)) {
                         start(Move.RECOVER, 20);
                         break;
                     }

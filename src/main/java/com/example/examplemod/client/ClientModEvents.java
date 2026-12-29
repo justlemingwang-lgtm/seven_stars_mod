@@ -58,6 +58,8 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.CHAIN_WARDEN.get(), WardenRenderer::new);
         event.registerEntityRenderer(ModEntities.ALTAR_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ALTAR));
         event.registerEntityRenderer(ModEntities.GOAT_HUNTER_BUTCHER.get(), context -> new SimpleMobRenderers<>(context, Rig.BUTCHER));
+        event.registerEntityRenderer(ModEntities.RUNE_BEETLE.get(), context -> new SimpleMobRenderers<>(context, Rig.RUNE_BEETLE));
+        event.registerEntityRenderer(ModEntities.LAMP_KEEPER.get(), context -> new SimpleMobRenderers<>(context, Rig.LAMP_KEEPER));
         event.registerEntityRenderer(ModEntities.TORMENTED_WRAITH.get(), context -> new SimpleMobRenderers<>(context, Rig.WRAITH));
         event.registerEntityRenderer(ModEntities.AZURE_DRAGON.get(), AzureDragonRenderer::new);
     }

@@ -31,17 +31,21 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.*;
 
 public final class ChainLinks {
-    static boolean whip(ServerPlayer p, LivingEntity target) {
+    static boolean canWhip(ServerPlayer p, LivingEntity target) {
         if (target == null || !target.isAlive() || target == p || target.isAlliedTo(p) || target.isSpectator()
                 || target instanceof Player other && (!p.canHarmPlayer(other) || !p.serverLevel().getServer().isPvpAllowed())
                 || !p.hasLineOfSight(target)) {
-            p.displayClientMessage(Component.translatable("message.sevenstars.whip_miss"), true);
             return false;
         }
+        return true;
+    }
+
+    static boolean whip(ServerPlayer p, LivingEntity target) {
+        if (!canWhip(p, target)) return false;
         draw(p.serverLevel(), p, target);
         p.level().playSound(null, p.blockPosition(), SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 1, 1);
         if (SkillManager.applySkillDamage(p, target, 7)) {
-            SkillManager.applySkillQiDrain(p, target, 8);
+            SkillManager.applySkillQiDrain(p, target, 12);
             if (target instanceof ChainWarden warden) warden.breakRing();
             seal(target);
         }
@@ -50,6 +54,7 @@ public final class ChainLinks {
 
     private static final TagKey<EntityType<?>> BOSSES = tag("chain_bosses"), NORMAL = tag("chain_ordinary");
     private static final String FIRST = "sevenstars_first_target";
+    private static final int BOND_DRAIN = 48;
     private static final int PULSE_TICKS = 10, PULSES = 16;
     private static final float PULSE_DAMAGE = 24F / PULSES;
     private record Link(ServerPlayer owner, LivingEntity a, LivingEntity b, long start) {}
@@ -151,8 +156,8 @@ public final class ChainLinks {
         if (a == b || !valid(p, a) || !valid(p, b) || a.distanceToSqr(b) > 144) return false;
         p.getPersistentData().remove(FIRST);
         LINKS.computeIfAbsent(p.serverLevel(), l -> new ArrayList<>()).add(new Link(p, a, b, p.level().getGameTime()));
-        SkillManager.applySkillQiDrain(p, a, RelicSkill.BOND.qiCost());
-        SkillManager.applySkillQiDrain(p, b, RelicSkill.BOND.qiCost());
+        SkillManager.applySkillQiDrain(p, a, BOND_DRAIN);
+        SkillManager.applySkillQiDrain(p, b, BOND_DRAIN);
         seal(a);
         seal(b);
         mark(p.serverLevel(), a, b);

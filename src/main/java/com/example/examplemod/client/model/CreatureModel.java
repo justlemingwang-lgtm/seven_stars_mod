@@ -26,6 +26,8 @@ public final class CreatureModel<T extends Mob> extends EntityModel<T> {
         ECHO("cultist_echo", CreatureLayers::cultist_echo, 0.35F),
         WARDEN("chain_warden", WardenModel::layer, 0.65F),
         BUTCHER("goat_hunter_butcher", CreatureLayers::goat_hunter_butcher, 0.6F),
+        RUNE_BEETLE("rune_beetle", CreatureLayers::rune_beetle, 0.35F),
+        LAMP_KEEPER("lamp_keeper", CreatureLayers::lamp_keeper, 0.35F),
         WRAITH("tormented_wraith", CreatureLayers::tormented_wraith, 0.25F);
 
         public final ModelLayerLocation layer;
@@ -71,6 +73,25 @@ public final class CreatureModel<T extends Mob> extends EntityModel<T> {
         head.xRot += Mth.clamp(pitch, -28, 32) * Mth.DEG_TO_RAD * 0.7F;
         float step = Mth.cos(walk * 0.67F) * stride;
         float strike = Mth.sin(attackTime * Mth.PI);
+        if (rig == Rig.RUNE_BEETLE) {
+            for (int n = 0; n < 6; n++) {
+                root.getChild("leg" + n).xRot = step * ((n % 2 == 0) ? 1.2F : -1.2F);
+            }
+            head.z -= strike;
+            head.getChild("left").yRot -= 0.55F * strike;
+            head.getChild("right").yRot += 0.55F * strike;
+            root.getChild("shell").xRot = mob.onGround() ? 0 : -0.3F;
+            return;
+        }
+        if (rig == Rig.LAMP_KEEPER) {
+            root.getChild("left_leg").xRot = step;
+            root.getChild("right_leg").xRot = -step;
+            root.getChild("right_arm").xRot = -0.25F - step * 0.6F - strike * 1.7F;
+            ModelPart arm = root.getChild("left_arm");
+            arm.xRot = -0.85F + step * 0.18F;
+            arm.getChild("lantern").xRot = -arm.xRot + step * 0.26F + 0.08F * Mth.sin(age * 0.12F);
+            return;
+        }
         if (rig == Rig.PEGASUS || rig == Rig.HOUND) {
             float gait = step * (rig == Rig.HOUND ? 1.1F : 0.85F);
             root.getChild("front_left").xRot += gait;
