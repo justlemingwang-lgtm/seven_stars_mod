@@ -1,6 +1,7 @@
 package com.example.examplemod.skill.impl;
 
 import com.example.examplemod.Config;
+import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.skill.AdvancedSkillStateManager;
@@ -83,6 +84,8 @@ public class HoundClawSkill implements Skill {
                 .filter(entity -> look.dot(entity.position().subtract(player.position()).normalize()) >= minDot)
                 .min(Comparator.comparingDouble(player::distanceToSqr))
                 .orElse(null);
+        SkillEffectEntity.spawn(player,SkillEffectEntity.Art.CLAW,player.getEyePosition().add(0,-.33,0),
+                target==null?range:Math.max(.95,player.distanceTo(target)));
         if (target == null) {
             return true;
         }

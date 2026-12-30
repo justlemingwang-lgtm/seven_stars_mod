@@ -49,6 +49,7 @@ public class GoatHornAltarBlock extends Block implements EntityBlock {
             if (altar.isAltarUnlocked() && !altar.isHornClaimed()) {
                 giveOrDrop(player, new ItemStack(ModItems.COMPLETE_GOAT_HORN.get()));
                 giveOrDrop(player, new ItemStack(ModItems.GOAT_HORN_CORE.get()));
+                com.example.examplemod.event.Stage2RaidEvents.unlock(player);
                 altar.markHornClaimed();
                 player.displayClientMessage(Component.translatable("message.sevenstars.goat_horn_altar_claimed"), true);
                 return InteractionResult.CONSUME;

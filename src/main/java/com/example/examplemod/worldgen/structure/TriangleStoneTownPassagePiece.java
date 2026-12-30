@@ -249,12 +249,15 @@ public final class TriangleStoneTownPassagePiece extends StructurePiece {
 
     private void fillEntranceBox(WorldGenLevel level, BoundingBox chunkBounds, BlockState state,
                                  int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-        for (int x = minX; x <= maxX; x++) {
-            for (int y = minY; y <= maxY; y++) {
-                for (int z = minZ; z <= maxZ; z++) {
-                    placeEntranceBlock(level, chunkBounds, state, x, y, z);
-                }
-            }
+        int x0 = Math.max(boundingBox.minX() + minX, chunkBounds.minX());
+        int x1 = Math.min(boundingBox.minX() + maxX, chunkBounds.maxX());
+        int z0 = Math.max(boundingBox.minZ() + minZ, chunkBounds.minZ());
+        int z1 = Math.min(boundingBox.minZ() + maxZ, chunkBounds.maxZ());
+        int y0 = Math.max(boundingBox.minY() + minY, chunkBounds.minY());
+        int y1 = Math.min(boundingBox.minY() + maxY, chunkBounds.maxY());
+        if (x0 > x1 || z0 > z1 || y0 > y1) return;
+        for (BlockPos pos : BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) {
+            level.setBlock(pos, state, 2);
         }
     }
 

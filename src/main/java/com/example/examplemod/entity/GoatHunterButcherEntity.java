@@ -86,6 +86,7 @@ public class GoatHunterButcherEntity extends AbstractIllager {
 
     @Override
     protected void registerGoals() {
+        super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, false) {
             @Override
@@ -102,6 +103,9 @@ public class GoatHunterButcherEntity extends AbstractIllager {
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.animal.IronGolem.class, true));
+        targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.npc.AbstractVillager.class,
+                10, true, false, e -> hasActiveRaid()));
     }
 
     private boolean recovering() {

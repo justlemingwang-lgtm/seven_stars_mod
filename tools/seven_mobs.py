@@ -396,6 +396,8 @@ def floats(values):
 
 
 def layer(name):
+    from model_surfaces import separate
+    lift = separate(bones)
     lines = [f'    public static LayerDefinition {name}() {{', '        MeshDefinition mesh = new MeshDefinition();',
              '        PartDefinition root = mesh.getRoot();']
     parents = {data[0] for data in bones.values()}
@@ -403,9 +405,10 @@ def layer(name):
         if not parent: continue
         decl = 'PartDefinition '+part+' = ' if part in parents else ''
         lines.append(f'        {decl}{parent}.addOrReplaceChild("{part}", CubeListBuilder.create()')
-        for key,xyz in boxes:
+        for i,(key,xyz) in enumerate(boxes):
             u,v = tiles[key]
-            lines.append(f'                .texOffs({u}, {v}).addBox({floats(xyz+key[1:])})')
+            extra = lift.get((part,i),'')
+            lines.append(f'                .texOffs({u}, {v}).addBox({floats(xyz+key[1:])}{extra})')
         lines.append('                , PartPose.offsetAndRotation('+floats(pos+tuple(map(radians,rot)))+'));')
     lines += [f'        return LayerDefinition.create(mesh, {SIZE}, {SIZE});','    }','']
     return '\n'.join(lines).replace(')\n                , PartPose', '),\n                PartPose')

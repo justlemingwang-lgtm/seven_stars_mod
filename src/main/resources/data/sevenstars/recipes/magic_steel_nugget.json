@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:magic_steel"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:magic_steel_nugget",
+    "count": 9
+  }
+}

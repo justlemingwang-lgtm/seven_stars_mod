@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " Q ",
+    "FPF",
+    " C "
+  ],
+  "key": {
+    "Q": {
+      "item": "sevenstars:qi_crystal_shard"
+    },
+    "F": {
+      "item": "sevenstars:spell_fragment"
+    },
+    "P": {
+      "item": "minecraft:carved_pumpkin"
+    },
+    "C": {
+      "item": "sevenstars:qi_coil"
+    }
+  },
+  "result": {
+    "item": "sevenstars:spell_pumpkin",
+    "count": 1
+  }
+}

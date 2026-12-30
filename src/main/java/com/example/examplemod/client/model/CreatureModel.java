@@ -18,6 +18,11 @@ import java.util.function.Supplier;
 
 public final class CreatureModel<T extends Mob> extends EntityModel<T> {
     public enum Rig {
+        WARLOCK("hunt_warlock", HuntLayers::hunt_warlock, .48F),
+        APPRENTICE("spell_apprentice", HuntLayers::spell_apprentice, .45F),
+        DEMON("demon_cultist", HuntLayers::demon_cultist, .5F),
+        ILLUSION("cult_illusionist", HuntLayers::cult_illusionist, .45F),
+        CHURCH("church_hound", HuntLayers::church_hound, .42F),
         PEGASUS("star_mane_pegasus", CreatureLayers::star_mane_pegasus, 0.7F),
         HOUND("black_mane_hound", CreatureLayers::black_mane_hound, 0.45F),
         FROST("frost_shell_silverfish", CreatureLayers::frost_shell_silverfish, 0.25F),
@@ -92,7 +97,7 @@ public final class CreatureModel<T extends Mob> extends EntityModel<T> {
             arm.getChild("lantern").xRot = -arm.xRot + step * 0.26F + 0.08F * Mth.sin(age * 0.12F);
             return;
         }
-        if (rig == Rig.PEGASUS || rig == Rig.HOUND) {
+        if (rig == Rig.PEGASUS || rig == Rig.HOUND || rig == Rig.CHURCH) {
             float gait = step * (rig == Rig.HOUND ? 1.1F : 0.85F);
             root.getChild("front_left").xRot += gait;
             root.getChild("front_right").xRot -= gait;

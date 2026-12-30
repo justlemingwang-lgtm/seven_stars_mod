@@ -250,9 +250,12 @@ def paint():
 
 
 def export_layer():
+    from model_surfaces import separate
+    lift = separate(bones)
     lines = ["""package com.example.examplemod.client.model;
 
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -268,9 +271,10 @@ final class AzureDragonLayer {
         target = parent or "mesh.getRoot()"
         assign = "var "+name+" = " if name in parents else ""
         lines.append(f'        {assign}{target}.addOrReplaceChild("{name}", CubeListBuilder.create()')
-        for key,xyz in boxes:
+        for i,(key,xyz) in enumerate(boxes):
             u,v = tiles[key]
-            lines.append(f"                .texOffs({u}, {v}).addBox({floats((*xyz,*key[1:]))})")
+            extra = lift.get((name,i),'')
+            lines.append(f"                .texOffs({u}, {v}).addBox({floats((*xyz,*key[1:]))}{extra})")
         lines[-1] += ","
         lines.append(f"                PartPose.offsetAndRotation({floats((*p,*map(radians,r)))}));")
     lines.append(f"        return LayerDefinition.create(mesh, {SIZE}, {SIZE});\n    }}\n}}\n")

@@ -32,6 +32,15 @@ public final class Stage3Commands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         var root = Commands.literal("sevenstars").requires(source -> source.hasPermission(2));
+        root.then(Commands.literal("hunt").executes(context -> {
+            var player = context.getSource().getPlayerOrException();
+            if (player.level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL
+                    || !Stage2RaidEvents.start(player)) {
+                context.getSource().sendFailure(Component.translatable("message.sevenstars.hunt_no_space"));
+                return 0;
+            }
+            return 1;
+        }));
         root.then(Commands.literal("qinglong")
                 .then(Commands.literal("status").executes(context -> {
                     AzureDragonEntity dragon = nearest(context.getSource().getEntityOrException().getX(),

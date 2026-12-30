@@ -32,7 +32,9 @@ public class TownCheck {
     @GameTest(template = "spellcheck")
     public static void planksAndLoot(GameTestHelper test) {
         var level = test.getLevel();
-        var grid = new TransientCraftingContainer(test.makeMockPlayer().inventoryMenu, 3, 3);
+        var player = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "TownCheck"));
+        var grid = new TransientCraftingContainer(player.inventoryMenu, 3, 3);
         grid.setItem(1, new ItemStack(Items.BOOK));
         grid.setItem(3, new ItemStack(ModItems.QI_CRYSTAL_SHARD.get()));
         grid.setItem(4, new ItemStack(Items.CRAFTING_TABLE));

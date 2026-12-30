@@ -21,7 +21,7 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
 
         void drain(ServerPlayer caster, LivingEntity target, int amount) {
             int paid = spent.getOrDefault(target.getId(), 0);
-            int drain = Math.min(amount, 32 - paid);
+            int drain = Math.min(amount, 48 - paid);
             if (drain > 0 && SkillManager.applySkillQiDrain(caster, target, drain))
                 spent.put(target.getId(), paid + drain);
         }
@@ -30,9 +30,9 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
     private Volley volley = new Volley();
     public void setVolley(Volley volley) { this.volley = volley; }
 
-    private float damage = 4.0F;
+    private float damage = com.example.examplemod.stage2.Stage2Constants.GOAT_HORN_SPIKE_DAMAGE;
     private double maxRange = 18.0D;
-    private int drainQi = 8;
+    private int drainQi = com.example.examplemod.stage2.Stage2Constants.GOAT_HORN_SPIKE_DRAIN_QI;
     private double startX;
     private double startY;
     private double startZ;
@@ -98,8 +98,8 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
 
     private void spawnHitParticles() {
         if (level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 8, 0.15D, 0.15D, 0.15D, 0.02D);
-            serverLevel.sendParticles(ParticleTypes.END_ROD, getX(), getY(), getZ(), 3, 0.08D, 0.08D, 0.08D, 0.01D);
+            serverLevel.sendParticles(ParticleTypes.WAX_OFF, getX(), getY(), getZ(), 8, 0.15D, 0.15D, 0.15D, 0.02D);
+            serverLevel.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 3, 0.08D, 0.08D, 0.08D, 0.01D);
         }
     }
 }

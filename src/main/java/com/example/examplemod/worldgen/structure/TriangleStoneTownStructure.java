@@ -45,7 +45,7 @@ public final class TriangleStoneTownStructure extends Structure {
     private static final int CANDIDATE_ATTEMPTS = 5;
     private static final int TOWN_ENTRY_Y = 10;
     private static final int TOWN_MAX_Y = 19;
-    private static final int ENTRANCE_SPIRAL_RADIUS = 7;
+    private static final int ENTRANCE_STAIR_RADIUS = 7;
 
     private static final List<WeightedRoom> EXTENSION_ROOMS = List.of(
             new WeightedRoom("extension_long_corridor", 40),
@@ -124,16 +124,16 @@ public final class TriangleStoneTownStructure extends Structure {
         BlockPos surfaceDoor = anchor.offset(0, 0, -15);
         start.openDoor(surfaceDoor, Direction.NORTH);
 
-        BoundingBox spiralBounds = new BoundingBox(
-                anchor.getX() - ENTRANCE_SPIRAL_RADIUS,
+        BoundingBox stairBounds = new BoundingBox(
+                anchor.getX() - ENTRANCE_STAIR_RADIUS,
                 TOWN_ENTRY_Y - 1,
                 anchor.getZ() - 30,
-                anchor.getX() + ENTRANCE_SPIRAL_RADIUS,
+                anchor.getX() + ENTRANCE_STAIR_RADIUS,
                 anchor.getY() + 3,
                 anchor.getZ() - 16);
-        TriangleStoneTownPassagePiece entranceSpiral = new TriangleStoneTownPassagePiece(
-                spiralBounds, TriangleStoneTownPassagePiece.Mode.ENTRANCE_SPIRAL, 1);
-        builder.addPiece(entranceSpiral);
+        TriangleStoneTownPassagePiece entranceStairs = new TriangleStoneTownPassagePiece(
+                stairBounds, TriangleStoneTownPassagePiece.Mode.ENTRANCE_SPIRAL, 1);
+        builder.addPiece(entranceStairs);
 
         TriangleStoneTownPiece townSquare = new TriangleStoneTownPiece(templates, "town_square",
                 new BlockPos(anchor.getX() - 15, TOWN_ENTRY_Y - 1, anchor.getZ() - 61),

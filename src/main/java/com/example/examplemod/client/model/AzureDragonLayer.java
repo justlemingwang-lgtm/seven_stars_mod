@@ -1,6 +1,7 @@
 package com.example.examplemod.client.model;
 
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -50,9 +51,9 @@ final class AzureDragonLayer {
                 .texOffs(212, 25).addBox(-0.5F, -1.12F, 6F, 1F, 1F, 3F),
                 PartPose.offsetAndRotation(6.5F, -7.5F, -2F, 0.401426F, 0.331613F, 0F));
         var body = root.addOrReplaceChild("body", CubeListBuilder.create()
-                .texOffs(202, 0).addBox(-8.5F, -7.5F, -5F, 17F, 15F, 10F)
-                .texOffs(0, 106).addBox(-7F, 6.5F, -4.6F, 14F, 3F, 9F)
-                .texOffs(216, 80).addBox(-5.5F, -9F, -4.5F, 11F, 2F, 9F)
+                .texOffs(202, 0).addBox(-8.5F, -7.5F, -5F, 17F, 15F, 10F, new CubeDeformation(0.08F, 0.08F, 0F))
+                .texOffs(0, 106).addBox(-7F, 6.5F, -4.6F, 14F, 3F, 9F, new CubeDeformation(0.08F, 0.08F, 0F))
+                .texOffs(216, 80).addBox(-5.5F, -9F, -4.5F, 11F, 2F, 9F, new CubeDeformation(0.08F, 0.08F, 0F))
                 .texOffs(56, 36).addBox(-9F, -4F, -3F, 1F, 6F, 6F)
                 .texOffs(56, 36).addBox(8F, -4F, -3F, 1F, 6F, 6F),
                 PartPose.offsetAndRotation(0F, -21F, 0F, 0F, 0F, 0F));
@@ -126,9 +127,9 @@ final class AzureDragonLayer {
                 .texOffs(212, 25).addBox(-0.5F, -1.12F, 6F, 1F, 1F, 3F),
                 PartPose.offsetAndRotation(5F, -6F, -2F, 0.401426F, 0.331613F, 0F));
         var tail_2 = root.addOrReplaceChild("tail_2", CubeListBuilder.create()
-                .texOffs(156, 96).addBox(-7F, -6F, -5F, 14F, 12F, 10F)
-                .texOffs(186, 132).addBox(-5.5F, 5F, -4.6F, 11F, 3F, 9F)
-                .texOffs(76, 172).addBox(-4F, -7.5F, -4.5F, 8F, 2F, 9F)
+                .texOffs(156, 96).addBox(-7F, -6F, -5F, 14F, 12F, 10F, new CubeDeformation(0.08F, 0.08F, 0F))
+                .texOffs(186, 132).addBox(-5.5F, 5F, -4.6F, 11F, 3F, 9F, new CubeDeformation(0.08F, 0.08F, 0F))
+                .texOffs(76, 172).addBox(-4F, -7.5F, -4.5F, 8F, 2F, 9F, new CubeDeformation(0.08F, 0.08F, 0F))
                 .texOffs(56, 36).addBox(-7.5F, -4F, -3F, 1F, 6F, 6F)
                 .texOffs(56, 36).addBox(6.5F, -4F, -3F, 1F, 6F, 6F),
                 PartPose.offsetAndRotation(0F, -21F, 32F, 0F, 0F, 0F));
@@ -162,9 +163,9 @@ final class AzureDragonLayer {
                 .texOffs(212, 25).addBox(-0.5F, -1.12F, 6F, 1F, 1F, 3F),
                 PartPose.offsetAndRotation(4.5F, -5.5F, -2F, 0.401426F, 0.331613F, 0F));
         var tail_4 = root.addOrReplaceChild("tail_4", CubeListBuilder.create()
-                .texOffs(204, 111).addBox(-6.5F, -5.5F, -5F, 13F, 11F, 10F)
-                .texOffs(210, 144).addBox(-5F, 4.5F, -4.6F, 10F, 3F, 9F)
-                .texOffs(164, 62).addBox(-3.5F, -7F, -4.5F, 7F, 2F, 9F),
+                .texOffs(204, 111).addBox(-6.5F, -5.5F, -5F, 13F, 11F, 10F, new CubeDeformation(0.08F, 0.08F, 0F))
+                .texOffs(210, 144).addBox(-5F, 4.5F, -4.6F, 10F, 3F, 9F, new CubeDeformation(0.08F, 0.08F, 0F))
+                .texOffs(164, 62).addBox(-3.5F, -7F, -4.5F, 7F, 2F, 9F, new CubeDeformation(0.08F, 0.08F, 0F)),
                 PartPose.offsetAndRotation(0F, -21F, 48F, 0F, 0F, 0F));
         tail_4.addOrReplaceChild("crest_8", CubeListBuilder.create()
                 .texOffs(226, 234).addBox(-1.5F, -1.5F, -1F, 3F, 3F, 7F)
@@ -225,7 +226,7 @@ final class AzureDragonLayer {
         var tail_9 = root.addOrReplaceChild("tail_9", CubeListBuilder.create()
                 .texOffs(114, 160).addBox(-4F, -3F, -5F, 8F, 6F, 10F)
                 .texOffs(164, 204).addBox(-2.5F, 2F, -4.6F, 5F, 3F, 9F)
-                .texOffs(226, 223).addBox(-1.5F, -4.5F, -4.5F, 3F, 2F, 9F),
+                .texOffs(226, 223).addBox(-1.5F, -4.5F, -4.5F, 3F, 2F, 9F, new CubeDeformation(0.08F, 0F, 0F)),
                 PartPose.offsetAndRotation(0F, -21F, 88F, 0F, 0F, 0F));
         tail_9.addOrReplaceChild("crest_13", CubeListBuilder.create()
                 .texOffs(188, 118).addBox(-1.5F, -1.5F, -1F, 3F, 3F, 5F)
@@ -243,7 +244,7 @@ final class AzureDragonLayer {
         var tail_11 = root.addOrReplaceChild("tail_11", CubeListBuilder.create()
                 .texOffs(70, 183).addBox(-3F, -2F, -5F, 6F, 4F, 10F)
                 .texOffs(58, 226).addBox(-1.5F, 1F, -4.6F, 3F, 3F, 9F)
-                .texOffs(226, 223).addBox(-1.5F, -3.5F, -4.5F, 3F, 2F, 9F),
+                .texOffs(226, 223).addBox(-1.5F, -3.5F, -4.5F, 3F, 2F, 9F, new CubeDeformation(0.08F, 0F, 0F)),
                 PartPose.offsetAndRotation(0F, -21F, 104F, 0F, 0F, 0F));
         tail_11.addOrReplaceChild("crest_15", CubeListBuilder.create()
                 .texOffs(188, 118).addBox(-1.5F, -1.5F, -1F, 3F, 3F, 5F)
@@ -252,7 +253,7 @@ final class AzureDragonLayer {
         var neck = root.addOrReplaceChild("neck", CubeListBuilder.create()
                 .texOffs(204, 111).addBox(-6.5F, -5.5F, -5F, 13F, 11F, 10F)
                 .texOffs(210, 144).addBox(-5F, 4.5F, -4.6F, 10F, 3F, 9F)
-                .texOffs(164, 62).addBox(-3.5F, -7F, -4.5F, 7F, 2F, 9F),
+                .texOffs(164, 62).addBox(-3.5F, -7F, -4.5F, 7F, 2F, 9F, new CubeDeformation(0F, 0.08F, 0F)),
                 PartPose.offsetAndRotation(0F, -21F, -24F, 0F, 0F, 0F));
         neck.addOrReplaceChild("crest_16", CubeListBuilder.create()
                 .texOffs(226, 234).addBox(-1.5F, -1.5F, -1F, 3F, 3F, 7F)
@@ -267,9 +268,9 @@ final class AzureDragonLayer {
                 .texOffs(212, 25).addBox(-0.5F, -1.12F, 6F, 1F, 1F, 3F),
                 PartPose.offsetAndRotation(4.5F, -5.5F, -2F, 0.401426F, 0.331613F, 0F));
         var neck_2 = root.addOrReplaceChild("neck_2", CubeListBuilder.create()
-                .texOffs(204, 111).addBox(-6.5F, -5.5F, -5F, 13F, 11F, 10F)
-                .texOffs(210, 144).addBox(-5F, 4.5F, -4.6F, 10F, 3F, 9F)
-                .texOffs(164, 62).addBox(-3.5F, -7F, -4.5F, 7F, 2F, 9F),
+                .texOffs(204, 111).addBox(-6.5F, -5.5F, -5F, 13F, 11F, 10F, new CubeDeformation(0.08F, 0.08F, 0F))
+                .texOffs(210, 144).addBox(-5F, 4.5F, -4.6F, 10F, 3F, 9F, new CubeDeformation(0.08F, 0.08F, 0F))
+                .texOffs(164, 62).addBox(-3.5F, -7F, -4.5F, 7F, 2F, 9F, new CubeDeformation(0.08F, 0F, 0F)),
                 PartPose.offsetAndRotation(0F, -21F, -32F, 0F, 0F, 0F));
         neck_2.addOrReplaceChild("crest_17", CubeListBuilder.create()
                 .texOffs(226, 234).addBox(-1.5F, -1.5F, -1F, 3F, 3F, 7F)
@@ -339,15 +340,15 @@ final class AzureDragonLayer {
                 PartPose.offsetAndRotation(0F, -1F, 2F, -0.10472F, 0.558505F, 0F));
         var head = root.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(70, 0).addBox(-9F, -12F, -11F, 18F, 12F, 15F)
-                .texOffs(204, 96).addBox(-6F, -14F, -8F, 12F, 3F, 12F)
+                .texOffs(204, 96).addBox(-6F, -14F, -8F, 12F, 3F, 12F, new CubeDeformation(0F, 0F, 0.08F))
                 .texOffs(98, 114).addBox(-6F, -7F, -20F, 12F, 6F, 11F)
                 .texOffs(78, 150).addBox(-7F, -8F, -22F, 14F, 5F, 5F)
-                .texOffs(56, 61).addBox(-7F, -2F, -21F, 14F, 2F, 13F)
+                .texOffs(56, 61).addBox(-7F, -2F, -21F, 14F, 2F, 13F, new CubeDeformation(0F, 0.08F, 0F))
                 .texOffs(0, 92).addBox(-6F, -0.5F, -20F, 12F, 1F, 13F)
                 .texOffs(242, 187).addBox(-2F, -13F, -12F, 4F, 5F, 3F)
                 .texOffs(0, 227).addBox(-1.5F, -15F, -9F, 3F, 3F, 9F)
                 .texOffs(82, 235).addBox(-1F, -16F, -6F, 2F, 2F, 8F)
-                .texOffs(244, 25).addBox(-1F, -13F, -12.6F, 2F, 3F, 1F)
+                .texOffs(244, 25).addBox(-1F, -13F, -12.6F, 2F, 3F, 1F, new CubeDeformation(0F, 0.08F, 0F))
                 .texOffs(240, 203).addBox(2.5F, -9.4F, -23F, 4F, 4F, 4F)
                 .texOffs(98, 100).addBox(4.6F, -1F, -21.3F, 2F, 5F, 2F)
                 .texOffs(250, 25).addBox(5.1F, -1F, -14F, 1F, 3F, 2F)
@@ -358,11 +359,11 @@ final class AzureDragonLayer {
                 .texOffs(138, 228).addBox(-9.7F, -9F, -12.1F, 5F, 5F, 7F),
                 PartPose.offsetAndRotation(0F, -26F, -52F, 0F, 0F, 0F));
         var jaw = head.addOrReplaceChild("jaw", CubeListBuilder.create()
-                .texOffs(196, 30).addBox(-6F, 1F, -15F, 12F, 3F, 17F)
-                .texOffs(164, 80).addBox(-5.5F, 0F, -14F, 11F, 1F, 15F)
+                .texOffs(196, 30).addBox(-6F, 1F, -15F, 12F, 3F, 17F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(164, 80).addBox(-5.5F, 0F, -14F, 11F, 1F, 15F, new CubeDeformation(0F, 0F, 0.08F))
                 .texOffs(0, 184).addBox(-3.5F, -0.4F, -12F, 7F, 1F, 9F)
-                .texOffs(250, 25).addBox(4.5F, -2F, -10F, 1F, 3F, 2F)
-                .texOffs(250, 25).addBox(-5.5F, -2F, -10F, 1F, 3F, 2F),
+                .texOffs(250, 25).addBox(4.5F, -2F, -10F, 1F, 3F, 2F, new CubeDeformation(0.08F, 0.16F, 0F))
+                .texOffs(250, 25).addBox(-5.5F, -2F, -10F, 1F, 3F, 2F, new CubeDeformation(0.08F, 0.16F, 0F)),
                 PartPose.offsetAndRotation(0F, 0F, -6F, 0F, 0F, 0F));
         jaw.addOrReplaceChild("beard", CubeListBuilder.create()
                 .texOffs(92, 208).addBox(-2F, -2F, -1F, 4F, 4F, 10F)
@@ -377,8 +378,8 @@ final class AzureDragonLayer {
                 PartPose.offsetAndRotation(6F, -1F, 3F, 0.20944F, 0.244346F, 0F));
         head.addOrReplaceChild("left_antler", CubeListBuilder.create()
                 .texOffs(68, 238).addBox(-1.5F, -10F, -2F, 3F, 11F, 4F)
-                .texOffs(120, 208).addBox(-1.5F, -11F, 1F, 3F, 3F, 11F)
-                .texOffs(246, 156).addBox(-1F, -17F, 9F, 2F, 7F, 3F)
+                .texOffs(120, 208).addBox(-1.5F, -11F, 1F, 3F, 3F, 11F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(246, 156).addBox(-1F, -17F, 9F, 2F, 7F, 3F, new CubeDeformation(0F, 0F, 0.08F))
                 .texOffs(98, 107).addBox(-1F, -15F, 4F, 2F, 5F, 2F)
                 .texOffs(248, 143).addBox(-1F, -13F, -3F, 2F, 5F, 2F),
                 PartPose.offsetAndRotation(6F, -11F, -3F, 0F, 0.331613F, 0.401426F));
@@ -434,13 +435,13 @@ final class AzureDragonLayer {
                 PartPose.offsetAndRotation(2F, 1F, 2F, 0.523599F, 0.296706F, 0F));
         var front_left_paw = front_left_shin.addOrReplaceChild("front_left_paw", CubeListBuilder.create()
                 .texOffs(0, 204).addBox(-3.5F, 0F, -5F, 7F, 4F, 8F)
-                .texOffs(164, 193).addBox(-4F, 0F, -7F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(-4F, 2F, -9F, 2F, 3F, 3F)
-                .texOffs(164, 193).addBox(-1F, 0F, -8F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(-1F, 2F, -10F, 2F, 3F, 3F)
-                .texOffs(164, 193).addBox(2F, 0F, -7F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(2F, 2F, -9F, 2F, 3F, 3F)
-                .texOffs(178, 73).addBox(-5F, 1F, 1F, 2F, 3F, 4F),
+                .texOffs(164, 193).addBox(-4F, 0F, -7F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(-4F, 2F, -9F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(164, 193).addBox(-1F, 0F, -8F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(-1F, 2F, -10F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(164, 193).addBox(2F, 0F, -7F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(2F, 2F, -9F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(178, 73).addBox(-5F, 1F, 1F, 2F, 3F, 4F, new CubeDeformation(0F, 0.08F, 0F)),
                 PartPose.offsetAndRotation(0F, 8F, 0F, 0.436332F, 0F, 0.191986F));
         var back_left_leg = hips.addOrReplaceChild("back_left_leg", CubeListBuilder.create()
                 .texOffs(210, 203).addBox(-3.5F, -3F, -4F, 7F, 12F, 8F)
@@ -455,16 +456,16 @@ final class AzureDragonLayer {
                 PartPose.offsetAndRotation(2F, 1F, 2F, 0.523599F, 0.296706F, 0F));
         back_left_shin.addOrReplaceChild("back_left_paw", CubeListBuilder.create()
                 .texOffs(0, 204).addBox(-3.5F, 0F, -5F, 7F, 4F, 8F)
-                .texOffs(164, 193).addBox(-4F, 0F, -7F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(-4F, 2F, -9F, 2F, 3F, 3F)
-                .texOffs(164, 193).addBox(-1F, 0F, -8F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(-1F, 2F, -10F, 2F, 3F, 3F)
-                .texOffs(164, 193).addBox(2F, 0F, -7F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(2F, 2F, -9F, 2F, 3F, 3F)
-                .texOffs(178, 73).addBox(-5F, 1F, 1F, 2F, 3F, 4F),
+                .texOffs(164, 193).addBox(-4F, 0F, -7F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(-4F, 2F, -9F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(164, 193).addBox(-1F, 0F, -8F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(-1F, 2F, -10F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(164, 193).addBox(2F, 0F, -7F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(2F, 2F, -9F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(178, 73).addBox(-5F, 1F, 1F, 2F, 3F, 4F, new CubeDeformation(0F, 0.08F, 0F)),
                 PartPose.offsetAndRotation(0F, 8F, 0F, -0.453786F, 0F, 0.191986F));
         front_left_paw.addOrReplaceChild("left_sword", CubeListBuilder.create()
-                .texOffs(0, 166).addBox(-1.5F, -1.5F, -8F, 3F, 3F, 15F)
+                .texOffs(0, 166).addBox(-1.5F, -1.5F, -8F, 3F, 3F, 15F, new CubeDeformation(0F, 0F, 0.08F))
                 .texOffs(240, 211).addBox(-2.5F, -2.5F, 6F, 5F, 5F, 3F)
                 .texOffs(210, 167).addBox(-7.5F, -2.5F, -10F, 15F, 5F, 3F)
                 .texOffs(224, 244).addBox(-8.5F, -2F, -13F, 3F, 4F, 5F)
@@ -473,8 +474,8 @@ final class AzureDragonLayer {
                 .texOffs(224, 244).addBox(5.5F, -2F, -13F, 3F, 4F, 5F)
                 .texOffs(0, 36).addBox(2F, -1F, -37F, 2F, 2F, 26F)
                 .texOffs(164, 73).addBox(1F, -1F, -42F, 2F, 2F, 5F)
-                .texOffs(136, 0).addBox(-3F, -1.5F, -37F, 6F, 3F, 27F)
-                .texOffs(158, 241).addBox(-2F, -1.5F, -42F, 4F, 3F, 5F)
+                .texOffs(136, 0).addBox(-3F, -1.5F, -37F, 6F, 3F, 27F, new CubeDeformation(0.08F, 0F, 0.08F))
+                .texOffs(158, 241).addBox(-2F, -1.5F, -42F, 4F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0.08F))
                 .texOffs(56, 55).addBox(-1F, -1F, -46F, 2F, 2F, 4F)
                 .texOffs(0, 143).addBox(-0.5F, -1.9F, -30F, 1F, 4F, 19F)
                 .texOffs(150, 160).addBox(-2.5F, -3F, -14F, 5F, 6F, 6F),
@@ -488,8 +489,8 @@ final class AzureDragonLayer {
                 PartPose.offsetAndRotation(-6F, -1F, 3F, 0.20944F, -0.244346F, 0F));
         head.addOrReplaceChild("right_antler", CubeListBuilder.create()
                 .texOffs(68, 238).addBox(-1.5F, -10F, -2F, 3F, 11F, 4F)
-                .texOffs(120, 208).addBox(-1.5F, -11F, 1F, 3F, 3F, 11F)
-                .texOffs(246, 156).addBox(-1F, -17F, 9F, 2F, 7F, 3F)
+                .texOffs(120, 208).addBox(-1.5F, -11F, 1F, 3F, 3F, 11F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(246, 156).addBox(-1F, -17F, 9F, 2F, 7F, 3F, new CubeDeformation(0F, 0F, 0.08F))
                 .texOffs(98, 107).addBox(-1F, -15F, 4F, 2F, 5F, 2F)
                 .texOffs(248, 143).addBox(-1F, -13F, -3F, 2F, 5F, 2F),
                 PartPose.offsetAndRotation(-6F, -11F, -3F, 0F, -0.331613F, -0.401426F));
@@ -545,13 +546,13 @@ final class AzureDragonLayer {
                 PartPose.offsetAndRotation(-2F, 1F, 2F, 0.523599F, -0.296706F, 0F));
         var front_right_paw = front_right_shin.addOrReplaceChild("front_right_paw", CubeListBuilder.create()
                 .texOffs(0, 204).addBox(-3.5F, 0F, -5F, 7F, 4F, 8F)
-                .texOffs(164, 193).addBox(-4F, 0F, -7F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(-4F, 2F, -9F, 2F, 3F, 3F)
-                .texOffs(164, 193).addBox(-1F, 0F, -8F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(-1F, 2F, -10F, 2F, 3F, 3F)
-                .texOffs(164, 193).addBox(2F, 0F, -7F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(2F, 2F, -9F, 2F, 3F, 3F)
-                .texOffs(178, 73).addBox(3F, 1F, 1F, 2F, 3F, 4F),
+                .texOffs(164, 193).addBox(-4F, 0F, -7F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(-4F, 2F, -9F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(164, 193).addBox(-1F, 0F, -8F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(-1F, 2F, -10F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(164, 193).addBox(2F, 0F, -7F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(2F, 2F, -9F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(178, 73).addBox(3F, 1F, 1F, 2F, 3F, 4F, new CubeDeformation(0F, 0.08F, 0F)),
                 PartPose.offsetAndRotation(0F, 8F, 0F, 0.436332F, 0F, -0.191986F));
         var back_right_leg = hips.addOrReplaceChild("back_right_leg", CubeListBuilder.create()
                 .texOffs(210, 203).addBox(-3.5F, -3F, -4F, 7F, 12F, 8F)
@@ -566,16 +567,16 @@ final class AzureDragonLayer {
                 PartPose.offsetAndRotation(-2F, 1F, 2F, 0.523599F, -0.296706F, 0F));
         back_right_shin.addOrReplaceChild("back_right_paw", CubeListBuilder.create()
                 .texOffs(0, 204).addBox(-3.5F, 0F, -5F, 7F, 4F, 8F)
-                .texOffs(164, 193).addBox(-4F, 0F, -7F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(-4F, 2F, -9F, 2F, 3F, 3F)
-                .texOffs(164, 193).addBox(-1F, 0F, -8F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(-1F, 2F, -10F, 2F, 3F, 3F)
-                .texOffs(164, 193).addBox(2F, 0F, -7F, 2F, 3F, 5F)
-                .texOffs(188, 126).addBox(2F, 2F, -9F, 2F, 3F, 3F)
-                .texOffs(178, 73).addBox(3F, 1F, 1F, 2F, 3F, 4F),
+                .texOffs(164, 193).addBox(-4F, 0F, -7F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(-4F, 2F, -9F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(164, 193).addBox(-1F, 0F, -8F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(-1F, 2F, -10F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(164, 193).addBox(2F, 0F, -7F, 2F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0F))
+                .texOffs(188, 126).addBox(2F, 2F, -9F, 2F, 3F, 3F, new CubeDeformation(0.08F, 0F, 0F))
+                .texOffs(178, 73).addBox(3F, 1F, 1F, 2F, 3F, 4F, new CubeDeformation(0F, 0.08F, 0F)),
                 PartPose.offsetAndRotation(0F, 8F, 0F, -0.453786F, 0F, -0.191986F));
         front_right_paw.addOrReplaceChild("right_sword", CubeListBuilder.create()
-                .texOffs(0, 166).addBox(-1.5F, -1.5F, -8F, 3F, 3F, 15F)
+                .texOffs(0, 166).addBox(-1.5F, -1.5F, -8F, 3F, 3F, 15F, new CubeDeformation(0F, 0F, 0.08F))
                 .texOffs(240, 211).addBox(-2.5F, -2.5F, 6F, 5F, 5F, 3F)
                 .texOffs(210, 167).addBox(-7.5F, -2.5F, -10F, 15F, 5F, 3F)
                 .texOffs(224, 244).addBox(-8.5F, -2F, -13F, 3F, 4F, 5F)
@@ -584,8 +585,8 @@ final class AzureDragonLayer {
                 .texOffs(224, 244).addBox(5.5F, -2F, -13F, 3F, 4F, 5F)
                 .texOffs(0, 36).addBox(2F, -1F, -37F, 2F, 2F, 26F)
                 .texOffs(164, 73).addBox(1F, -1F, -42F, 2F, 2F, 5F)
-                .texOffs(136, 0).addBox(-3F, -1.5F, -37F, 6F, 3F, 27F)
-                .texOffs(158, 241).addBox(-2F, -1.5F, -42F, 4F, 3F, 5F)
+                .texOffs(136, 0).addBox(-3F, -1.5F, -37F, 6F, 3F, 27F, new CubeDeformation(0.08F, 0F, 0.08F))
+                .texOffs(158, 241).addBox(-2F, -1.5F, -42F, 4F, 3F, 5F, new CubeDeformation(0F, 0.08F, 0.08F))
                 .texOffs(56, 55).addBox(-1F, -1F, -46F, 2F, 2F, 4F)
                 .texOffs(0, 143).addBox(-0.5F, -1.9F, -30F, 1F, 4F, 19F)
                 .texOffs(150, 160).addBox(-2.5F, -3F, -14F, 5F, 6F, 6F),
@@ -599,7 +600,7 @@ final class AzureDragonLayer {
                 .texOffs(0, 0).addBox(-2F, -2F, -2F, 4F, 5F, 31F)
                 .texOffs(70, 27).addBox(1.5F, -2.5F, -1F, 1F, 3F, 31F)
                 .texOffs(110, 62).addBox(-3.5F, -1.5F, -1F, 3F, 5F, 24F)
-                .texOffs(132, 131).addBox(1F, -3F, -2F, 2F, 6F, 4F)
+                .texOffs(132, 131).addBox(1F, -3F, -2F, 2F, 6F, 4F, new CubeDeformation(0F, 0.08F, 0.08F))
                 .texOffs(102, 191).addBox(1.5F, 1.1F, 3F, 1F, 2F, 15F)
                 .texOffs(18, 243).addBox(-1F, -2F, 29F, 2F, 3F, 7F)
                 .texOffs(236, 25).addBox(-0.5F, -1.5F, 36F, 1F, 2F, 3F),
@@ -608,7 +609,7 @@ final class AzureDragonLayer {
                 .texOffs(134, 30).addBox(-2F, -2F, -2F, 4F, 5F, 27F)
                 .texOffs(196, 50).addBox(1.5F, -2.5F, -1F, 1F, 3F, 27F)
                 .texOffs(0, 118).addBox(-3.5F, -1.5F, -1F, 3F, 5F, 20F)
-                .texOffs(132, 131).addBox(1F, -3F, -2F, 2F, 6F, 4F)
+                .texOffs(132, 131).addBox(1F, -3F, -2F, 2F, 6F, 4F, new CubeDeformation(0F, 0.08F, 0.08F))
                 .texOffs(30, 215).addBox(1.5F, 1.1F, 3F, 1F, 2F, 13F)
                 .texOffs(18, 243).addBox(-1F, -2F, 25F, 2F, 3F, 7F)
                 .texOffs(236, 25).addBox(-0.5F, -1.5F, 32F, 1F, 2F, 3F),
@@ -617,7 +618,7 @@ final class AzureDragonLayer {
                 .texOffs(0, 64).addBox(-2F, -2F, -2F, 4F, 5F, 23F)
                 .texOffs(50, 100).addBox(1.5F, -2.5F, -1F, 1F, 3F, 23F)
                 .texOffs(172, 155).addBox(-3.5F, -1.5F, -1F, 3F, 5F, 16F)
-                .texOffs(132, 131).addBox(1F, -3F, -2F, 2F, 6F, 4F)
+                .texOffs(132, 131).addBox(1F, -3F, -2F, 2F, 6F, 4F, new CubeDeformation(0F, 0.08F, 0.08F))
                 .texOffs(24, 230).addBox(1.5F, 1.1F, 3F, 1F, 2F, 11F)
                 .texOffs(18, 243).addBox(-1F, -2F, 21F, 2F, 3F, 7F)
                 .texOffs(236, 25).addBox(-0.5F, -1.5F, 28F, 1F, 2F, 3F),
@@ -629,7 +630,7 @@ final class AzureDragonLayer {
                 .texOffs(0, 0).addBox(-2F, -2F, -2F, 4F, 5F, 31F)
                 .texOffs(70, 27).addBox(-2.5F, -2.5F, -1F, 1F, 3F, 31F)
                 .texOffs(110, 62).addBox(0.5F, -1.5F, -1F, 3F, 5F, 24F)
-                .texOffs(132, 131).addBox(-3F, -3F, -2F, 2F, 6F, 4F)
+                .texOffs(132, 131).addBox(-3F, -3F, -2F, 2F, 6F, 4F, new CubeDeformation(0F, 0.08F, 0.08F))
                 .texOffs(102, 191).addBox(-2.5F, 1.1F, 3F, 1F, 2F, 15F)
                 .texOffs(18, 243).addBox(-1F, -2F, 29F, 2F, 3F, 7F)
                 .texOffs(236, 25).addBox(-0.5F, -1.5F, 36F, 1F, 2F, 3F),
@@ -638,7 +639,7 @@ final class AzureDragonLayer {
                 .texOffs(134, 30).addBox(-2F, -2F, -2F, 4F, 5F, 27F)
                 .texOffs(196, 50).addBox(-2.5F, -2.5F, -1F, 1F, 3F, 27F)
                 .texOffs(0, 118).addBox(0.5F, -1.5F, -1F, 3F, 5F, 20F)
-                .texOffs(132, 131).addBox(-3F, -3F, -2F, 2F, 6F, 4F)
+                .texOffs(132, 131).addBox(-3F, -3F, -2F, 2F, 6F, 4F, new CubeDeformation(0F, 0.08F, 0.08F))
                 .texOffs(30, 215).addBox(-2.5F, 1.1F, 3F, 1F, 2F, 13F)
                 .texOffs(18, 243).addBox(-1F, -2F, 25F, 2F, 3F, 7F)
                 .texOffs(236, 25).addBox(-0.5F, -1.5F, 32F, 1F, 2F, 3F),
@@ -647,7 +648,7 @@ final class AzureDragonLayer {
                 .texOffs(0, 64).addBox(-2F, -2F, -2F, 4F, 5F, 23F)
                 .texOffs(50, 100).addBox(-2.5F, -2.5F, -1F, 1F, 3F, 23F)
                 .texOffs(172, 155).addBox(0.5F, -1.5F, -1F, 3F, 5F, 16F)
-                .texOffs(132, 131).addBox(-3F, -3F, -2F, 2F, 6F, 4F)
+                .texOffs(132, 131).addBox(-3F, -3F, -2F, 2F, 6F, 4F, new CubeDeformation(0F, 0.08F, 0.08F))
                 .texOffs(24, 230).addBox(-2.5F, 1.1F, 3F, 1F, 2F, 11F)
                 .texOffs(18, 243).addBox(-1F, -2F, 21F, 2F, 3F, 7F)
                 .texOffs(236, 25).addBox(-0.5F, -1.5F, 28F, 1F, 2F, 3F),

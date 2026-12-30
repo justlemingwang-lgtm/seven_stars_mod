@@ -99,21 +99,25 @@ public class TormentedWraithEntity extends Monster {
     }
 
     public void updateManifestedState() {
+        setManifested(inLampLight(this));
+    }
+
+    public static boolean inLampLight(LivingEntity entity) {
         int radius = Stage2Constants.SOUL_LAMP_RADIUS;
-        BlockPos center = blockPosition();
+        BlockPos center = entity.blockPosition();
         boolean foundActiveLamp = false;
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
-            if (pos.distSqr(center) > radius * radius || !level().hasChunkAt(pos)) {
+            if (pos.distSqr(center) > radius * radius || !entity.level().hasChunkAt(pos)) {
                 continue;
             }
-            BlockState state = level().getBlockState(pos);
+            BlockState state = entity.level().getBlockState(pos);
             if (state.is(ModBlocks.SOUL_CALMING_LAMP.get()) && state.hasProperty(SoulCalmingLampBlock.ACTIVE)
                     && state.getValue(SoulCalmingLampBlock.ACTIVE)) {
                 foundActiveLamp = true;
                 break;
             }
         }
-        setManifested(foundActiveLamp);
+        return foundActiveLamp;
     }
 
     @Override

@@ -4,8 +4,8 @@ public final class Stage2Constants {
     public static final int GOAT_HORN_SPIKES_QI_COST = 36;
     public static final int GOAT_HORN_SPIKES_COOLDOWN_TICKS = 360;
     public static final int GOAT_HORN_SPIKES_COUNT = 6;
-    public static final float GOAT_HORN_SPIKE_DAMAGE = 4.0F;
-    public static final int GOAT_HORN_SPIKE_DRAIN_QI = 8;
+    public static final float GOAT_HORN_SPIKE_DAMAGE = 7.0F;
+    public static final int GOAT_HORN_SPIKE_DRAIN_QI = 16;
     public static final double GOAT_HORN_SPIKE_RANGE = 18.0D;
     public static final float GOAT_HORN_SPIKE_SPEED = 1.4F;
     public static final float GOAT_HORN_SPIKE_INACCURACY = 0.1F;

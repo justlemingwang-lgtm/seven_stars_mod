@@ -45,6 +45,9 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
                 case CHOP -> mesh.chop(age, effect.reach());
                 case DASH -> mesh.dash(age, effect.reach());
                 case SHATTER -> mesh.shatter(age);
+                case CLAW -> mesh.claw(age, effect.reach());
+                case SUNBURST -> mesh.sunburst(age,effect.reach());
+                case HEX -> mesh.taper(.1,.065,effect.reach(),.025,5,0xb76bff,1-age/6);
             }
         }
         stack.popPose();
@@ -68,6 +71,26 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
                 mesh.box(0, 0, -0.15 * i, 0.07, 0.07, 0.06, GOLD, 1 - i * 0.18);
             }
             stack.popPose();
+        }
+    }
+
+    public static final class Horn extends EntityRenderer<com.example.examplemod.entity.GoatHornSpikeProjectileEntity> {
+        public Horn(EntityRendererProvider.Context context) { super(context); }
+        @Override public ResourceLocation getTextureLocation(com.example.examplemod.entity.GoatHornSpikeProjectileEntity e) { return WHITE; }
+        @Override public void render(com.example.examplemod.entity.GoatHornSpikeProjectileEntity e,float yaw,float partial,
+                                     PoseStack pose,MultiBufferSource buffers,int light) {
+            var v=e.getDeltaMovement();
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotation((float)atan2(v.x,v.z)));
+            pose.mulPose(Axis.XP.rotation((float)-atan2(v.y,v.horizontalDistance())));
+            pose.mulPose(Axis.ZP.rotationDegrees(e.getId()*137+e.tickCount*18));
+            Mesh m=new Mesh(pose,buffers.getBuffer(GLOW));
+            for(int k=0;k<7;k++){
+                double w=(8-k)/64.;
+                m.box(0,k*k/256.,-.35+k*.11,w,w,.055,k==1||k==3?GOLD:k<1?0x603932:k<5?0xd39962:IVORY,1);
+            }
+            for(int k=0;k<6;k++) m.box(0,0,-.49-k*.16,.045,.045,.078,k%2==0?0xff6934:GOLD,.78-k*.12);
+            pose.popPose();
         }
     }
 
@@ -152,6 +175,46 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
                 double a = i * 2.4, r = 0.15 + age * 0.095;
                 box(cos(a) * r, sin(a) * r - 0.012 * age * age, (i % 3 - 1) * r,
                         0.055, 0.09, 0.055, i % 2 == 0 ? 0xeaffff : 0x66caff, 1 - age / 7);
+            }
+        }
+
+        void claw(double age,double reach) {
+            double t=floor(age)/9;
+            stack.mulPose(Axis.ZP.rotationDegrees(-34));
+            for(int lane=-1;lane<=1;lane++) for(int k=0;k<14;k++){
+                double f=k/13., lag=t-.42*f-.07*(lane+1);
+                if(lag<0 || lag>.54) continue;
+                double x=(f-.5)*2.2, y=lane*.26+.32*(1-x*x);
+                double z=min(reach,2.5)-.48*x*x;
+                double fade=1-lag/.54;
+                box(x,y,z,.094,.066,.04,0xb11d38,fade);
+                box(x,y+.035,z-.055,.084,.026,.018,lag<.16?IVORY:0xff8749,fade);
+            }
+        }
+
+        void sunburst(double age,double reach) {
+            if(reach<.1) return;
+            double t=floor(age), fade=min(1,(12-t)/8), near=min(.8,reach*.25);
+            double offset=min(.23,reach*.15);
+            stack.translate(0,-offset,0);
+            stack.mulPose(Axis.XP.rotation((float)-atan2(offset,reach)));
+            reach=hypot(reach,offset);
+            double mid=(reach+near)*.5, half=(reach-near)*.5;
+            box(0,0,mid,.115*fade,.115*fade,half,IVORY,fade);
+            for(int i=0;i<4;i++){
+                stack.mulPose(Axis.ZP.rotationDegrees(90));
+                box(.24*fade,0,mid,.075*fade,.075*fade,half,GOLD,.8*fade);
+            }
+            for(int j=0;j<3;j++){
+                double z=j==0?near:j==1?near+2*half*min(1,t/5):reach;
+                double radius=(j==0?.44:.68)+t*.038;
+                ring(radius,.07,z,12,GOLD,fade);
+                ring(radius*.75,.035,z-.015,8,IVORY,fade);
+                stack.mulPose(Axis.ZP.rotationDegrees((float)t*7));
+                for(int i=0;i<8;i++){
+                    stack.mulPose(Axis.ZP.rotationDegrees(45));
+                    box(0,radius+.1,z,.055,i%2==0?.22:.11,.047,i%2==0?IVORY:0xff8a22,fade);
+                }
             }
         }
 

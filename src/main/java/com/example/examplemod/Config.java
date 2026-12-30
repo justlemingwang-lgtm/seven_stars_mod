@@ -212,6 +212,12 @@ public class Config
                     value -> value instanceof String id && id.contains(":") && ResourceLocation.tryParse(id) != null);
     public static volatile Set<ResourceLocation> ironChainBlacklist = Set.of();
 
+    public static final ForgeConfigSpec.DoubleValue HUNT_CHANCE = BUILDER
+            .comment("Per eligible player per tick. Carrying a complete horn doubles it. Zero disables hunts.")
+            .defineInRange("hunt.chance", 1.0 / 72000, 0.0, 1.0);
+    public static final ForgeConfigSpec.IntValue HUNT_COOLDOWN = BUILDER
+            .defineInRange("hunt.cooldownTicks", 12000, 0, Integer.MAX_VALUE);
+
     static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean logDirtBlock;

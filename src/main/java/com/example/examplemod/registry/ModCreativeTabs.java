@@ -134,6 +134,7 @@ public class ModCreativeTabs {
                 output.accept(ModItems.RUNE_BEETLE_SPAWN_EGG.get());
                 output.accept(ModItems.LAMP_KEEPER_SPAWN_EGG.get());
                 output.accept(ModItems.TORMENTED_WRAITH_SPAWN_EGG.get());
+                com.example.examplemod.hunt.Hunt.tab(output);
                 acceptPotionSet(output, ModPotions.QI_SURGE.get());
                 acceptPotionSet(output, ModPotions.STRONG_QI_SURGE.get());
                 acceptPotionSet(output, ModPotions.LONG_QI_SURGE.get());

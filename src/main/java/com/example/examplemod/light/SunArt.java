@@ -23,6 +23,7 @@ import com.example.examplemod.stage2.*;
 import net.minecraft.core.particles.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
+import com.example.examplemod.entity.SkillEffectEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -142,7 +143,7 @@ public enum SunArt implements Skill {
         }
         if(!fire)return;
         Vec3 start=p.getEyePosition(),end=clip(p,start,start.add(charge.aim.scale(18)));
-        line(l,start,end,true);
+        SkillEffectEntity.beam(p, SkillEffectEntity.Art.SUNBURST,start,end);
         int count=0;
         try(var attack=com.example.examplemod.relic.TrialAttack.begin()){
             for(var t:along(p,start,end,.75)){

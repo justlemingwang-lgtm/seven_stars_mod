@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "sevenstars:block/spell_pumpkin",
+    "end": "minecraft:block/pumpkin_top"
+  }
+}

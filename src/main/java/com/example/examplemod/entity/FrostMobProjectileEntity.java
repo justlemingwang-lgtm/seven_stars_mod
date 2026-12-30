@@ -44,6 +44,17 @@ public class FrostMobProjectileEntity extends ThrowableItemProjectile {
     }
 
     @Override
+    protected boolean canHitEntity(net.minecraft.world.entity.Entity other) {
+        if (getOwner() instanceof GoatHunterButcherEntity butcher) {
+            if (butcher.hasActiveRaid() && other instanceof net.minecraft.world.entity.raid.Raider ally
+                    && ally.getCurrentRaid() == butcher.getCurrentRaid()) return false;
+            if (butcher.getPersistentData().getBoolean("SevenStarsHunt")
+                    && other.getPersistentData().getBoolean("SevenStarsHunt")) return false;
+        }
+        return super.canHitEntity(other);
+    }
+
+    @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && result.getEntity() != getOwner()) {

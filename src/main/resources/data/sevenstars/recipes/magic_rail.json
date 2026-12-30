@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RNR",
+    "NRN",
+    "RNR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:powered_rail"
+    },
+    "N": {
+      "item": "sevenstars:magic_steel_nugget"
+    }
+  },
+  "result": {
+    "item": "sevenstars:magic_rail",
+    "count": 5
+  }
+}

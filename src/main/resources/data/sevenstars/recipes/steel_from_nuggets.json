@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "sevenstars:magic_steel_nugget"
+    }
+  },
+  "result": {
+    "item": "sevenstars:magic_steel",
+    "count": 1
+  }
+}

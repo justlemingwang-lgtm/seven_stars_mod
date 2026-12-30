@@ -56,6 +56,7 @@ public class ExampleMod
         com.example.examplemod.light.Radiance.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModEntities.register(modEventBus);
+        com.example.examplemod.hunt.Hunt.init(modEventBus);
         ModBlocks.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModEffects.register(modEventBus);

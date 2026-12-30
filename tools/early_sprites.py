@@ -256,27 +256,27 @@ def fixtures():
 
 def warden():
     # UV islands for WardenModel, at one texel per model pixel.
-    atlas=Image.new('RGB',(80,64),s[0])
+    atlas=Image.new('RGB',(96,72),s[0])
     draw=ImageDraw.Draw(atlas)
     def band(x,y,X,Y,p,a):
         for j in range(y,Y):
             for i in range(x,X):
                 draw.point((i,j),p[a+((i*13+j*17+i*j)%11<2)])
     band(0,0,32,16,s,1)
-    for u,vv,width,hue in [(0,16,32,r),(0,36,20,s),(20,36,20,r)]:
+    for u,vv,width,hue in [(0,18,32,r),(0,39,20,s),(22,39,20,r)]:
         for y in range(vv,vv+20,4):
             band(u,y,u+width,y+3,hue,2)
             for x in range(u+1,u+width,4):
                 draw.point((x,y),g[4]);draw.point((x+1,y+2),hue[1])
-    band(32,0,80,15,s,1);band(32,15,80,28,g,2);band(32,28,80,36,r,2)
+    band(44,0,92,16,s,1);band(44,18,92,31,g,2);band(44,33,92,41,r,2)
     for x,p in [(0,t),(26,g)]:
-        band(x,50,x+24,58,p,3)
-        for kx in range(x,x+24,3):draw.point((kx,56),p[5])
+        band(x,61,x+24,68,p,3)
+        for kx in range(x,x+24,3):draw.point((kx,67),p[5])
     for x in (9,13):
         draw.rectangle((x,11,x+1,11),fill=t[4]);draw.point((x,11),t[5])
     draw.line((9,13,14,13),g[2])
     for x in (10,12,14):draw.point((x,14),s[4])
-    draw.line((9,24,15,30),g[3]);draw.line((15,24,9,30),g[3])
+    draw.line((9,26,15,32),g[3]);draw.line((15,26,9,32),g[3])
     atlas.save(ROOT/'textures/entity/chain_warden.png')
 
 

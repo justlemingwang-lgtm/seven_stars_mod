@@ -53,6 +53,9 @@ public final class ChopSkillLogic {
         double minDot = Math.cos(Math.toRadians(halfAngleDegrees));
         AABB box = attacker.getBoundingBox().inflate(range + 0.5D);
         return level.getEntitiesOfClass(LivingEntity.class, box, target -> {
+            if (attacker instanceof net.minecraft.world.entity.raid.Raider raider && raider.hasActiveRaid()
+                    && target instanceof net.minecraft.world.entity.raid.Raider ally
+                    && ally.getCurrentRaid() == raider.getCurrentRaid()) return false;
             if (!target.isAlive() || target == attacker || !attacker.hasLineOfSight(target)) {
                 return false;
             }

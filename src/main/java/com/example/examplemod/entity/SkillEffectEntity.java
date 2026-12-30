@@ -26,7 +26,7 @@ import java.util.Set;
 public final class SkillEffectEntity extends Entity implements IEntityAdditionalSpawnData {
     public static final int COUNT = 6, INTERVAL = 2, FLIGHT = 4;
     public enum Art {
-        GOLD(13), LIGHT(7), SWORDS((COUNT - 1) * INTERVAL + FLIGHT + 1), CHOP(10), DASH(8), SHATTER(7);
+        GOLD(13), LIGHT(7), SWORDS((COUNT - 1) * INTERVAL + FLIGHT + 1), CHOP(10), DASH(8), SHATTER(7), CLAW(9), SUNBURST(12), HEX(6);
         public final int duration;
         Art(int duration) { this.duration = duration; }
     }
@@ -54,6 +54,17 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
         effect.yaw = source.getYRot();
         effect.pitch = art == Art.CHOP ? 0 : source.getXRot();
         if (source instanceof ServerPlayer player) effect.caster = player;
+        source.level().addFreshEntity(effect);
+    }
+
+    public static void beam(LivingEntity source, Art art, Vec3 start, Vec3 end) {
+        SkillEffectEntity effect = new SkillEffectEntity(ModEntities.SKILL_EFFECT.get(), source.level());
+        Vec3 path = end.subtract(start);
+        effect.setPos(start);
+        effect.art = art;
+        effect.reach = (float)path.length();
+        effect.yaw = (float)Math.toDegrees(Math.atan2(-path.x,path.z));
+        effect.pitch = (float)-Math.toDegrees(Math.atan2(path.y,path.horizontalDistance()));
         source.level().addFreshEntity(effect);
     }
 

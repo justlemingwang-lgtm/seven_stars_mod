@@ -8,50 +8,54 @@ import net.minecraft.util.Mth;
 
 /** Layered lamellar plates, an anchor hook and two alternate wrist-ring colors. */
 final class WardenModel {
+    // UVs use the undeformed integer box dimensions. Lift the trim off its
+    // backing plate without moving its joints or sampling a wider UV island.
+    private static final CubeDeformation TRIM = new CubeDeformation(0.125F);
+    private static final CubeDeformation RIB = new CubeDeformation(0.25F, 0, 0);
     private static CubeListBuilder ring(int u) {
-        return CubeListBuilder.create().texOffs(u, 50).addBox(-3, 9, -3, 6, 1, 6)
-                .texOffs(u, 50).addBox(-3, 11, -3, 6, 1, 6);
+        return CubeListBuilder.create().texOffs(u, 61).addBox(-3, 9, -3, 6, 1, 6, TRIM)
+                .texOffs(u, 61).addBox(-3, 11, -3, 6, 1, 6, TRIM);
     }
 
     static LayerDefinition layer() {
         MeshDefinition model = new MeshDefinition();
         PartDefinition root = model.getRoot();
         root.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8)
-                .texOffs(32, 0).addBox(-5, -8, -5, 10, 2, 10)
-                .texOffs(32, 15).addBox(-5, -6, -5, 10, 1, 2)
-                .texOffs(32, 15).addBox(-1, -9, -5, 2, 5, 1)
-                .texOffs(32, 28).addBox(-1, -12, -1, 2, 4, 4)
-                .texOffs(32, 28).addBox(-1, -11, 3, 2, 2, 4)
-                .texOffs(32, 0).addBox(-5, -5, 0, 1, 6, 5)
-                .texOffs(32, 0).addBox(4, -5, 0, 1, 6, 5), PartPose.offset(0, -1, 0));
-        root.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(0, 16).addBox(-5, -1, -3, 10, 13, 6)
-                .texOffs(32, 0).addBox(-5.5F, 8, -3.5F, 11, 2, 7)
-                .texOffs(32, 15).addBox(-2, 7, -4, 4, 4, 1)
-                .texOffs(32, 28).addBox(-2, 10, -4, 4, 7, 1), PartPose.ZERO);
+                .texOffs(44, 0).addBox(-5, -8.25F, -5, 10, 2, 10, TRIM)
+                .texOffs(44, 18).addBox(-5, -6.125F, -5, 10, 1, 2)
+                .texOffs(44, 18).addBox(-1, -9, -5.375F, 2, 5, 1)
+                .texOffs(44, 33).addBox(-1, -12, -1, 2, 4, 4)
+                .texOffs(44, 33).addBox(-1, -11, 3, 2, 2, 4)
+                .texOffs(44, 0).addBox(-5.25F, -5, 0, 1, 6, 5)
+                .texOffs(44, 0).addBox(4.25F, -5, 0, 1, 6, 5), PartPose.offset(0, -1, 0));
+        root.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(0, 18).addBox(-5, -1, -3, 10, 13, 6)
+                .texOffs(44, 0).addBox(-5.5F, 8, -3.5F, 11, 2, 7)
+                .texOffs(44, 18).addBox(-2, 7, -4.25F, 4, 4, 1, TRIM)
+                .texOffs(44, 33).addBox(-2, 10, -4, 4, 7, 1), PartPose.ZERO);
         for (int sign : new int[]{-1, 1}) {
             String side = sign < 0 ? "right" : "left";
-            root.addOrReplaceChild("leg_" + side, CubeListBuilder.create().texOffs(0, 36)
+            root.addOrReplaceChild("leg_" + side, CubeListBuilder.create().texOffs(0, 39)
                     .addBox(-2.5F, 0, -2.5F, 5, 12, 5)
-                    .texOffs(32, 0).addBox(-3, 0, -3, 6, 5, 6)
-                    .texOffs(32, 15).addBox(-3, 4, -3, 6, 1, 6), PartPose.offset(sign * 2.6F, 12, 0));
+                    .texOffs(44, 0).addBox(-3, 0, -3, 6, 5, 6, new CubeDeformation(-0.25F, -0.125F, 0))
+                    .texOffs(44, 18).addBox(-3, 4, -3, 6, 1, 6, TRIM), PartPose.offset(sign * 3.125F, 12, 0));
             PartDefinition arm = root.addOrReplaceChild("arm_" + side, CubeListBuilder.create()
-                    .texOffs(20, 36).addBox(-2.5F, -1, -2.5F, 5, 13, 5)
-                    .texOffs(32, 0).addBox(-3.5F, -2, -3.5F, 7, 4, 7)
-                    .texOffs(32, 15).addBox(-3.5F, 2, -3.5F, 7, 1, 7)
-                    .texOffs(32, 28).addBox(-3, 3, -3, 6, 2, 6), PartPose.offset(sign * 7.5F, 0, 0));
+                    .texOffs(22, 39).addBox(-2.5F, -1.25F, -2.5F, 5, 13, 5)
+                    .texOffs(44, 0).addBox(-3.5F, -2, -3.5F, 7, 4, 7, TRIM)
+                    .texOffs(44, 18).addBox(-3.5F, 2, -3.5F, 7, 1, 7)
+                    .texOffs(44, 33).addBox(-3, 3, -3, 6, 2, 6, TRIM), PartPose.offset(sign * 7.5F, 0, 0));
             if (sign > 0) {
                 arm.addOrReplaceChild("cool", ring(0), PartPose.ZERO);
                 arm.addOrReplaceChild("hot", ring(26), PartPose.ZERO);
             } else {
                 arm.addOrReplaceChild("anchor", CubeListBuilder.create()
-                        .texOffs(32, 0).addBox(-1, 9, -10, 2, 2, 14)
-                        .texOffs(32, 15).addBox(-1, 6, -5, 2, 8, 1)
-                        .texOffs(32, 0).addBox(-1, 5, -11, 2, 10, 2)
-                        .texOffs(32, 15).addBox(-1, 4, -10, 2, 2, 4)
-                        .texOffs(32, 15).addBox(-1, 14, -10, 2, 2, 4), PartPose.ZERO);
+                        .texOffs(44, 0).addBox(-1, 9, -10, 2, 2, 14)
+                        .texOffs(44, 18).addBox(-1, 6, -5, 2, 8, 1, RIB)
+                        .texOffs(44, 0).addBox(-1, 5, -11, 2, 10, 2, RIB)
+                        .texOffs(44, 18).addBox(-1, 4, -10, 2, 2, 4, TRIM)
+                        .texOffs(44, 18).addBox(-1, 14, -10, 2, 2, 4, TRIM), PartPose.ZERO);
             }
         }
-        return LayerDefinition.create(model, 80, 64);
+        return LayerDefinition.create(model, 96, 72);
     }
 
     static void animate(ModelPart root, ChainWarden guard, float age) {

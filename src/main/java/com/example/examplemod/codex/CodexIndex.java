@@ -43,7 +43,7 @@ public final class CodexIndex {
                     topic("tier1"), topic("tier2"))),
             new Chapter(1, "stage1.pegasus", "star_rein_bell", List.of(
                     topic("stable"), skill("pegasus_step"),
-                    write("pegasus_step"), topic("horse_kit"),
+                    write("pegasus_step"), topic("horse_kit"), topic("mount"),
                     craft("star_hoof_fragments_from_complete_star_hoof"), craft("star_rein_bell"),
                     craft("star_hoof_spear"), craft("star_hoof_charm_block"))),
             new Chapter(1, "stage1.ice_dipper", "ice_dipper_gauge", List.of(
@@ -59,13 +59,13 @@ public final class CodexIndex {
             new Chapter(2, "stage2.overview", "goat_horn_armor", List.of(
                     topic("curios"), topic("counter"))),
             new Chapter(2, "stage2.goat_temple", "goat_horn_altar", List.of(
-                    topic("temple"), topic("altar"))),
+                    topic("temple"), topic("altar"), topic("hunts"))),
             new Chapter(2, "stage2.goat_horn", "complete_goat_horn", List.of(
                     topic("horn_cost"), craft("goat_horn_armor"),
                     skill("goat_horn"), write("goat_horn"),
                     craft("goat_horn_pedestal"))),
             new Chapter(2, "stage2.triangle_town", "soul_calming_lamp", List.of(
-                    topic("town"), topic("wraith"),
+                    topic("town"), topic("wraith"), topic("heart"),
                     craft("soul_calming_lamp"))),
             new Chapter(2, "stage2.triangle", "triangle_armor", List.of(
                     topic("vault"), craft("triangle_armor"),
@@ -105,7 +105,9 @@ public final class CodexIndex {
                     topic("azure_forge"), craft("reinforced_scale"), craft("copy_azure_template"),
                     craft("azure_scale_helmet"), craft("azure_scale_chestplate"), craft("azure_scale_leggings"), craft("azure_scale_boots"))),
             new Chapter(4, "stage4.steel", "magic_steel", List.of(
-                    topic("steel"), craft("magic_steel_helmet"), craft("magic_steel_chestplate"), craft("magic_steel_leggings"),
+                    topic("steel"), topic("golem"), craft("magic_steel_block"), craft("steel_from_block"),
+                    craft("magic_steel_nugget"), craft("steel_from_nuggets"), craft("spell_pumpkin"), craft("magic_rail"),
+                    craft("magic_steel_helmet"), craft("magic_steel_chestplate"), craft("magic_steel_leggings"),
                     craft("magic_steel_boots"), craft("magic_steel_sword"), craft("magic_steel_pickaxe"),
                     craft("magic_steel_axe"), craft("magic_steel_shovel"), craft("magic_steel_hoe"))),
             new Chapter(4, "stage4.flight", "qi_jetpack", List.of(
