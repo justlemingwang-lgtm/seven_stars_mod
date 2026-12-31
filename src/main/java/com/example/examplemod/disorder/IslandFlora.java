@@ -14,9 +14,11 @@ final class IslandFlora {
     private static final Block[] FLOWERS={Blocks.POPPY,Blocks.CORNFLOWER,Blocks.DANDELION,Blocks.OXEYE_DAISY,
             Blocks.ALLIUM,Blocks.ORANGE_TULIP,Blocks.PINK_TULIP,Blocks.BLUE_ORCHID};
 
-    static void grow(Archipelago map,ChunkAccess chunk) {
+    static void grow(Archipelago map,ChunkAccess chunk,boolean structures) {
         var cp=chunk.getPos();
         var region=map.region(cp.getMiddleBlockX(),cp.getMiddleBlockZ());
+        var town=structures&&region.kind()==Kind.CANYON?IslandSite.survey(region.islands().get(0)).orElse(null):null;
+        var shrine=structures&&region.kind()==Kind.FIRE?WildSite.survey(region.islands().get(0)).orElse(null):null;
         var p=new BlockPos.MutableBlockPos();
         for (int x=cp.getMinBlockX(); x<=cp.getMaxBlockX(); x++) {
             for (int z=cp.getMinBlockZ(); z<=cp.getMaxBlockZ(); z++) {
@@ -58,7 +60,9 @@ final class IslandFlora {
                 Column c=region.column(x,z);
                 if (c==null) continue;
                 boolean gorge=c.biome()==Kind.CANYON;
-                if (gorge && ((h>>>35)&127)<(c.patch()>.3?102:77)) tree(chunk,x,z,c,hash(h,42,3),true);
+                // Cull the whole tree by its root, also when reproducing its crown across a seam.
+                if (gorge && ((h>>>35)&127)<(c.patch()>.3?102:77) && (town==null||!town.inApproach(x,z)))
+                    tree(chunk,x,z,c,hash(h,42,3),true);
                 int density=switch(c.biome()) {
                     case LIFE -> c.band()>.12 ? 74 : c.band()>-.2 ? 16 : 4;
                     case FIRE -> c.band()>.24 ? 86 : 65;
@@ -67,7 +71,8 @@ final class IslandFlora {
                     case CANYON -> c.patch()>.4 ? 28 : 57;
                     case WASTE, VOID -> 0;
                 };
-                if (!c.wet() && (h&127)<density) tree(chunk,x,z,c,h,false);
+                if (!c.wet() && (h&127)<density && (town==null||!town.atWell(x,z))
+                        && (shrine==null||Math.hypot(x-shrine.origin().getX(),z-shrine.origin().getZ())>13)) tree(chunk,x,z,c,h,false);
             }
     }
 

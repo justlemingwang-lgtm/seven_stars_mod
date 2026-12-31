@@ -1,0 +1,19 @@
+{
+  "structures": [
+    {
+      "structure": "sevenstars:witchfire_maze",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "locate_offset": [
+      8,
+      0,
+      8
+    ],
+    "spacing": 3,
+    "separation": 2,
+    "salt": 7382619
+  }
+}

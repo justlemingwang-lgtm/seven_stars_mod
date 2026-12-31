@@ -1,0 +1,8 @@
+{
+  "type": "sevenstars:witchfire_maze",
+  "biomes": [
+    "sevenstars:witchfire_forest"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

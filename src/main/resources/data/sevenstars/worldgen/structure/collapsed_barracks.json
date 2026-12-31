@@ -1,0 +1,8 @@
+{
+  "type": "sevenstars:collapsed_barracks",
+  "biomes": [
+    "sevenstars:desolate_isle"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

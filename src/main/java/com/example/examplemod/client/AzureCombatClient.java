@@ -41,6 +41,9 @@ public final class AzureCombatClient {
 
     @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles event) {
         var player = Minecraft.getInstance().player;
+        if (player != null && player.hasEffect(ModEffects.INVERTED.get()) && event.getCamera().getEntity()==player) {
+            event.setRoll(event.getRoll() + 180F);
+        }
         if (player == null || !player.hasEffect(ModEffects.TREMBLING.get())) return;
         double t = player.tickCount + event.getPartialTick();
         event.setPitch(event.getPitch() + (float) (0.75 * Math.sin(2.45 * t)));

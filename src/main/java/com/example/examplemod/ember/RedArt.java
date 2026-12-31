@@ -65,9 +65,11 @@ public enum RedArt implements Skill {
         return b.getLocation().add(0,.05,0);
     }
     public boolean canCast(ServerPlayer p){
-        return !p.isPassenger() && !p.isSleeping() && (this!=CRASH || aim(p)!=null);
+        return !p.isPassenger() && !p.isSleeping() && (this!=CRASH || aim(p)!=null
+                || com.example.examplemod.disorder.CinderMaze.standing(p));
     }
     public boolean cast(ServerPlayer p){
+        if(com.example.examplemod.disorder.CinderMaze.ignite(p))return true;
         if(this==BITE){
             Vec3 a=p.getEyePosition();
             var end=SkillEffectEntity.blockHit(p,a,a.add(p.getLookAngle().scale(4))).getLocation();

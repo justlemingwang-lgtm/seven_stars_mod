@@ -24,6 +24,49 @@
     [],
     []
   ],
-  "spawners": {},
+  "spawners": {
+    "creature": [
+      {
+        "type": "minecraft:frog",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:chicken",
+        "weight": 2,
+        "minCount": 2,
+        "maxCount": 3
+      }
+    ],
+    "water_ambient": [
+      {
+        "type": "minecraft:salmon",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:cod",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 5
+      },
+      {
+        "type": "sevenstars:reverse_rain_fish",
+        "weight": 17,
+        "minCount": 3,
+        "maxCount": 5
+      }
+    ],
+    "monster": [
+      {
+        "type": "sevenstars:handwalker",
+        "weight": 8,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  },
   "spawn_costs": {}
 }

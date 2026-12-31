@@ -110,6 +110,7 @@ public final class GateLinks extends SavedData {
                     if (dist>=nearest) continue;
                     var c=island.sample(px,pz);
                     if (c==null || c.wet() || c.edge()>.75) continue;
+                    if (IslandSite.reserved(island,px,pz)) continue;
                     boolean safe=true;
                     for (int i=-6;i<=6;i+=6) for (int j=-6;j<=6;j+=6) {
                         var side=island.sample(px+i,pz+j);

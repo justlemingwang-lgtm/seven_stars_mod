@@ -41,6 +41,7 @@ public class ClientModEvents {
 
     @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        IslandRenderers.register(event);
         event.registerEntityRenderer(Embers.DRAGON.get(),c->new RedDragonRenderer<>(c,false));
         event.registerEntityRenderer(Embers.WHELP.get(),c->new RedDragonRenderer<>(c,true));
         for(var entry:java.util.List.of(Embers.SENTINEL,Embers.PLATE,Embers.MAGUS,Embers.NOVICE))
@@ -63,6 +64,17 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ANCIENT_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ANCIENT));
         event.registerEntityRenderer(ModEntities.CHAIN_POST.get(), ChainPostRenderer::new);
         com.example.examplemod.light.LightRenderer.register(event);
+        event.registerEntityRenderer(com.example.examplemod.disorder.InvertedMerchant.TYPE.get(), c ->
+                new net.minecraft.client.renderer.entity.WanderingTraderRenderer(c) {
+                    @Override protected void setupRotations(net.minecraft.world.entity.npc.WanderingTrader trader,
+                            com.mojang.blaze3d.vertex.PoseStack pose,float age,float yaw,float partial) {
+                        super.setupRotations(trader,pose,age,yaw,partial);
+                        if (!isEntityUpsideDown(trader)) {
+                            pose.translate(0,trader.getBbHeight()+.05F,0);
+                            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
+                        }
+                    }
+                });
         event.registerEntityRenderer(ModEntities.ARBITER.get(), com.example.examplemod.balance.ArbiterRenderer::new);
         event.registerEntityRenderer(Hunt.MAGE.get(), c -> new net.minecraft.client.renderer.entity.WanderingTraderRenderer(c) {
             @Override public net.minecraft.resources.ResourceLocation getTextureLocation(net.minecraft.world.entity.npc.WanderingTrader entity) {

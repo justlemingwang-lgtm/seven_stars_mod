@@ -1,0 +1,8 @@
+{
+  "type": "sevenstars:abandoned_graveyard",
+  "biomes": [
+    "sevenstars:desolate_isle"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

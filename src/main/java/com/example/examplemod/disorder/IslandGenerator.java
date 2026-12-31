@@ -44,7 +44,13 @@ public final class IslandGenerator extends ChunkGenerator {
     @Override public int getSeaLevel() { return -64; }
     @Override public void applyCarvers(WorldGenRegion level, long seed, RandomState random, BiomeManager manager,
                                         StructureManager structures, ChunkAccess chunk, GenerationStep.Carving step) {}
-    @Override public void spawnOriginalMobs(WorldGenRegion level) {}
+    @Override public void spawnOriginalMobs(WorldGenRegion level) {
+        IslandLife.populate(level,map());
+    }
+    @Override public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel level,ChunkAccess chunk,StructureManager structures){
+        super.applyBiomeDecoration(level,chunk,structures);
+        IslandLife.nest(level,map(),chunk.getPos());
+    }
     @Override public void addDebugScreenInfo(List<String> lines, RandomState random, BlockPos pos) {
         var c=map().region(pos.getX(),pos.getZ()).column(pos.getX(),pos.getZ());
         if (c!=null) lines.add("Island " + Math.round(c.island().angle*10)/10.0 + "°  Y " + c.bottom() + " / " + c.top());
@@ -132,6 +138,6 @@ public final class IslandGenerator extends ChunkGenerator {
         return CompletableFuture.completedFuture(chunk);
     }
     @Override public void buildSurface(WorldGenRegion level,StructureManager structures,RandomState random,ChunkAccess chunk) {
-        IslandFlora.grow(map(),chunk);
+        IslandFlora.grow(map(),chunk,structures.shouldGenerateStructures());
     }
 }

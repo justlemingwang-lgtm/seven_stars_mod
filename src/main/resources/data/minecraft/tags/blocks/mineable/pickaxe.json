@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "sevenstars:reverse_hopper",
+    "sevenstars:old_headstone",
     "sevenstars:magic_kiln",
     "sevenstars:qi_crystal_ore",
     "sevenstars:deepslate_qi_crystal_ore",

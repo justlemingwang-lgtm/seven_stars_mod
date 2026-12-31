@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "band=0": {
+      "model": "sevenstars:block/mirage_wall_0"
+    },
+    "band=1": {
+      "model": "sevenstars:block/mirage_wall_1"
+    },
+    "band=2": {
+      "model": "sevenstars:block/mirage_wall_2"
+    },
+    "band=3": {
+      "model": "sevenstars:block/mirage_wall_3"
+    },
+    "band=4": {
+      "model": "sevenstars:block/mirage_wall_4"
+    },
+    "band=5": {
+      "model": "sevenstars:block/mirage_wall_5"
+    },
+    "band=6": {
+      "model": "sevenstars:block/mirage_wall_6"
+    },
+    "band=7": {
+      "model": "sevenstars:block/mirage_wall_7"
+    },
+    "band=8": {
+      "model": "sevenstars:block/mirage_wall_8"
+    },
+    "band=9": {
+      "model": "sevenstars:block/mirage_wall_9"
+    },
+    "band=10": {
+      "model": "sevenstars:block/mirage_wall_10"
+    },
+    "band=11": {
+      "model": "sevenstars:block/mirage_wall_11"
+    }
+  }
+}

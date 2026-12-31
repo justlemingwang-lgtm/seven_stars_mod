@@ -188,6 +188,9 @@ public final class Archipelago {
         private final double cos, sin, slope, across;
         private final int depth;
 
+        double uphillX() { return cos; }
+        double uphillZ() { return sin; }
+
         private Island(SplittableRandom rng, Kind kind, int x, int z, int radius, Island main) {
             this.kind=kind;
             this.x=x;

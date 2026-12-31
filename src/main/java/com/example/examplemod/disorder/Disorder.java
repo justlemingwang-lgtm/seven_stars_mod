@@ -43,6 +43,12 @@ public final class Disorder {
     public static final RegistryObject<Item> STONE=ITEMS.register("blazing_stone",DomainPortal.Igniter::new);
 
     public static void register(IEventBus bus) {
+        IslandSite.register();
+        WildSite.register();
+        CinderMaze.register(bus,BLOCKS,ITEMS);
+        IslandLife.register(bus,ITEMS);
+        IslandGoods.register(bus,BLOCKS,ITEMS);
+        InvertedMerchant.register(bus);
         GENERATORS.register("islands",()->IslandGenerator.CODEC);
         SOURCES.register("islands",()->IslandBiomes.CODEC);
         GENERATORS.register(bus);

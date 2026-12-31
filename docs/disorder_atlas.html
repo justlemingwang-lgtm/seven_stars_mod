@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>失序之域 · 浮岛图鉴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f4fa;background:#101329;font:16px/1.7 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{width:min(1380px,95%);margin:3vh auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1{letter-spacing:.08em;font-size:clamp(24px,3vw,40px)}h1 span{color:#b4c1eb;font-weight:400}
+small,footer,.sub{font-size:14px;color:#b1bedb}a{color:#d1e0ff;text-underline-offset:5px}
+header{padding:8px 0 20px}.stamp{letter-spacing:.18em;font-weight:bold;font-size:12px;color:var(--accent)}
+.grid{display:grid;grid-template-columns:1.85fr 1fr;gap:18px}.left{min-width:0}
+figure,article{border:1px solid #3e496d;background:#1c213b;margin:0}
+.map{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:834/588;background:#11152b}
+.map img{position:absolute;width:182.2542%;left:-3.9568%;top:-21.5986%;image-rendering:pixelated;pointer-events:none}
+.map:after{position:absolute;content:"";inset:0;pointer-events:none;background-image:linear-gradient(#ccd9fc0a 1px,transparent 1px),linear-gradient(90deg,#ccd9fc0a 1px,transparent 1px);background-size:8.333% 11.82%}
+button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{outline:3px solid white;outline-offset:3px}
+.pin{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);font:bold clamp(13px,1.1vw,18px) monospace;width:clamp(26px,2.4vw,37px);aspect-ratio:1;background:#101329;color:white;border:2px solid white;box-shadow:3px 4px #0d1127a0;z-index:2;padding:0}
+.pin[aria-pressed=true],.pin:hover{background:white;color:#101329;box-shadow:0 0 0 4px #101329,0 0 0 6px white;z-index:3}
+.pin[aria-pressed=true]:after{content:"";position:absolute;bottom:calc(100% + 12px);border:7px solid transparent;border-top:10px solid white}
+figcaption{padding:10px 16px;border-top:1px solid #364267;color:#d2dcf4;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+nav button{display:flex;align-items:center;gap:10px;text-align:left;font-size:15px;padding:10px 8px;background:#1c213b;border:1px solid transparent}
+nav button:hover,nav button[aria-pressed=true]{border-color:var(--ink);background:#2b3250}
+.idx{color:var(--ink);font:bold 15px monospace}article{padding:clamp(16px,2vw,32px);display:flex;flex-direction:column;gap:16px;border-top:4px solid var(--accent);background:linear-gradient(140deg,#252d50,#1c213b)}
+h2{font-size:clamp(24px,2.4vw,36px);letter-spacing:.04em;line-height:1.35}h3{font-size:14px;color:var(--accent);margin-bottom:4px}article p{font-size:16px;line-height:1.8;color:#e0e5f8}
+.body{border-top:1px solid #424c70;padding-top:14px}.body p+p{margin-top:8px}.body strong{color:white}
+.step{padding:6px 12px;color:#dce8ff;background:#303857;border:1px solid #4b5a82;font-weight:bold}
+.step:hover{background:#465682}.controls{margin-top:auto;padding-top:10px}footer{margin-top:16px;padding-bottom:16px}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}main{max-width:770px}.pin{width:32px}article{gap:12px}}
+@media(max-width:570px){main{margin:10px auto}.pin{width:25px}.idx{font-size:12px}nav{grid-template-columns:repeat(2,1fr);gap:4px}nav button{padding:6px 10px;font-size:14px}figcaption,small{font-size:13px}header{padding:6px 0 12px;gap:5px}.grid{gap:10px}footer{gap:6px}.pin[aria-pressed=true]:after{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>失序之域 <span> / 浮岛图鉴</span></h1><small><a href="disorder_sites.html">旋转查看坍塌兵营与倒挂村庄 ↗</a>　·　结构与生物设计提案</small></header>
+<div class="grid">
+<section class="left" aria-label="群岛勘察图">
+<figure>
+<div class="map" id="map"><img src="disorder_biomes.png" alt="种子 2026 的群岛分布，暗色为虚空，北侧紫色母岛裂成一百多块"></div>
+<figcaption>点编号查看岛上见闻。底图采自种子 2026，标记只示意玩法，游戏内尚未生成这些地标。</figcaption>
+</figure>
+<nav id="list" aria-label="地标索引"></nav>
+</section>
+<article>
+<div class="row"><span class="stamp" id="region"></span><small id="number"></small></div>
+<div aria-live="polite" aria-atomic="true"><h2 id="name"></h2><p id="scene"></p></div>
+<div class="body"><h3>可以跟着谁走</h3><div id="fauna"></div></div>
+<div class="body"><h3>换个入口</h3><p id="entry"></p></div>
+<div class="body"><h3>带回主世界</h3><p id="take"></p></div>
+<div class="row controls"><button class="step" id="back">← 上一处</button><small>←　方向键　→</small><button class="step" id="next">下一处 →</button></div>
+</article>
+</div>
+<footer><span>每座岛一种陆地群系　·　岛间和破碎母岛的裂缝归入虚空</span><a href="disorder_exploration.md">阅读完整设计稿 ↗</a></footer>
+</main>
+<script>
+const sites=[
+  {x:417,y:389,zone:"生机之岛",title:"斜田村",color:"#71cea1",
+   scene:"山腰三道水轮慢慢转动，上一家的菜地正好在下一户屋顶上。",
+   animals:[["衔种鹊","叼着谷粒返巢，认准白腹长尾就能找到粮仓。"],["苔背兽","身上的草甸吸引蜜蜂。装箱后能沿小路运货。"],["掘根獾","给它一颗马铃薯，跟进地洞找外来的种子。"]],
+   entry:"顺磨坊的尾水渠游到轮轴下面。修理间的竖梯直通谷仓顶。",
+   take:"会开门的活篱、可接漏斗的驮运兽和邻岛果核。"},
+  {x:693,y:396,zone:"逆雨之地",title:"悬湖水库",color:"#5acdf3",
+   scene:"一群银鱼跃过石环，消失在半空。绕到岛下，整座水库透出蓝光。",
+   animals:[["逆雨鱼","鱼群会游向隐藏在崖底的升水口。"],["伞鳐","张开双翼时可以站上去搭一程。"],["吞潮螈","鼓起喉囊吸入散货，丢一条鱼让它先忙着吃。"]],
+   entry:"可以上浮、从观鱼廊破窗或潜入闸室。拉闸放水后去拦网捡货。",
+   take:"用倒流瓶在水源上架起水梯，载人、运货，也能养一群金鳍鱼。"},
+  {x:365,y:116,zone:"破碎群岛",title:"断轨货港",color:"#b6a5ff",
+   scene:"一条黄线从站台边缘截断，又在对面低了九格的岩壁上出现。整座货港随母岛裂开了。",
+   animals:[["驮箱蟹","留意箱底小脚。喂一粒铁粒，跟它去找新壳。"],["巡轨傀儡","两声汽笛后就会冲过来。扳动道岔，让它自己冲进检修槽。"]],
+   entry:"顺裸露的矿层追到装矿台。骑天马从下面靠近，还能先拆开吊车底下的机件舱。",
+   take:"一整车矿石、可拆卸的货运吊篮、锻造镇流甲的旧铸模。"},
+  {x:135,y:394,zone:"魔火森林",title:"双生菌庭",color:"#ff908a",
+   scene:"红青菌柄缠在一起，上方托起碗形巨盖，下方的根窟里有一团白火。",
+   animals:[["食焰蛾","腹部亮起的蛾子正要回巢。"],["烬鬃兽","扬蹄刨地，引它撞树或用冰斗熄灭背火。"],["执炬人","举杖后连续喷火，趁此时出手打断他。"]],
+   entry:"砍进空心菌柄，或者贴着岛底钻入根窟，取一瓶母火就能离开。",
+   take:"树心火种可撰写魔火。剪取火绒，回家沿墙铺两色火路。"},
+  {x:573,y:209,zone:"倒转峡谷",title:"悬根乡",color:"#efb4f3",
+   scene:"往花丛里的井扔下一颗苹果，底下传来接货声。梯子一直通往一整排房顶。",
+   animals:[["倒悬猿","用尾巴抓住树枝剥果，会和来客交换食物。"],["织桥蛛","沿白色丝团来回搭桥，木桩能引导它选岸。"],["镰翼枭","悬在枝头像花苞，两道眼纹睁开就要俯冲。"]],
+   entry:"从花井爬进酒窖，或者从另一岸的钟楼沿新结的蛛丝桥走进果园。",
+   take:"种在天花板上的倒生树苗、可伸缩的丝桥与缓冲网。"},
+  {x:594,y:459,zone:"荒原",title:"旧铸厅",color:"#f0bd7b",
+   scene:"风化的巨丘排成一只手掌。沿着它的指尖望去，矮烟囱有节奏地吐出黑灰。",
+   animals:[["拾骨鹫","低飞时附近常有能钻进去的头盔。"],["空甲兵","灵体会换壳，举起镇魂灯照出真身。"],["叩地巨像","趁它举锤击破风箱，也能诱它砸开旧模架。"]],
+   entry:"沿干河床走进熔炼室，或者等岛底风箱打开，从检修口进去。",
+   take:"共鸣砧的地震拓片、镇流甲铸造设备和能复制的神殿地图。"},
+  {x:270,y:366,zone:"虚空",title:"鲸落花园",color:"#a8d6ff",
+   scene:"几朵灯从崖下升起，接着是一座会呼吸的花园。再远些，一副洁白的巨鲸肋骨间挂着一条旧船。",
+   animals:[["渡空鲸","靠岸收鳍时能带着坐骑登上背脊。驮架里藏着上一站的种子。"],["浮灯水母","跟着鲸群靠岸，带回两只可以给基地和回程门指路。"]],
+   entry:"从搁在肋骨间的帆船上岸，穿过开满异岛野花的脊椎，钻到积水的头骨里。",
+   take:"空心耳石能制鲸笛。吹响它，附近的鲸会回应并在岩岸停留。"},
+  {x:733,y:302,zone:"荒原 · 稀有遗址",title:"失序神殿",color:"#ffcb8d",
+   scene:"穿过大门，前面只有天。朝下看，门柱一直通到岛底。魔神正托着一座缩小的群岛。",
+   animals:[["魔神邪教徒","跟着抬祭像的队伍找升降井。"],["邪教幻术师","投出的旧城幻影会穿过暗道。"],["负界魔神","触碰缩景开战。沿升流越过环斩，砍断抽气的垂根，躲到已经落地的巨岩后。"]],
+   entry:"从崖下破窗绕过巡游队伍。可直接挑战，提前学会魔火和地震会有更多应对办法。",
+   take:"首胜学会逆瀑、列岩、垂天根、坠陆。重战能收集盔饰和微缩群岛。"}
+];
+const byId=id=>document.getElementById(id);
+const code=i=>String(i+1).padStart(2,"0");
+let current=0;
+function choose(n){
+  current=(n+sites.length)%sites.length;
+  const s=sites[current];
+  document.documentElement.style.setProperty("--accent",s.color);
+  for(const [key,v] of Object.entries({name:s.title,region:s.zone,scene:s.scene,entry:s.entry,take:s.take,number:code(current)+" / "+code(sites.length-1)}))byId(key).textContent=v;
+  byId("fauna").replaceChildren(...s.animals.map(([who,how])=>{
+    const p=document.createElement("p"),b=document.createElement("strong");
+    b.textContent=who;p.append(b,"　"+how);return p;
+  }));
+  document.querySelectorAll("[data-n]").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.n)===current));
+}
+sites.forEach((s,i)=>{
+  for(const target of ["map","list"]){
+    const b=document.createElement("button"),label=code(i)+" "+s.zone+" · "+s.title;
+    b.dataset.n=i;b.title=label;b.setAttribute("aria-label",label);
+    if(target==="map"){
+      b.className="pin";b.style.left=(100*s.x/834)+"%";b.style.top=(100*s.y/588)+"%";b.textContent=code(i);
+    }else{
+      const k=document.createElement("span");k.className="idx";k.textContent=code(i);b.append(k,s.title);b.style.setProperty("--ink",s.color);
+    }
+    b.onclick=()=>choose(i);byId(target).append(b);
+  }
+});
+byId("back").onclick=()=>choose(current-1);
+byId("next").onclick=()=>choose(current+1);
+document.addEventListener("keydown",e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+  e.preventDefault();choose(current+(e.key==="ArrowLeft"?-1:1));
+  if(e.target.dataset.n!==undefined)e.target.parentElement.children[current].focus({preventScroll:true});
+});
+choose(0);
+</script>
+</body>
+</html>

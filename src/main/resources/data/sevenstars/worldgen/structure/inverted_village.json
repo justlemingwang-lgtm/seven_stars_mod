@@ -1,0 +1,8 @@
+{
+  "type": "sevenstars:inverted_village",
+  "biomes": [
+    "sevenstars:inverted_canyon"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

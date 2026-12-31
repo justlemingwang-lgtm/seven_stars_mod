@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>失序之域 · 两座遗址的方块模型</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#0c1020;--ink:#f7f4ee;--pale:#bfc9de;--faint:#8d9ab5;--line:#35415b;--gold:#ffc27c}
+body{background:var(--bg);color:var(--ink);font:15px/1.68 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;margin:0}
+main{width:min(96%,1580px);margin:0 auto;padding:22px 12px}
+header,.row,nav,footer,.control,.hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row,footer,.hint{justify-content:space-between}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(20px,2vw,30px);font-weight:700;letter-spacing:.06em}
+h1 span{font-weight:400;color:var(--faint);font-size:.74em}h2{font-size:clamp(25px,2.5vw,34px);line-height:1.2}h3{font-size:19px;margin-block:6px}
+p{color:#c8d1e5;line-height:1.86}
+button{font:inherit;background:#20283e;color:var(--pale);border:1px solid var(--line);padding:7px 15px;cursor:pointer;border-radius:5px}
+button:hover,button:focus-visible{border-color:var(--gold);color:white}button[aria-pressed=true],.primary{color:#131827;background:var(--gold);border-color:var(--gold);font-weight:700}
+.primary:hover{background:white;color:#111}.layout{margin:19px 0;display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,26vw,410px);gap:16px}
+aside,figure{border:1px solid var(--line);margin:0;background:#151d31;border-radius:10px;overflow:hidden}
+figure{display:flex;flex-direction:column}
+#stage{flex-grow:1;isolation:isolate;position:relative;min-height:clamp(464px,40vw,720px);overflow:hidden;background:radial-gradient(ellipse at 40% 62%,#52487788,transparent 70%),linear-gradient(170deg,#121a31,#253552 56%,#272549 78%,#151b3a)}
+#stage>canvas,#fallback{position:absolute;inset:0;width:100%;height:100%}
+#fallback{object-fit:contain}
+#world{cursor:grab;touch-action:none}#world:active{cursor:grabbing}
+#state,.corner{position:absolute;pointer-events:none;color:#d7e2fb;font-size:13px;background:#111a30c9;padding:5px 11px;border-radius:4px;letter-spacing:.05em}#state{top:14px;left:14px}.corner{right:14px;bottom:14px}
+#state:before{content:"";display:inline-block;width:8px;height:8px;background:var(--gold);margin-right:9px}
+.hint{border-top:1px solid var(--line);padding:11px 14px;font-size:13px;color:var(--pale)}
+.hint button{padding:6px 11px}.hint .control{gap:6px}
+aside{padding:clamp(16px,1.65vw,26px);display:flex;flex-direction:column;gap:16px}
+.tag{letter-spacing:.15em;font-size:13px;color:var(--gold);font-weight:600}
+.stats{display:flex;gap:6px;flex-wrap:wrap}.stats span{color:var(--pale);padding:3px 9px;border:1px solid #404963;border-radius:4px;font-size:13px}
+#where{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#where button{padding:7px 2px;font-size:14px}
+.text{border-top:1px solid var(--line);padding-top:12px}
+.switches{margin-top:auto;display:flex;gap:8px}.switches button{flex-grow:1;font-size:14px;padding:9px}
+footer{color:var(--faint);font-size:13px}a{color:var(--pale);text-underline-offset:4px}a:hover{color:var(--gold)}
+@media(max-width:960px){.layout{grid-template-columns:1fr;margin:11px 0;gap:10px}#stage{min-height:clamp(320px,57vw,495px)}aside{gap:11px}#where{grid-template-columns:repeat(4,1fr)}main{max-width:800px;padding:12px 3px}}
+@media(max-width:530px){nav{width:100%}nav button{flex:1;font-size:14px;padding:7px 4px}.hint{gap:6px;padding:8px 11px}.corner,#state{font-size:11px;padding:4px 7px}#where{grid-template-columns:repeat(2,1fr)}.control{flex:auto;justify-content:space-between}.hint button{padding:5px 8px}aside{padding:14px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>失序之域　<span>建筑勘察图　/　设计稿</span></h1>
+<nav aria-label="选择结构"><button id="camp">01　坍塌兵营</button><button id="town">02　倒挂村庄</button></nav></header>
+<div class="layout">
+<figure>
+<div id="stage">
+<canvas id="sky"></canvas><canvas id="world" tabindex="0" aria-label="方块模型，拖动或用方向键旋转，空格切换对照"></canvas>
+<img id="fallback" alt="方块模型全景" hidden>
+<div id="state"></div><div class="corner" id="note"></div>
+</div>
+<figcaption class="hint"><div class="control"><button id="home">恢复全景</button><button id="left" aria-label="向左转">↶</button><button id="right" aria-label="向右转">↷</button><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button></div><span id="keys">拖动旋转　·　滚轮缩放　·　右键拖移</span></figcaption>
+</figure>
+<aside>
+<div class="tag" id="zone"></div>
+<h2 id="title"></h2>
+<p id="lead"></p>
+<div class="stats" id="stats"></div>
+<div id="where" aria-label="切换观察位置"></div>
+<div class="text" aria-live="polite"><span class="tag" id="caption"></span><h3 id="subtitle"></h3><p id="story"></p></div>
+<div class="switches"><button class="primary" id="compare"></button><button id="extra"></button></div>
+</aside>
+</div>
+<footer><span>示意模型按方块搭建。只截取结构附近的坡面，未写入游戏世界。</span><div class="control"><a href="disorder_sites.md">读设计文稿</a>　<a href="disorder_atlas.html">群岛图鉴 ↗</a></div></footer>
+</main>
+<script src="disorder_models.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const pages=[
+  {name:'坍塌兵营',zone:'01　荒原　/　被坡地吞没的旧营',color:'#ffc27c',
+   intro:'两座挂旗的角楼原来一样高。高坡这头只露出塔顶和几格红旗，低岸那头连军需库的拱顶都露了出来。',
+   stats:['营地水平','地表坡度约 17°','两塔相距 66 格'],
+   views:[
+     ['全景','城墙露出多少，取决于土埋了多深','顺着墙身的白石带看，它穿过断口，在旧营门旁钻进土里。移去覆土能看清原来的墙脚和埋在地下的宿舍。',0,.445],
+     ['正看两塔','一条穿过山坡的水平线','对齐两座角楼上的旗座，向下看城垛。整段建筑保持同一标高，起伏的是眼前的土层。',0,.045,[0,5,7,111]],
+     ['埋住的宿舍','从一排蓝瓦往下挖','露出地面的几片蓝瓦连着一座宿舍。上层屋架有个缺口，下面还剩几张铺位。门口已被积土封住。',-.46,.76,[-20,7,-6,57]],
+     ['冲开的库门','过去的地下室成了今天的入口','两孔拱廊藏在低岸墙脚下。沟水带走了旧土，露出军需库，循着立柱和粮箱可以找到通往操场的旧梯。',.24,.18,[22,2,15,53]]
+   ]},
+  {name:'倒挂村庄',zone:'02　倒转峡谷　/　头顶的老街',color:'#a3e6d9',
+   intro:'钟楼尖顶朝向虚空，路灯从头顶垂下。村民踩着旧街去赶集，你沿琥珀色木栈道走过去，正好和他们面对面。',
+   stats:['主坡 18°','7 栋民居与作坊','两路相距 4 格'],
+   views:[
+     ['全景','整条街都翻了过去','屋脊、烟囱、树冠、井亭和钟楼一齐朝下。翻正看一眼原村落，再回到现实方向。细窄的浅木栈道是后来给访客修的。',.26,.27],
+     ['钟楼','钟尖是全村最低的地标之一','从峡谷另一岸先看见钟尖，再看见檐口的金边。钟楼脚下是一块铺浅石的广场，两边各有一座市集摊棚。',-.40,.23,[0,14,5,48]],
+     ['双向集市','两个人，脚踩不同的街','蓝衣村民踩着旧路，红衣来客站在栈道。两条路在集市处加宽，站在内缘就能交易。把栈道收起，可以单独查看村庄原本的轮廓。',-.22,.03,[.6,3.6,12,20]],
+     ['井亭与入村梯','从崖壁转身，踏上村外的栈道','屋群尽头的木梯衔接崖顶竖井。沿木板走过井亭、织坊和摊位，从村另一头的旧果园下去，就到了倒生林。',-.62,.39,[23,-1,9,48]]
+   ]}
+];
+const canvas=$('world'),g=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true});
+let page=0,view=0,restore=false,buried=true,roll=true,walk=true,cam={},count=0,prog,vbo,ibo;
+const {sin,cos,min,max,abs}=Math;
+function initGL(){
+  function compile(type,s){
+    const a=g.createShader(type);g.shaderSource(a,'#version 300 es\n'+s);g.compileShader(a);
+    if(!g.getShaderParameter(a,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(a));return a;
+  }
+  prog=g.createProgram();
+  g.attachShader(prog,compile(g.VERTEX_SHADER,`
+    layout(location=0) in vec3 pos;
+    layout(location=1) in vec3 color;
+    layout(location=2) in float light;
+    layout(location=3) in vec2 uv;
+    layout(location=4) in float kind;
+    uniform vec3 right,up,depth,center;
+    uniform vec2 shift;
+    out vec3 base,world;
+    out vec2 tex;out float brightness;
+    flat out int type;
+    void main(){
+      vec3 p=pos-center;
+      gl_Position=vec4(dot(p,right)+shift.x,dot(p,up)+shift.y,-dot(p,depth)/165.,1.);
+      base=color;world=pos;tex=uv;brightness=light;type=int(kind+.5);
+    }`));
+  g.attachShader(prog,compile(g.FRAGMENT_SHADER,`
+    precision highp float;
+    in vec3 base,world;in vec2 tex;in float brightness;
+    flat in int type;
+    out vec4 outColor;
+    float hash(vec3 a){
+      vec3 p=fract(a*.1031);
+      p+=dot(p,p.yzx+33.33);
+      return fract((p.x+p.y)*p.z);
+    }
+    void main(){
+      vec2 p=floor(tex*12.);
+      float n=.94+.12*hash(floor(world*8.));
+      if(type==1){
+        float row=floor(p.y/6.);
+        if(mod(p.y,6.)==0.||mod(p.x+6.*row,12.)==0.)n*=.82;
+      }else if(type==2 || type==4){
+        if(mod(p.y,4.)==0.)n*=.80;
+        if(type==4 && mod(p.x+3.*floor(p.y/4.),6.)==0.)n*=.79;
+      }else if(type==3){
+        n*=.86+.23*hash(vec3(p.x,floor(p.y/8.),0.));
+      }else if(type==5){
+        n*=.82+.33*hash(floor(world*4.));
+      }
+      float fade=clamp((length(dFdx(tex))+length(dFdy(tex)))*2.,0.,1.);
+      n=mix(n,1.,fade*.82);
+      vec3 outRGB=base*n*brightness+max(0.,1.-brightness)*vec3(.055,.055,.145);
+      if(type==6)outRGB=base*1.05;
+      outColor=vec4(outRGB,1.);
+    }`));
+  g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))throw Error(g.getProgramInfoLog(prog));
+  g.useProgram(prog);g.enable(g.DEPTH_TEST);g.clearColor(0,0,0,0);
+  vbo=g.createBuffer();ibo=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,vbo);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ibo);
+  let off=0;[3,3,1,2,1].forEach((size,i)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,size,g.FLOAT,false,40,off);off+=size*4});
+}
+function bake(){
+  if(!g){
+    $('fallback').hidden=false;$('fallback').src=page?'disorder_village.png':'disorder_barracks.png';
+    $('keys').textContent='当前浏览器显示静态预览，启用 WebGL 2 可以旋转模型。';
+    document.querySelectorAll('.hint button,.switches button').forEach(el=>el.hidden=true);return;
+  }
+  const m=page?StudyModels.village(walk):StudyModels.camp(!restore,buried);
+  g.bufferData(g.ARRAY_BUFFER,m.verts,g.STATIC_DRAW);g.bufferData(g.ELEMENT_ARRAY_BUFFER,m.index,g.STATIC_DRAW);count=m.index.length;
+}
+function draw(){
+  if(!g)return;
+  const a=cam.yaw,b=cam.pitch,c=cos(a),s=sin(a),t=sin(b),u=cos(b),k=page&&roll?-1:1;
+  const scale=2*cam.zoom*min(canvas.width/cam.width,canvas.height/cam.height)*k;
+  function vec(name,xyz,f=1){g.uniform3fv(g.getUniformLocation(prog,name),xyz.map(n=>n*f))}
+  vec('right',[c,0,-s],scale/canvas.width);vec('up',[-s*t,u,-c*t],scale/canvas.height);
+  vec('depth',[s*u,t,c*u]);vec('center',cam.target);
+  g.uniform2f(g.getUniformLocation(prog,'shift'),cam.dx,cam.dy);
+  g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.drawElements(g.TRIANGLES,count,g.UNSIGNED_INT,0);
+}
+function resize(){
+  const sky=$('sky'),ctx=sky.getContext('2d');
+  const w=canvas.clientWidth,h=canvas.clientHeight,r=min(2,window.devicePixelRatio||1);
+  if(!w||!h)return;
+  sky.width=canvas.width=w*r;sky.height=canvas.height=h*r;
+  ctx.scale(r,r);
+  let seed=376;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  for(let i=0;i<w*h/1070;i++){
+    const x=Math.floor(w*rnd()),y=Math.floor(h*rnd()),s=rnd();
+    ctx.fillStyle=i%4?'#d0d4ff':'#ffd6a7';ctx.globalAlpha=.1+.47*rnd();ctx.fillRect(x,y,s> .9?2:1,1);
+    if(s>.983){ctx.fillRect(x-2,y,5,1);ctx.fillRect(x,y-2,1,5)}
+  }
+  if(g)g.viewport(0,0,canvas.width,canvas.height);draw();
+}
+function modeText(){
+  $('state').textContent=page?(roll?'倒挂村庄  /  访客视角':'翻正对照  /  村民视角'):(restore?'兵营  /  旧日复原':buried?'坍塌兵营  /  埋藏现状':'坍塌兵营  /  移去覆土');
+  $('note').textContent=page?(walk?'浅木栈道 · 访客通行':'原村落 · 隐藏栈道'):'白石带 · 同一水平高度';
+  $('compare').textContent=page?(roll?'翻正看村庄':'回到倒挂视角'):(restore||buried?'移去覆土':'盖回覆土');
+  $('extra').textContent=page?(walk?'隐藏栈道':'显示栈道'):restore?'回到现状':'复原旧营';
+  describe();
+}
+function describe(){
+  const data=pages[page].views[view];
+  let title=data[1],story=data[2];
+  if(!page&&restore){
+    [title,story]=[
+      ['旧营兴盛时','四座角楼相互瞭望，一道浅石带环绕营墙。营门前的路与操场等高，三栋蓝瓦营房并排站在北墙下。'],
+      ['一对相同的角楼','从正面看清旗座、城垛、白石带和墙脚这四条水平线。再切回埋藏现状，看它们在哪里消失。'],
+      ['沿墙的长屋','原来的宿舍有一整排蓝瓦，朝操场开门。大门和铺位如今都在土层下面。'],
+      ['库房深藏地下','原来的军需库位于南墙下方，从地表看不到。回到现状，坡脚侵蚀出的沟槽恰好挖开两道拱门。']
+    ][view];
+  }else if(!page&&!buried){
+    title='去掉积土，保留坍塌';story='只掀去旧操场以上的土，墙脚、残梁和库门都留在原位。白石带两端仍在同一高度，缺失的墙段已经碎成地上的石堆。';
+  }else if(page&&!walk&&view===2){
+    title='原来的村民街道';story='蓝衣村民沿浅石路赶集，前面是市场。显示栈道，看看红衣访客如何靠近摊位。';
+  }
+  $('subtitle').textContent=title;$('story').textContent=story;
+}
+function preset(i){
+  view=i;const data=pages[page].views[i],p=data[5]||(page?[0,3,1,103]:[0,3,0,113]);
+  cam={yaw:data[3],pitch:data[4],target:p.slice(0,3),width:p[3],height:i===0?(page?66:70):p[3]*.64,zoom:1,dx:0,dy:0};
+  $('caption').textContent='观察点　0'+(i+1)+' / 04';
+  describe();
+  [...$('where').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));draw();
+}
+function enter(n){
+  page=n;restore=false;buried=true;roll=true;walk=true;
+  const data=pages[n];document.documentElement.style.setProperty('--gold',data.color);
+  $('camp').setAttribute('aria-pressed',!n);$('town').setAttribute('aria-pressed',!!n);
+  $('zone').textContent=data.zone;$('title').textContent=data.name;$('lead').textContent=data.intro;
+  $('stats').replaceChildren(...data.stats.map(s=>{const el=document.createElement('span');el.textContent=s;return el}));
+  $('where').replaceChildren(...data.views.map((v,i)=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>preset(i);return b}));
+  bake();preset(0);modeText();
+}
+function orbit(dx,dy){cam.yaw+=dx;cam.pitch=max(-1.565,min(1.565,cam.pitch+dy));draw()}
+function zoom(f){cam.zoom=min(8,max(.32,cam.zoom*f));draw()}
+const pointers=new Map();
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY])};
+canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+canvas.onpointermove=e=>{
+  const prev=pointers.get(e.pointerId);if(!prev)return;
+  const x=e.clientX,y=e.clientY,dx=x-prev[0],dy=y-prev[1];
+  pointers.set(e.pointerId,[x,y]);
+  if(pointers.size===2){
+    const other=[...pointers.entries()].find(([k])=>k!==e.pointerId)[1],d=(a,b)=>Math.hypot(a-other[0],b-other[1]);
+    zoom(d(x,y)/max(d(...prev),1));
+  }else if(e.buttons===2||e.shiftKey){
+    cam.dx+=2*dx/canvas.clientWidth;cam.dy-=2*dy/canvas.clientHeight;draw();
+  }else{const dir=page&&roll?-1:1;orbit(-dir*dx*.009,dir*dy*.009)}
+};
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0011))},{passive:false});
+canvas.onkeydown=e=>{
+  const dirs={ArrowRight:[.14,0],ArrowLeft:[-.14,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]};
+  if(e.key===' '){e.preventDefault();$('compare').click()}
+  if(dirs[e.key]){e.preventDefault();orbit(...dirs[e.key])}
+};
+$('compare').onclick=()=>{if(page){roll=!roll;cam.dx*=-1;cam.dy*=-1}else{buried=restore?false:!buried;restore=false;bake()}modeText();draw()};
+$('extra').onclick=()=>{if(page)walk=!walk;else{restore=!restore;buried=true}bake();modeText();draw()};
+$('home').onclick=()=>preset(0);$('left').onclick=()=>orbit(-.42,0);$('right').onclick=()=>orbit(.42,0);
+$('minus').onclick=()=>zoom(.8);$('plus').onclick=()=>zoom(1.25);
+function route(){enter(location.hash==='#village'?1:0)}
+$('camp').onclick=()=>location.hash='camp';$('town').onclick=()=>location.hash='village';
+window.addEventListener('hashchange',route);
+if(g)initGL();route();new ResizeObserver(resize).observe($('stage'));resize();
+</script>
+</body>
+</html>
