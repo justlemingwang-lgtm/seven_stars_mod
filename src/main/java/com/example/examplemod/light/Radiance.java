@@ -76,6 +76,7 @@ public final class Radiance {
     static RegistryObject<Block> bud(String id,int h,int i,int light){
         return block(id,()->new AmethystClusterBlock(h,i,Properties.copy(Blocks.AMETHYST_CLUSTER).lightLevel(s->light)));
     }
+    public static final RegistryObject<Block> REMATCH = BLOCKS.register("rematch_beacon", RematchBeacon::new);
     public static final RegistryObject<Block> FLARE=BLOCKS.register("morning_flare",()->new AirBlock(Properties.copy(Blocks.AIR).lightLevel(s->14)){
         public void tick(BlockState s,ServerLevel l,BlockPos p,RandomSource r){l.removeBlock(p,false);}
     });

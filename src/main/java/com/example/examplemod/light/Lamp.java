@@ -28,7 +28,7 @@ import net.minecraft.sounds.*;
 public final class Lamp extends BaseEntityBlock {
     final boolean natural;
     Lamp(boolean natural){
-        super(Properties.copy(Blocks.SEA_LANTERN).lightLevel(s->s.getValue(LIT)?15:0).strength(natural?-1:3,natural?3600000:6).pushReaction(PushReaction.BLOCK));
+        super(Properties.copy(Blocks.SEA_LANTERN).lightLevel(s->s.getValue(LIT)?15:0).strength(-1,3600000).noLootTable().pushReaction(PushReaction.BLOCK));
         this.natural=natural;registerDefaultState(defaultBlockState().setValue(LIT,true));
     }
     static final net.minecraft.world.level.block.state.properties.BooleanProperty LIT=net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
@@ -97,6 +97,7 @@ public final class Lamp extends BaseEntityBlock {
                 if(slot<0&&!p.isCreative())return;
                 if(!p.isCreative())p.getInventory().removeItem(slot,1);
                 sponsor=null;won=false;rematch=true;
+                RematchBeacon.clear(l, worldPosition);
             }
             countdown=100;
             l.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);
@@ -109,6 +110,7 @@ public final class Lamp extends BaseEntityBlock {
         void victory(LightMob mob){
             if(!mob.getUUID().equals(boss))return;
             won=true;boss=null;
+            RematchBeacon.show(level, worldPosition);
             unclaimed.addAll(mob.fighters);
             var l=(ServerLevel)level;
             for(var p:l.players())if(unclaimed.remove(p.getUUID()))SunArt.reward(p);
@@ -159,6 +161,7 @@ public final class Lamp extends BaseEntityBlock {
                 }
             }
             if(!h.natural())return;
+            if(h.won && t%40==0) RematchBeacon.show(l, pos);
             if(h.countdown>0){
                 if(h.countdown%20==0)l.playSound(null,pos,SoundEvents.BELL_BLOCK,SoundSource.BLOCKS,2,1);
                 if(h.countdown==12)l.playSound(null,pos,SoundEvents.TRIDENT_RETURN,SoundSource.HOSTILE,1.8f,.53f);

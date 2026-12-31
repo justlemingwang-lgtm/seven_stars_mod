@@ -1076,6 +1076,8 @@ public class AzureDragonEntity extends Monster {
         }
         if (defeatTicks >= Stage3Constants.DEFEAT_SEQUENCE_TICKS) {
             if (level() instanceof ServerLevel serverLevel) spawnFinalSevenStarArray(serverLevel);
+            if (level().getBlockEntity(arenaCenter) instanceof com.example.examplemod.block.AzureSoulContainerBlockEntity soul)
+                soul.victory();
             rewardParticipants();
             discard();
         }

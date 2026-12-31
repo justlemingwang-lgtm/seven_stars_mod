@@ -14,6 +14,8 @@ import net.minecraftforge.registries.RegistryObject;
 public class ModEffects {
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, ExampleMod.MODID);
 
+    public static final RegistryObject<MobEffect> ARCANE_POWER = EFFECTS.register("arcane_power",
+            () -> new SimpleQiEffect(MobEffectCategory.BENEFICIAL, 0xAA68F7));
     public static final RegistryObject<MobEffect> MANA_FRUIT = EFFECTS.register("mana_fruit",
             () -> new SimpleQiEffect(MobEffectCategory.BENEFICIAL, 0x73e7e9));
     public static final RegistryObject<MobEffect> QI_SURGE = EFFECTS.register("qi_surge",

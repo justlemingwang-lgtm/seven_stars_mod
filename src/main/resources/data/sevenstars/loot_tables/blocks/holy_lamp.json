@@ -1,17 +1,4 @@
 {
   "type": "minecraft:block",
-  "pools": [
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "sevenstars:holy_lamp",
-          "weight": 1,
-          "functions": []
-        }
-      ],
-      "conditions": []
-    }
-  ]
+  "pools": []
 }

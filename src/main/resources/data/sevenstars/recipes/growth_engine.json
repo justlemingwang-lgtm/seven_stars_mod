@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SBS",
+    "CFC",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "tag": "forge:ingots/magic_steel"
+    },
+    "B": {
+      "item": "minecraft:bone_block"
+    },
+    "C": {
+      "item": "sevenstars:qi_coil"
+    },
+    "F": {
+      "item": "sevenstars:mana_fruit"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "item": "sevenstars:growth_engine",
+    "count": 1
+  }
+}

@@ -93,8 +93,15 @@ public class SanctuaryCheck {
         t.assertTrue(l.noCollision(boss),"boss spawn obstructed");
         boss.fighters.add(player.getUUID());
         h.victory(boss);
+        t.assertTrue(l.getBlockState(pos.above()).is(REMATCH.get()),"missing rematch beacon");
         t.assertTrue(h.won&&h.claim(player)&&!h.claim(player),"duplicate or missing claim");
         boss.discard();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(INGOT.get(),2));
+        l.getBlockState(pos.above()).use(l, player, InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(pos.above().getCenter(),net.minecraft.core.Direction.UP,pos.above(),false));
+        t.assertTrue(h.countdown==100 && h.rematch && !h.won && l.isEmptyBlock(pos.above())
+                && player.getMainHandItem().getCount()==1,"solar rematch cost or state");
+        h.countdown=0;
         // Restore the arena even when the test server reuses a saved Nether.
         for(int i=0;i<4;i++){
             var a=Cathedral.CAGES[i];var p=pos.offset(a[0],a[1],a[2]);
@@ -136,6 +143,8 @@ public class SanctuaryCheck {
         t.assertTrue(!p.hasEffect(ModEffects.QI_SURGE.get())&&QiManager.getQi(enemy)==5,"Vesper allowed free cast");
         p.stopUsingItem();
         SkillManager.castSlot(p,0,SkillRank.MEDIUM);
+        var resistance=p.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
+        t.assertTrue(resistance!=null&&resistance.getAmplifier()==2&&resistance.getDuration()==200,"resistance III");
         t.assertTrue(QiManager.getQi(p)==0&&p.getEffect(ModEffects.QI_SURGE.get()).getAmplifier()==3,"free surge IV");
         t.assertTrue(QiManager.getQi(enemy)==17&&enemy.getEffect(ModEffects.QI_SURGE.get()).getAmplifier()==1,"hostile benefit");
         SkillManager.castSlot(p,0,SkillRank.MEDIUM);

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:ender_eye"
+    },
+    {
+      "item": "sevenstars:star_rune_shard"
+    },
+    {
+      "item": "sevenstars:qi_crystal_shard"
+    },
+    {
+      "item": "sevenstars:qi_crystal_shard"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:azure_dragon_eye"
+  }
+}

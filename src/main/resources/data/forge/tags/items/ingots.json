@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "#forge:ingots/magic_steel"
+    "#forge:ingots/magic_steel",
+    "#forge:ingots/solar_alloy"
   ]
 }

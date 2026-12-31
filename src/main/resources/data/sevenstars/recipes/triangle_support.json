@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "TCT",
+    "S S"
+  ],
+  "key": {
+    "T": {
+      "item": "sevenstars:triangle_fragment"
+    },
+    "C": {
+      "item": "sevenstars:triangle_core"
+    },
+    "S": {
+      "item": "minecraft:scaffolding"
+    }
+  },
+  "result": {
+    "item": "sevenstars:triangle_support",
+    "count": 1
+  }
+}

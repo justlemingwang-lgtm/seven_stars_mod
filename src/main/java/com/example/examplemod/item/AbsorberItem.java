@@ -17,6 +17,7 @@ public class AbsorberItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(net.minecraft.world.item.ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (!player.isCreative()) return InteractionResult.FAIL;
         if (player.level().isClientSide()) {
             return InteractionResult.SUCCESS;
         }

@@ -72,6 +72,10 @@ public final class WanderingMage extends WanderingTrader {
     @SubscribeEvent public static void magic(LivingHurtEvent e) {
         var source=e.getSource();
         if(!source.is(DamageTypes.MAGIC) && !source.is(DamageTypes.INDIRECT_MAGIC)) return;
+        if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity caster) {
+            var power = caster.getEffect(com.example.examplemod.registry.ModEffects.ARCANE_POWER.get());
+            if (power != null) e.setAmount(e.getAmount() * (1 + .1F * (power.getAmplifier() + 1)));
+        }
         if(source.getEntity() instanceof Player p && fullSet(p))e.setAmount(e.getAmount()*1.2F);
         if(e.getEntity() instanceof Player p && fullSet(p))e.setAmount(e.getAmount()*.7F);
     }

@@ -34,6 +34,9 @@ public class AzureSoulContainerBlock extends Block implements EntityBlock {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp
+                && level.getBlockEntity(pos) instanceof AzureSoulContainerBlockEntity soul && soul.challenge(sp, hand))
+            return InteractionResult.CONSUME;
         if (!level.isClientSide() && player.hasPermissions(2)
                 && level.getBlockEntity(pos) instanceof AzureSoulContainerBlockEntity container) {
             player.displayClientMessage(Component.literal(container.debugStatus()), false);

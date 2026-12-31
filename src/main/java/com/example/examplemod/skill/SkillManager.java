@@ -49,7 +49,7 @@ public class SkillManager {
     }
 
     public static void unlock(ServerPlayer player, String skillId) {
-        if (SkillRegistry.get(skillId).orElse(null) instanceof SunArt) return;
+        if (SkillRegistry.get(skillId).orElse(null) instanceof SunArt || SkillRegistry.get(skillId).orElse(null) instanceof EarlyArt) return;
         Optional<Skill> skillOptional = SkillRegistry.get(skillId);
         if (skillOptional.isEmpty()) {
             return;
@@ -105,7 +105,7 @@ public class SkillManager {
     }
 
     public static void unlockWithScroll(ServerPlayer player, String skillId, ItemStack scrollStack) {
-        if (SkillRegistry.get(skillId).orElse(null) instanceof SunArt) return;
+        if (SkillRegistry.get(skillId).orElse(null) instanceof SunArt || SkillRegistry.get(skillId).orElse(null) instanceof EarlyArt) return;
         SkillRegistry.get(skillId).ifPresent(skill -> getData(player).ifPresent(data -> {
             if (data.isUnlocked(skillId) || (skill.unlocksSeries() && data.isSeriesUnlocked(skill.series()))) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_already_unlocked"), true);
@@ -134,7 +134,7 @@ public class SkillManager {
             if (skill.isEmpty()) {
                 return;
             }
-            if (skill.get() instanceof SunArt || skill.get() == BalanceArt.GUARD) return;
+            if (skill.get() instanceof EarlyArt || skill.get() instanceof SunArt || skill.get() == BalanceArt.GUARD) return;
             String entry = skill.get().unlocksSeries() ? SkillEntryHelper.seriesEntry(skill.get().series()) : skillId;
             if (skill.get().unlocksSeries() ? !data.isSeriesUnlocked(skill.get().series()) : !data.isUnlocked(skillId)) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.write_locked"), true);
@@ -172,12 +172,15 @@ public class SkillManager {
             return;
         }
         Optional<SkillSeries> series = SkillEntryHelper.parseSeriesEntry(entry);
+        var early = EarlyArt.find(entry, rank);
         try (var attack = com.example.examplemod.relic.TrialAttack.begin()) {
             if (entry.equals(SkillRegistry.LIGHT_WAVE) && getData(player).map(data ->
                     data.isUnlocked(entry) && data.isUnlocked(SunArt.RAY.id())).orElse(false))
                 castLearned(player, SunArt.at(rank).id());
             else if (series.isPresent()) castSeries(player, scroll, entry, series.get(), rank);
-            else castSkill(player, scroll, entry);
+            else if (early != null) {
+                getData(player).filter(data -> data.isUnlocked(entry)).ifPresent(data -> performCast(player, data, early));
+            } else castSkill(player, scroll, entry);
         }
     }
 
@@ -260,7 +263,7 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.skill_cooldown"), true);
             return;
         }
-        if (SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
+        if (EarlyArt.busy(player) || SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
             return;
         }
@@ -352,7 +355,11 @@ public class SkillManager {
         var source = target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.light.LightMob
                 ? caster.damageSources().indirectMagic(caster, caster) : caster.damageSources().magic();
         // Unattributed magic cannot be traced to its caster in LivingHurtEvent.
-        if (source.getEntity() == null && com.example.examplemod.hunt.WanderingMage.fullSet(caster)) damage *= 1.2F;
+        if (source.getEntity() == null) {
+            if (com.example.examplemod.hunt.WanderingMage.fullSet(caster)) damage *= 1.2F;
+            var power = caster.getEffect(ModEffects.ARCANE_POWER.get());
+            if (power != null) damage *= 1 + .1F * (power.getAmplifier() + 1);
+        }
         return hurtWithExplicitQi(target, source, AdvancedSkillStateManager.applyHoundMarkBonus(caster, target, damage));
     }
 
@@ -450,7 +457,7 @@ public class SkillManager {
     }
 
     public static boolean hasCooldownOverride(ServerPlayer player) {
-        return !player.hasEffect(ModEffects.ARMOR_BREAK.get()) && player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.COOLDOWN_CHESTPLATE.get());
+        return player.isCreative() && !player.hasEffect(ModEffects.ARMOR_BREAK.get()) && player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.COOLDOWN_CHESTPLATE.get());
     }
 
     public static boolean grantSkillDirect(ServerPlayer player, String skillId) {

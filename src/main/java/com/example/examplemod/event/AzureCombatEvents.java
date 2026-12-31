@@ -89,6 +89,16 @@ public final class AzureCombatEvents {
         }
         boolean suppressed = player.getPersistentData().getBoolean(SUPPRESSED);
         boolean helmet = player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.QI_HELMET.get());
+        if (!player.isCreative()) {
+            // Return old test gear after a mode switch, including items from older saves.
+            if (helmet) {
+                QiManager.setMaxQi(player, Config.getMaxQiDefaultInt(), false);
+                returnTestGear(player, EquipmentSlot.HEAD);
+                helmet = false;
+            }
+            if (player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.COOLDOWN_CHESTPLATE.get()))
+                returnTestGear(player, EquipmentSlot.CHEST);
+        }
         if (player.hasEffect(ModEffects.ARMOR_BREAK.get()) && helmet) {
             if (!suppressed) {
                 player.getPersistentData().putBoolean(SUPPRESSED, true);
@@ -98,6 +108,12 @@ public final class AzureCombatEvents {
             player.getPersistentData().remove(SUPPRESSED);
             if (helmet) QiManager.setMaxQi(player, Config.qiHelmetMaxQi, false);
         }
+    }
+
+    private static void returnTestGear(ServerPlayer player, EquipmentSlot slot) {
+        var gear = player.getItemBySlot(slot);
+        player.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        player.getInventory().placeItemBackInInventory(gear);
     }
 
     @SubscribeEvent public static void leave(PlayerEvent.PlayerLoggedOutEvent event) {

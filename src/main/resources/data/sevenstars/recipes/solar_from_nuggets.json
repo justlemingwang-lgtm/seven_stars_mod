@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NNN",
+    "NNN"
+  ],
+  "key": {
+    "N": {
+      "tag": "forge:nuggets/solar_alloy"
+    }
+  },
+  "result": {
+    "item": "sevenstars:solar_ingot",
+    "count": 1
+  }
+}

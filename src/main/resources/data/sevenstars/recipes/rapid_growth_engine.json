@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "SGS",
+    "ISI"
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/solar_alloy"
+    },
+    "S": {
+      "item": "sevenstars:azure_dragon_scale"
+    },
+    "G": {
+      "item": "sevenstars:growth_engine"
+    }
+  },
+  "result": {
+    "item": "sevenstars:rapid_growth_engine",
+    "count": 1
+  }
+}

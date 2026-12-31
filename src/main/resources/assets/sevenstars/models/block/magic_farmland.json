@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_farmland",
+  "textures": {
+    "top": "minecraft:block/farmland_sevenstars_garden",
+    "dirt": "minecraft:block/dirt_sevenstars_garden"
+  }
+}

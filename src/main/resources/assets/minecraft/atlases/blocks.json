@@ -226,6 +226,28 @@
       "permutations": {
         "sevenstars_sun": "sevenstars:palettes/sun_forged"
       }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/dirt",
+        "minecraft:block/farmland",
+        "minecraft:block/farmland_moist"
+      ],
+      "palette_key": "sevenstars:palettes/garden_earth_key",
+      "permutations": {
+        "sevenstars_garden": "sevenstars:palettes/garden_earth"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/gold_block"
+      ],
+      "palette_key": "sevenstars:palettes/garden_solar_key",
+      "permutations": {
+        "sevenstars_garden": "sevenstars:palettes/garden_solar"
+      }
     }
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "tag": "forge:ingots/solar_alloy"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:solar_nugget",
+    "count": 9
+  }
+}

@@ -11,7 +11,6 @@ import com.example.examplemod.skill.impl.PegasusStepSkill;
 import com.example.examplemod.skill.impl.SevenStarSkill;
 import com.example.examplemod.skill.impl.SixMeridianSwordSkill;
 import com.example.examplemod.skill.impl.TriangleSkill;
-import com.example.examplemod.skill.impl.UnimplementedSkill;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -48,17 +47,12 @@ public class SkillRegistry {
         register(new SixMeridianSwordSkill());
         register(new GoldenFingerSkill());
         register(new PegasusStepSkill());
-        register(new UnimplementedSkill(PEGASUS_LEAP, SkillSeries.PEGASUS, SkillRank.MEDIUM));
-        register(new UnimplementedSkill(PEGASUS_STARFALL, SkillSeries.PEGASUS, SkillRank.ULTIMATE));
         register(new IceDipperShotSkill());
-        register(new UnimplementedSkill(ICE_DIPPER_CHAIN, SkillSeries.ICE_DIPPER, SkillRank.MEDIUM));
-        register(new UnimplementedSkill(FROZEN_DIPPER_SEAL, SkillSeries.ICE_DIPPER, SkillRank.ULTIMATE));
         register(new HoundClawSkill());
-        register(new UnimplementedSkill(HOUND_COMBO_CLAW, SkillSeries.HOUND_CLAW, SkillRank.MEDIUM));
-        register(new UnimplementedSkill(HOUND_PACK_REND, SkillSeries.HOUND_CLAW, SkillRank.ULTIMATE));
         register(new GoatHornSkill());
         register(new ChopSkill());
         register(new TriangleSkill());
+        for (var art : EarlyArt.values()) register(art);
         for (var art : com.example.examplemod.balance.BalanceArt.values()) register(art);
         for (var relic : com.example.examplemod.relic.RelicSkill.values()) register(relic);
         for (SkillRank rank : SkillRank.values()) register(new AzureDragonSkill(rank));

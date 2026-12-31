@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "sevenstars:block/rapid_growth_engine_lit",
+    "top": "sevenstars:block/rapid_growth_engine_top",
+    "bottom": "sevenstars:block/rapid_growth_engine_top"
+  }
+}

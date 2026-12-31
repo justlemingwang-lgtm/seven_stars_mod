@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "sevenstars:block/growth_engine"
+    },
+    "lit=true": {
+      "model": "sevenstars:block/growth_engine_lit"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IGI",
+    "L L"
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/solar_alloy"
+    },
+    "G": {
+      "item": "sevenstars:corona_core"
+    },
+    "L": {
+      "item": "sevenstars:sun_lens"
+    }
+  },
+  "result": {
+    "item": "sevenstars:solar_visor",
+    "count": 1
+  }
+}

@@ -44,7 +44,19 @@ public final class AzureDragonEyeItem extends Item {
 
         EyeOfEnder eye = new EyeOfEnder(level, player.getX(), player.getY(0.5D), player.getZ());
         eye.setItem(stack);
-        eye.signalTo(target);
+        // The placement locator reports the start chunk, often at Y=0. Use the arena floor near arrival.
+        var chunk = new net.minecraft.world.level.ChunkPos(target);
+        BlockPos center = chunk.getMiddleBlockPosition(SkyArenaStructure.MIN_FLOOR_Y);
+        if (serverLevel.hasChunkAt(center)) {
+            for (int y = SkyArenaStructure.MIN_FLOOR_Y; y <= SkyArenaStructure.MAX_FLOOR_Y; y++) {
+                BlockPos core = center.atY(y + 1);
+                if (serverLevel.getBlockState(core).is(com.example.examplemod.registry.ModBlocks.AZURE_SOUL_CONTAINER.get())) {
+                    center = core;
+                    break;
+                }
+            }
+        }
+        eye.signalTo(center);
         level.gameEvent(GameEvent.PROJECTILE_SHOOT, eye.position(), GameEvent.Context.of(player));
         level.addFreshEntity(eye);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_EYE_LAUNCH,

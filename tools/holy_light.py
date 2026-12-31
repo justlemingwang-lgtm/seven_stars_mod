@@ -105,7 +105,6 @@ def craft(item,ingredients,count=1,pattern=None,name=None):
 craft('clear_oil','lantern_fruit lantern_fruit glass_bottle')
 craft('solar_blank','magic_steel magic_steel gold_ingot gold_ingot dawn_shard dawn_shard clear_oil',2)
 craft('sun_lens','glass_pane glass_pane glass_pane glass_pane quartz quartz dawn_shard dawn_shard qi_crystal_shard')
-craft('holy_lamp',dict(S='dawnstone',G='glowstone',L='sun_lens',C='corona_core',I='solar_ingot'),1,'SLS/ICI/SGS')
 craft('magma_boat',dict(P='holy_planks',M='magic_steel',C='magma_cream'),1,'M M/PCP/PPP')
 craft('magma_chest_boat','magma_boat chest')
 craft('guard_spear','magic_steel magic_steel holy_planks holy_planks gold_ingot')
@@ -148,7 +147,7 @@ tag('items','trim_templates',[trim])
 write(data/'trim_pattern/corona.json',dict(asset_id=S+'corona',template_item=S+trim,description=dict(translate='trim_pattern.sevenstars.corona')))
 silk=dict(condition=M+'match_tool',predicate=dict(enchantments=[dict(enchantment=M+'silk_touch',levels=dict(min=1))]))
 shear=dict(condition=M+'match_tool',predicate=dict(items=[M+'shears']))
-for name in sorted(blocks-{'sanctuary_lamp'}):
+for name in sorted(blocks-{'sanctuary_lamp','holy_lamp'}):
     item=entry(S+name)
     if name=='holy_door':item['conditions']=[dict(condition=M+'block_state_property',block=S+name,properties=dict(half='lower'))]
     if name.endswith('_slab'):

@@ -15,6 +15,8 @@ public final class TrialAttack implements AutoCloseable {
         CURRENT.set(id);
     }
     public static TrialAttack begin() { return new TrialAttack(UUID.randomUUID()); }
+    public static TrialAttack resume(UUID id) { return new TrialAttack(id); }
+    public static UUID currentOrNew() { return CURRENT.get() == null ? UUID.randomUUID() : CURRENT.get(); }
     public static TrialAttack resume(Entity entity) {
         var tag = entity.getPersistentData();
         return new TrialAttack(tag.hasUUID(KEY) ? tag.getUUID(KEY) : entity.getUUID());

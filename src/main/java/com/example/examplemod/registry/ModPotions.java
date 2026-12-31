@@ -22,6 +22,11 @@ public class ModPotions {
     public static final RegistryObject<Potion> LONG_QI_EXHAUSTION = POTIONS.register("long_qi_exhaustion",
             () -> new Potion(new MobEffectInstance(ModEffects.QI_EXHAUSTION.get(), 4800, 0)));
 
+    public static final RegistryObject<Potion> ARCANE_POWER = POTIONS.register("arcane_power",
+            () -> new Potion(new MobEffectInstance(ModEffects.ARCANE_POWER.get(), 3600)));
+    public static final RegistryObject<Potion> STRONG_ARCANE_POWER = POTIONS.register("strong_arcane_power",
+            () -> new Potion(new MobEffectInstance(ModEffects.ARCANE_POWER.get(), 1800, 1)));
+
     public static void register(IEventBus eventBus) {
         POTIONS.register(eventBus);
     }

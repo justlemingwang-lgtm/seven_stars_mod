@@ -142,11 +142,13 @@ public class SkillTreeScreen extends Screen {
         g.fill(x - 6, top + 31, left + span - 8, top + 140, 0xff172131);
         if (selectedSkill != null) {
             boolean sun = ClientSelectedSkillData.luminous(selectedSkill.id());
-            if (sun || selectedSkill instanceof AzureDragonSkill || selectedSkill.series() == SkillSeries.BALANCE || selectedSkill.series() == SkillSeries.IRON_CHAIN) {
-                g.drawString(font, SkillEntryHelper.seriesDisplayName(sun ? SkillSeries.RADIANCE : selectedSkill.series()), x, top + 37, 0xffda8a);
+            boolean early = com.example.examplemod.skill.EarlyArt.find(selectedSkill.id(), SkillRank.MEDIUM) != null;
+            if (early || sun || selectedSkill instanceof AzureDragonSkill || selectedSkill.series() == SkillSeries.BALANCE || selectedSkill.series() == SkillSeries.IRON_CHAIN) {
+                g.drawString(font, early ? selectedSkill.displayName() : SkillEntryHelper.seriesDisplayName(sun ? SkillSeries.RADIANCE : selectedSkill.series()), x, top + 37, 0xffda8a);
                 int row = top + 53;
                 for (SkillRank rank : SkillRank.values()) {
-                    Skill art = sun ? SunArt.at(rank) : SkillRegistry.getBySeriesRank(selectedSkill.series(), rank).orElse(null);
+                    Skill art = early ? (rank == SkillRank.NORMAL ? selectedSkill : com.example.examplemod.skill.EarlyArt.find(selectedSkill.id(), rank))
+                            : sun ? SunArt.at(rank) : SkillRegistry.getBySeriesRank(selectedSkill.series(), rank).orElse(null);
                     if (art == null) continue;
                     g.renderItem(art.icon(), x, row);
                     String label = art.displayName().getString() + "  " + art.qiCost() + " / "

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DDD",
+    "DND",
+    "DDD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:dirt"
+    },
+    "N": {
+      "tag": "forge:nuggets/magic_steel"
+    }
+  },
+  "result": {
+    "item": "sevenstars:magic_soil",
+    "count": 8
+  }
+}

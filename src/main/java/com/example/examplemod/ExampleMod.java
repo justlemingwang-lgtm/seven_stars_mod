@@ -51,6 +51,7 @@ public class ExampleMod
         modEventBus.addListener(this::commonSetup);
 
         ModItems.register(modEventBus);
+        com.example.examplemod.workshop.Cultivation.register(modEventBus);
         com.example.examplemod.workshop.Workshop.register(modEventBus);
         com.example.examplemod.balance.Road.register(modEventBus);
         com.example.examplemod.light.Radiance.register(modEventBus);
@@ -95,6 +96,8 @@ public class ExampleMod
     }
 
     private void registerBrewingRecipes() {
+        addBrewingMix(Potions.AWKWARD, com.example.examplemod.hunt.Hunt.FRUIT.get(), ModPotions.ARCANE_POWER.get());
+        addBrewingMix(ModPotions.ARCANE_POWER.get(), Items.GLOWSTONE_DUST, ModPotions.STRONG_ARCANE_POWER.get());
         addBrewingMix(Potions.AWKWARD, ModItems.QI_CRYSTAL_SHARD.get(), ModPotions.QI_SURGE.get());
         addBrewingMix(ModPotions.QI_SURGE.get(), Items.GLOWSTONE_DUST, ModPotions.STRONG_QI_SURGE.get());
         addBrewingMix(ModPotions.QI_SURGE.get(), Items.REDSTONE, ModPotions.LONG_QI_SURGE.get());
@@ -104,7 +107,7 @@ public class ExampleMod
 
     private void addBrewingMix(Potion input, Item ingredient, Potion output) {
         BrewingRecipeRegistry.addRecipe(
-                Ingredient.of(PotionUtils.setPotion(new ItemStack(Items.POTION), input)),
+                net.minecraftforge.common.crafting.StrictNBTIngredient.of(PotionUtils.setPotion(new ItemStack(Items.POTION), input)),
                 Ingredient.of(ingredient),
                 PotionUtils.setPotion(new ItemStack(Items.POTION), output));
     }
@@ -113,6 +116,8 @@ public class ExampleMod
     private void addCreative(BuildCreativeModeTabContentsEvent event)
     {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+            ModCreativeTabs.acceptPotionSet(event, ModPotions.ARCANE_POWER.get());
+            ModCreativeTabs.acceptPotionSet(event, ModPotions.STRONG_ARCANE_POWER.get());
             ModCreativeTabs.acceptPotionSet(event, ModPotions.QI_SURGE.get());
             ModCreativeTabs.acceptPotionSet(event, ModPotions.STRONG_QI_SURGE.get());
             ModCreativeTabs.acceptPotionSet(event, ModPotions.LONG_QI_SURGE.get());

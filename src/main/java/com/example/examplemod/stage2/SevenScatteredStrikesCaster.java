@@ -11,6 +11,7 @@ public final class SevenScatteredStrikesCaster {
 
     public static void cast(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        com.example.examplemod.workshop.Fieldwork.harvest(player);
         int count = Stage2Constants.SEVEN_SCATTERED_STRIKES_PROJECTILE_COUNT;
         float center = (count - 1) / 2.0F;
         for (int i = 0; i < count; i++) {

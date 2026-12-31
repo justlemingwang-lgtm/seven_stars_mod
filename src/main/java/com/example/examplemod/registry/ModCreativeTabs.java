@@ -38,10 +38,12 @@ public class ModCreativeTabs {
                 magic_steel_helmet magic_steel_chestplate magic_steel_leggings magic_steel_boots
                 azure_scale_helmet azure_scale_chestplate azure_scale_leggings azure_scale_boots
                 mage_helmet mage_chestplate mage_leggings mage_boots
-                moving_stamp pixiu magma_boat magma_chest_boat magic_rail
-                magic_kiln qi_condenser fluid_tank liquid_qi_bucket spell_pumpkin
+                solar_visor triangle_support moving_stamp pixiu magma_boat magma_chest_boat magic_rail
+                magic_kiln qi_condenser fluid_tank liquid_qi_bucket growth_engine rapid_growth_engine magic_soil spell_pumpkin
                 qi_crystal_candy star_mane_apple frost_crystal_cake_slice hound_jerky mana_fruit
                 """);
+        acceptPotionSet(output, ModPotions.ARCANE_POWER.get());
+        acceptPotionSet(output, ModPotions.STRONG_ARCANE_POWER.get());
         acceptPotionSet(output, ModPotions.QI_SURGE.get());
         acceptPotionSet(output, ModPotions.STRONG_QI_SURGE.get());
         acceptPotionSet(output, ModPotions.LONG_QI_SURGE.get());
@@ -58,7 +60,7 @@ public class ModCreativeTabs {
                 azure_dragon_scale reinforced_scale azure_flame magic_clay magic_pottery_sherd bowl_core
                 magic_steel_nugget magic_steel magic_steel_block qi_coil
                 water_copper level_core balance_seal winch_plan ferry_plan
-                holy_nether_brick dawn_shard clear_oil solar_blank solar_ingot sun_lens corona_core
+                holy_nether_brick dawn_shard clear_oil solar_blank solar_nugget solar_ingot solar_block sun_lens corona_core
                 azure_upgrade_smithing_template balance_armor_trim_smithing_template corona_armor_trim_smithing_template
                 """);
 

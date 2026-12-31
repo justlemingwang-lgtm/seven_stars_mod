@@ -49,6 +49,9 @@
     "sevenstars:sanctuary_lamp",
     "sevenstars:small_prism_bud",
     "sevenstars:magic_rail",
-    "sevenstars:magic_steel_block"
+    "sevenstars:magic_steel_block",
+    "sevenstars:solar_block",
+    "sevenstars:growth_engine",
+    "sevenstars:rapid_growth_engine"
   ]
 }

@@ -20,6 +20,7 @@ public class ConsumerItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (!player.isCreative()) return InteractionResultHolder.fail(stack);
         if (level.isClientSide()) {
             return InteractionResultHolder.success(stack);
         }
@@ -31,7 +32,7 @@ public class ConsumerItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
-        if (player == null) {
+        if (player == null || !player.isCreative()) {
             return InteractionResult.PASS;
         }
         if (context.getLevel().isClientSide()) {

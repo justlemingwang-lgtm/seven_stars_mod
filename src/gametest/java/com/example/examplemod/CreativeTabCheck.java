@@ -38,7 +38,7 @@ public class CreativeTabCheck {
             }
         });
         test.assertTrue(missing.isEmpty(), "Missing items " + missing);
-        test.assertTrue(potions.size() == 15, "Expected five potions in three forms");
+        test.assertTrue(potions.size() == 21, "Expected seven potions in three forms");
         test.assertTrue(order.get(0).equals("seven_stars_codex") && order.get(1).equals("seven_star_scroll"),
                 "Core items should be first");
         for (String suffix : new String[]{"_rose_window", "_spawn_egg"}) {

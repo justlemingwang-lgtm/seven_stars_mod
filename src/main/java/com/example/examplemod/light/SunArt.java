@@ -70,7 +70,9 @@ public enum SunArt implements Skill {
         var l=(ServerLevel)owner.level();
         boolean mobCast=owner instanceof LightMob;
         owner.addEffect(new MobEffectInstance(ModEffects.QI_SURGE.get(),ticks,3));
-        owner.getPersistentData().putLong("SevenStarsSun",l.getGameTime()+ticks);
+        if (owner instanceof Player)
+            owner.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,200,2));
+        else owner.getPersistentData().putLong("SevenStarsSun",l.getGameTime()+ticks);
         for(var e:l.getEntitiesOfClass(LivingEntity.class,owner.getBoundingBox().inflate(radius))){
             if(e==owner||!e.isAlive()||e.isSpectator()||e.distanceToSqr(owner)>radius*radius)continue;
             if(e.getPersistentData().getLong("SevenStarsSunPulse")<=l.getGameTime()){
@@ -87,10 +89,10 @@ public enum SunArt implements Skill {
     }
     @SubscribeEvent public static void protection(LivingHurtEvent event){
         var e=event.getEntity();
-        if(e.getPersistentData().getLong("SevenStarsSun")>e.level().getGameTime()
+        if(!(e instanceof Player)&&e.getPersistentData().getLong("SevenStarsSun")>e.level().getGameTime()
                 &&!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_EFFECTS)
                 &&!event.getSource().getMsgId().contains("qi_collapse"))
-            event.setAmount(event.getAmount()*(e instanceof Player?.75f:.8f));
+            event.setAmount(event.getAmount()*.8f);
     }
     static final DustParticleOptions GOLD=new DustParticleOptions(new org.joml.Vector3f(1f,.72f,.13f),1.3f);
     static void ring(ServerLevel l,Vec3 center,double radius){
