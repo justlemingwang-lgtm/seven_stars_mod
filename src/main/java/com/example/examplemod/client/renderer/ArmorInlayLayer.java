@@ -58,7 +58,7 @@ public final class ArmorInlayLayer<T extends LivingEntity>
         }
         attach(event, event.getEntityRenderer(EntityType.ARMOR_STAND),
                 ModelLayers.ARMOR_STAND_INNER_ARMOR, ModelLayers.ARMOR_STAND_OUTER_ARMOR);
-        for (var type : List.of(EntityType.ZOMBIE, EntityType.HUSK, EntityType.SKELETON,
+        for (var type : List.of(EntityType.ZOMBIE, com.example.examplemod.registry.ModEntities.ARCANE_ZOMBIE.get(), EntityType.HUSK, EntityType.SKELETON,
                 EntityType.STRAY, EntityType.WITHER_SKELETON)) {
             attach(event, event.getEntityRenderer(type), ModelLayers.PLAYER_INNER_ARMOR, ModelLayers.PLAYER_OUTER_ARMOR);
         }

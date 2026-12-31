@@ -46,7 +46,7 @@ public final class Cathedral extends Structure {
     }
 
     // Probe the same random-spread cells as the generator, without requesting any neighboring chunks.
-    private static boolean nearby(GenerationContext c, StructureSet set, int radius, Predicate<ChunkPos> conflict) {
+    public static boolean nearby(GenerationContext c, StructureSet set, int radius, Predicate<ChunkPos> conflict) {
         if (set == null || !(set.placement() instanceof RandomSpreadStructurePlacement spread)) return false;
         int step = spread.spacing(), x = c.chunkPos().x, z = c.chunkPos().z;
         for (int i = Math.floorDiv(x-radius,step); i <= Math.floorDiv(x+radius,step); i++) {
@@ -69,7 +69,7 @@ public final class Cathedral extends Structure {
         });
     }
 
-    private static boolean overlaps(GenerationContext c, StructureSet set, int radius, BoundingBox hall) {
+    public static boolean overlaps(GenerationContext c, StructureSet set, int radius, BoundingBox hall) {
         return nearby(c,set,radius,chunk -> {
             for (var entry : set.structures()) {
                 Structure other = entry.structure().value();

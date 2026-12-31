@@ -52,6 +52,7 @@ public final class Lamp extends BaseEntityBlock {
         if(p instanceof ServerPlayer sp){
             if(heart.claim(sp))return InteractionResult.SUCCESS;
             if(heart.won&&p.getItemInHand(hand).is(INGOT.get())){
+                if(heart.sealed(sp))return InteractionResult.SUCCESS;
                 heart.sponsor=p.getUUID();heart.setChanged();
                 sp.displayClientMessage(Component.translatable("message.sevenstars.offer_sun"),true);
             }else heart.report(sp);
@@ -88,7 +89,13 @@ public final class Lamp extends BaseEntityBlock {
             for(var mob:enemies())mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING,80));
             sp.displayClientMessage(Component.translatable("message.sevenstars.sun_hall",cages(),enemies().size()),true);
         }
+        boolean sealed(ServerPlayer p) {
+            if (p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean("sevenstars_azure_dragon_reward")) return false;
+            p.displayClientMessage(Component.translatable("message.sevenstars.sanctuary_sealed"),true);
+            return true;
+        }
         void start(ServerLevel l,ServerPlayer p){
+            if(sealed(p)) return;
             if(boss!=null||countdown>0)return;
             if(cages()!=0||!enemies().isEmpty()){report(p);return;}
             if(won){

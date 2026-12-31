@@ -78,6 +78,12 @@ public class SkillManager {
                 else player.displayClientMessage(Component.translatable("message.sevenstars.need_relic"), true);
                 return;
             }
+            if (skill.series() == SkillSeries.RED_DRAGON) {
+                if (player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean("sevenstars_red_victory"))
+                    grantSkillDirect(player,skillId);
+                else player.displayClientMessage(Component.translatable("message.sevenstars.red_trial"),true);
+                return;
+            }
             if (skill.series() == SkillSeries.AZURE_DRAGON) {
                 // The first-clear token is unique. Keep it and accept the permanent reward flag on older saves.
                 if (player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean("sevenstars_azure_dragon_reward")
@@ -255,6 +261,7 @@ public class SkillManager {
             return;
         }
         long gameTime = player.serverLevel().getGameTime();
+        if (skill == EarlyArt.MINE && com.example.examplemod.workshop.Fieldwork.mining(player)) return;
         if (QiManager.getQi(player) < skill.qiCost()) {
             player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
             return;
@@ -263,13 +270,13 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.skill_cooldown"), true);
             return;
         }
-        if (EarlyArt.busy(player) || SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
+        if (com.example.examplemod.ember.RedArt.busy(player) || EarlyArt.busy(player) || SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
             return;
         }
         if (skill instanceof BalanceArt art) { Balance.cast(player, data, art, hasCooldownOverride(player)); return; }
         // Aimed casts charge the condenser instead of creating damaging spell entities.
-        var condenser = skill.qiCost() > 0 && skill != RelicSkill.BOND
+        var condenser = skill.qiCost() > 0 && skill != RelicSkill.BOND && skill != EarlyArt.MINE
                 ? com.example.examplemod.workshop.Reservoir.aimed(player) : null;
         if (condenser != null && !condenser.canConvert(skill.qiCost())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.tank_full"), true);
@@ -277,7 +284,8 @@ public class SkillManager {
         }
         if ((condenser == null || skill != RelicSkill.WHIP) && !skill.canCast(player)) return;
         if (skill == SunArt.STAR && condenser == null) { SunArt.begin(player); return; }
-        if (!QiManager.consumeQi(player, skill.qiCost())) {
+        // Mining settles once at the first actual block break, after protection checks.
+        if (skill != EarlyArt.MINE && !QiManager.consumeQi(player, skill.qiCost())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.not_enough_qi"), true);
             return;
         }
@@ -331,10 +339,15 @@ public class SkillManager {
         if (result.qi() <= 0) return result;
         int after = QiManager.getQi(target) - result.qi();
         if (Config.enableNegativeQiPenalty && after <= 0) {
+            if (target instanceof com.example.examplemod.ember.RedDragon dragon && !dragon.collapse()) {
+                QiManager.setQi(target, 1);
+                return result;
+            }
             if (target instanceof com.example.examplemod.light.LightMob mob && !mob.collapse()) {
                 QiManager.setQi(target, 1);
                 return result;
             }
+            if (target instanceof com.example.examplemod.ember.NestMob mob && mob.mage()) mob.stagger();
             float damage = (float) (target.getMaxHealth() * Config.negativeQiHealthPercentDamage);
             var type = target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(QI_COLLAPSE);
             target.hurt(new DamageSource(type), damage);
@@ -352,7 +365,7 @@ public class SkillManager {
     public static boolean applySkillDamage(ServerPlayer caster, LivingEntity target, float damage) {
         if (caster.hasEffect(ModEffects.TREMBLING.get())) return false;
         // The boss records contributors from the source. Keep the other spells' knockback unchanged.
-        var source = target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.light.LightMob
+        var source = target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.ember.RedDragon || target instanceof com.example.examplemod.light.LightMob
                 ? caster.damageSources().indirectMagic(caster, caster) : caster.damageSources().magic();
         // Unattributed magic cannot be traced to its caster in LivingHurtEvent.
         if (source.getEntity() == null) {

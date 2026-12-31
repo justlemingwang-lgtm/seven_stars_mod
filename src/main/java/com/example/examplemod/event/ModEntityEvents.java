@@ -1,6 +1,7 @@
 package com.example.examplemod.event;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.entity.ArcaneZombie;
 import com.example.examplemod.entity.BlackManeHoundEntity;
 import com.example.examplemod.entity.AncientCultistEntity;
 import com.example.examplemod.entity.AltarCultistEntity;
@@ -24,6 +25,7 @@ import net.minecraftforge.fml.common.Mod;
 public class ModEntityEvents {
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(ModEntities.ARCANE_ZOMBIE.get(), ArcaneZombie.createAttributes().build());
         event.put(ModEntities.STAR_MANE_PEGASUS.get(), StarManePegasusEntity.createAttributes().build());
         event.put(ModEntities.FROST_SHELL_SILVERFISH.get(), FrostShellSilverfishEntity.createAttributes().build());
         event.put(ModEntities.BLACK_MANE_HOUND.get(), BlackManeHoundEntity.createAttributes().build());
@@ -42,6 +44,8 @@ public class ModEntityEvents {
 
     @SubscribeEvent
     public static void registerSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        event.register(ModEntities.ARCANE_ZOMBIE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                ArcaneZombie::canSpawn, SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.STAR_MANE_PEGASUS.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, spawnType, pos, random) -> level.getBlockState(pos.below()).isValidSpawn(level, pos.below(), type),
                 SpawnPlacementRegisterEvent.Operation.OR);

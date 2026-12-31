@@ -144,7 +144,7 @@ public class SkillTreeScreen extends Screen {
         if (selectedSkill != null) {
             boolean sun = ClientSelectedSkillData.luminous(selectedSkill.id());
             boolean early = com.example.examplemod.skill.EarlyArt.find(selectedSkill.id(), SkillRank.MEDIUM) != null;
-            boolean ranked = early || sun || selectedSkill instanceof AzureDragonSkill
+            boolean ranked = early || sun || selectedSkill.series() == SkillSeries.RED_DRAGON || selectedSkill instanceof AzureDragonSkill
                     || selectedSkill.series() == SkillSeries.BALANCE || selectedSkill.series() == SkillSeries.IRON_CHAIN;
             if (ranked) {
                 g.drawString(font, early ? selectedSkill.displayName() : SkillEntryHelper.seriesDisplayName(sun ? SkillSeries.RADIANCE : selectedSkill.series()), x, top + 37, 0xffda8a);
@@ -175,6 +175,8 @@ public class SkillTreeScreen extends Screen {
             }
             if (unlocked(selectedSkill)) {
                 g.drawString(font, Component.translatable("screen.sevenstars.mastered"), x, top + 120, 0x99ebaa);
+            } else if (selectedSkill.series() == SkillSeries.RED_DRAGON) {
+                g.drawString(font,fit(Component.translatable("message.sevenstars.red_trial"), available),x,top+120,0xffda8a);
             } else if (selectedSkill.series() == SkillSeries.IRON_CHAIN) {
                 g.drawString(font, Component.translatable("screen.sevenstars.chain_trial"), x, top + 120, 0xffda8a);
             } else {

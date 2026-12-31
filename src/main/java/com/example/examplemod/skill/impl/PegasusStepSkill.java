@@ -83,6 +83,7 @@ public class PegasusStepSkill implements Skill {
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, Config.pegasusStepSpeedBuffTicks, 0,false,false,true));
 
         if (target != null && SkillManager.applySkillDamage(player, target, (float) Config.pegasusStepDamage)) {
+            AdvancedSkillStateManager.protectAfterDash(player);
             SkillManager.applySkillQiDrain(player, target, Config.pegasusStepDrainQi);
             QiManager.addQi(player, Config.pegasusStepHitRecoverQi);
         }

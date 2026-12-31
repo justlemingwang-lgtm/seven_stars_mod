@@ -97,7 +97,7 @@ public class CultivationCheck {
         t.succeed();
     }
 
-    @GameTest(template = "spellcheck")
+    @GameTest(template = "spellcheck", timeoutTicks = 225)
     public static void fieldwork(GameTestHelper t) {
         var l = t.getLevel();
         var p = FakePlayerFactory.get(l,new GameProfile(UUID.randomUUID(),"Fieldwork"));
@@ -118,14 +118,30 @@ public class CultivationCheck {
         l.setBlockAndUpdate(wall.east(),Blocks.CHEST.defaultBlockState());
         l.setBlockAndUpdate(wall.west(),Blocks.BEDROCK.defaultBlockState());
         l.setBlockAndUpdate(wall.above(),Blocks.DIAMOND_ORE.defaultBlockState());
-        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ModItems.SEVEN_STAR_SCROLL.get()));
-        Fieldwork.mine(p);
-        t.assertTrue(l.isEmptyBlock(wall) && l.isEmptyBlock(wall.above()),"netherite harvest level");
-        t.assertTrue(l.getBlockState(wall.east()).is(Blocks.CHEST) && l.getBlockState(wall.west()).is(Blocks.BEDROCK)
-                && p.getMainHandItem().is(ModItems.SEVEN_STAR_SCROLL.get()), "mining damaged container, bedrock or held item");
-        for (var at : new BlockPos[]{mature.below(),mature.south(),mature.south().below(),wall.east(),wall.west()})
-            l.removeBlock(at,false);
-        t.succeed();
+        var scroll = new ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND,scroll);
+        SkillManager.grantSkillDirect(p,"chop");
+        SevenStarScrollHelper.setSkill(scroll,0,"chop");
+        com.example.examplemod.qi.QiManager.setMaxQi(p,100,true);
+        var tool = new ItemStack(Items.NETHERITE_PICKAXE);
+        int ticks = Fieldwork.miningTicks(p,wall,l.getBlockState(wall),tool);
+        t.assertTrue(ticks > 100 && ticks < 167,"obsidian mining speed");
+        SkillManager.castSlot(p,0,SkillRank.ULTIMATE);
+        t.assertTrue(Fieldwork.mining(p) && l.getBlockState(wall).is(Blocks.OBSIDIAN), "missing work delay");
+        t.runAfterDelay(ticks-1, () -> {
+            Fieldwork.advance(p);
+            t.assertTrue(!l.isEmptyBlock(wall), "mined too soon");
+        });
+        t.runAfterDelay(ticks+1, () -> {
+            Fieldwork.advance(p);
+            t.assertTrue(l.isEmptyBlock(wall) && l.isEmptyBlock(wall.above()),"netherite harvest level");
+            t.assertTrue(l.getBlockState(wall.east()).is(Blocks.CHEST) && l.getBlockState(wall.west()).is(Blocks.BEDROCK)
+                    && p.getMainHandItem().is(ModItems.SEVEN_STAR_SCROLL.get()), "mining damaged container, bedrock or held item");
+            t.assertTrue(com.example.examplemod.qi.QiManager.getQi(p)==92,"charged per block");
+            for (var at : new BlockPos[]{mature.below(),mature.south(),mature.south().below(),wall.east(),wall.west()})
+                l.removeBlock(at,false);
+            t.succeed();
+        });
     }
 
     @GameTest(template = "spellcheck", batch = "rematch")

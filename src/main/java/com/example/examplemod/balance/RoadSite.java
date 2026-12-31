@@ -46,7 +46,7 @@ public final class RoadSite extends Structure {
         Rotation rot=Rotation.getRandom(random);
         var manager=c.structureTemplateManager();
         var main = new Piece(manager,site+"_"+variant,anchor,rot);
-        if (Cathedral.reserved(c,main.getBoundingBox())) return Optional.empty();
+        if (Cathedral.reserved(c,main.getBoundingBox()) || com.example.examplemod.ember.EmberNest.reserved(c,main.getBoundingBox())) return Optional.empty();
         return Optional.of(new GenerationStub(anchor,builder->{
             builder.addPiece(main);
             if(sea || site.equals("balance_foundry")){
@@ -55,7 +55,7 @@ public final class RoadSite extends Structure {
                     Direction dir=rot.rotate(Direction.from2DDataValue(i));
                     var trace = new Piece(manager,sea?"buoy_trace":"chain_trace",
                         anchor.relative(dir,48+random.nextInt(40)).below(3),Rotation.values()[dir.get2DDataValue()]);
-                    if (!Cathedral.reserved(c,trace.getBoundingBox())) builder.addPiece(trace);
+                    if (!Cathedral.reserved(c,trace.getBoundingBox()) && !com.example.examplemod.ember.EmberNest.reserved(c,trace.getBoundingBox())) builder.addPiece(trace);
                 }
             }
         }));

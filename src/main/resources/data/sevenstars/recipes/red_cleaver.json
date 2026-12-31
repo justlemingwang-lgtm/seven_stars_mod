@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FS",
+    "SF",
+    " R"
+  ],
+  "key": {
+    "F": {
+      "item": "sevenstars:red_fang"
+    },
+    "S": {
+      "item": "sevenstars:magic_steel"
+    },
+    "R": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "result": {
+    "item": "sevenstars:red_cleaver"
+  }
+}

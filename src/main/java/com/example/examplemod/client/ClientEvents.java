@@ -23,6 +23,8 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
 public class ClientEvents {
+    private static int repeatMiningSlot = -1;
+    private static int nextCut;
     @SubscribeEvent
     public static void scrollTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
@@ -55,6 +57,7 @@ public class ClientEvents {
         }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) {
+            repeatMiningSlot = -1;
             wasWheelKeyDown = false;
             SkillWheelOverlay.cancel();
             return;
@@ -116,7 +119,23 @@ public class ClientEvents {
             if (selectedSlot < 0) {
                 minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.no_selected_spell"), true);
             } else {
-                ModNetwork.CHANNEL.sendToServer(new CastSkillPacket(selectedSlot, ClientSelectedSkillData.getSelectedRank()));
+                var rank = ClientSelectedSkillData.getSelectedRank();
+                ModNetwork.CHANNEL.sendToServer(new CastSkillPacket(selectedSlot, rank));
+                repeatMiningSlot = miningSelected(selectedSlot) ? selectedSlot : -1;
+                nextCut = minecraft.player.tickCount + 2;
+            }
+        }
+
+        if (repeatMiningSlot >= 0) {
+            if (!SkillKeyMappings.CAST_SELECTED_SKILL.isDown() || minecraft.screen != null
+                    || SkillWheelOverlay.isActive() || !minecraft.player.isAlive() || minecraft.player.isSpectator()
+                    || repeatMiningSlot != ClientSelectedSkillData.getSelectedSlot() || !miningSelected(repeatMiningSlot)) {
+                repeatMiningSlot = -1;
+            } else if (minecraft.player.tickCount >= nextCut
+                    && ClientQiData.getSelfQi() >= com.example.examplemod.skill.EarlyArt.MINE.qiCost()
+                    && minecraft.player.pick(6, 1, false).getType() == HitResult.Type.BLOCK) {
+                nextCut = minecraft.player.tickCount + 2;
+                ModNetwork.CHANNEL.sendToServer(new CastSkillPacket(repeatMiningSlot, SkillRank.ULTIMATE));
             }
         }
 
@@ -137,5 +156,11 @@ public class ClientEvents {
             minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.current_rank",
                     ClientSelectedSkillData.getRankDisplayName()), true);
         }
+    }
+
+    private static boolean miningSelected(int slot) {
+        return ClientSelectedSkillData.getSelectedRank() == SkillRank.ULTIMATE
+                && com.example.examplemod.skill.SkillRegistry.CHOP.equals(
+                        SevenStarScrollHelper.getSkill(ClientSelectedSkillData.findClientScroll(), slot));
     }
 }

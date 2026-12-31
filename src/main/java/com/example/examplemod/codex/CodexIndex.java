@@ -24,7 +24,7 @@ public final class CodexIndex {
                     topic("route"), topic("route_end"),
                     topic("manual"), craft("seven_stars_codex"))),
             new Chapter(0, "stage0.qi", "qi_crystal_shard", List.of(
-                    topic("ore"), topic("echo_ore"), topic("collapse"),
+                    topic("ore"), topic("echo_ore"), topic("arcane_zombie"), topic("collapse"),
                     craft("qi_crystal_block_from_shards"), craft("qi_crystal_shards_from_block"),
                     craft("qi_crystal_bricks"), craft("qi_crystal_lamp"))),
             new Chapter(0, "stage0.spellcasting", "seven_star_scroll", List.of(
@@ -118,6 +118,10 @@ public final class CodexIndex {
             new Chapter(4, "stage4.guilds", "binding_chain", List.of(
                     topic("binding"), craft("binding_chain"), topic("guilds"))),
             // Sanctuary begin
+            new Chapter(5, "stage5.dragon", "red_scale", List.of(
+                    topic("blazing_nest"), topic("nest_traps"), topic("red_boss"), topic("fetter"),
+                    craft("dragon_clasp"), craft("dragon_fetter"), craft("red_cleaver"),
+                    skill("red_bite"),skill("red_rush"),skill("red_crash"))),
             new Chapter(5, "stage5.sun", "corona_core", List.of(
                     topic("sun_hall"), topic("sun_trial"), skill("radiant_wave"),
                     skill("holy_sun"), skill("star_beam"), craft("clear_oil"),

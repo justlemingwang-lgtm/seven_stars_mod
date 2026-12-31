@@ -46,7 +46,7 @@ public class ClientSelectedSkillData {
 
     public static boolean rankTakesPriority(SkillSeries series, SkillRank rank, boolean combo) {
         return series == SkillSeries.UTILITY || series == SkillSeries.HOUND_CLAW
-                || series == SkillSeries.PEGASUS || series == SkillSeries.ICE_DIPPER || series == SkillSeries.RADIANCE || series == SkillSeries.AZURE_DRAGON || series == SkillSeries.IRON_CHAIN
+                || series == SkillSeries.PEGASUS || series == SkillSeries.ICE_DIPPER || series == SkillSeries.RADIANCE || series == SkillSeries.AZURE_DRAGON || series == SkillSeries.RED_DRAGON || series == SkillSeries.IRON_CHAIN
                 || series == SkillSeries.BALANCE && (combo || rank == SkillRank.ULTIMATE);
     }
 

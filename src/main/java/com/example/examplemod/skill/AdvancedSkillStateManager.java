@@ -13,6 +13,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public class AdvancedSkillStateManager {
@@ -30,6 +34,24 @@ public class AdvancedSkillStateManager {
 
     public static void addFallProtection(ServerPlayer player, int ticks) {
         FALL_PROTECTION_UNTIL.put(player.getUUID(), player.serverLevel().getGameTime() + ticks);
+    }
+
+    // Keyed by player instance so respawning never inherits a previous dash.
+    private static final Map<ServerPlayer, Long> DASH_UNTIL = new WeakHashMap<>();
+
+    public static void protectAfterDash(ServerPlayer player) {
+        DASH_UNTIL.put(player, player.level().getGameTime() + 8);
+        com.example.examplemod.entity.SkillEffectEntity.cue(player,
+                com.example.examplemod.entity.SkillEffectEntity.Art.PARRY, player.position(), 1.05, 0);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void dashGuard(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && event.getAmount() > 0
+                && p.level().getGameTime() < DASH_UNTIL.getOrDefault(p, 0L)
+                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            event.setCanceled(true);
+        }
     }
 
     public static void markHoundTarget(ServerPlayer caster, LivingEntity target, int ticks) {

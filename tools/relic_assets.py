@@ -112,8 +112,10 @@ for name in ['suspicious_clay','magic_kiln','sealed_hull','sealed_rib','sealed_l
                 pen.line([(4,7),(6,10),(9,10),(11,7),(4,7)],g[5])
             else:pen.rectangle((6,5,9,10),j[5])
         texture=name+('_'+str(variant) if variant else '')
-        img.save(ROOT/'textures/block'/(texture+'.png'))
-        asset('models/block/'+texture,dict(parent='minecraft:block/cube_all',textures={'all':'sevenstars:block/'+texture}))
+        # Preserve the seeded palette stream. Clay uses the pack-aware overlay in ember_assets.
+        if name!='suspicious_clay':
+            img.save(ROOT/'textures/block'/(texture+'.png'))
+            asset('models/block/'+texture,dict(parent='minecraft:block/cube_all',textures={'all':'sevenstars:block/'+texture}))
         key='dusted='+str(variant) if name=='suspicious_clay' else 'lit='+str(bool(variant)).lower() if name=='magic_kiln' else ''
         variants[key]={'model':'sevenstars:block/'+texture}
     asset('blockstates/'+name,{'variants':variants})

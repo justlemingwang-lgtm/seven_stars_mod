@@ -1,6 +1,7 @@
 package com.example.examplemod.registry;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.entity.ArcaneZombie;
 import com.example.examplemod.relic.ChainWarden;
 import com.example.examplemod.relic.ChainPost;
 import com.example.examplemod.entity.SkillEffectEntity;
@@ -30,6 +31,10 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ExampleMod.MODID);
+
+    public static final RegistryObject<EntityType<ArcaneZombie>> ARCANE_ZOMBIE = ENTITIES.register("arcane_zombie",
+            () -> EntityType.Builder.<ArcaneZombie>of(ArcaneZombie::new, MobCategory.MONSTER)
+                    .sized(.6F, 1.95F).clientTrackingRange(8).build("arcane_zombie"));
 
     public static final RegistryObject<EntityType<ChainPost>> CHAIN_POST = ENTITIES.register("chain_post",
             () -> EntityType.Builder.<ChainPost>of(ChainPost::new, MobCategory.MISC)

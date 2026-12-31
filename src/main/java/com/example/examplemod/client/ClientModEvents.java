@@ -1,6 +1,9 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.ember.Embers;
+import com.example.examplemod.client.renderer.RedDragonRenderer;
+import com.example.examplemod.client.renderer.NestRenderer;
 import com.example.examplemod.client.renderer.SkillEffectRenderer;
 import com.example.examplemod.client.renderer.AzureEchoRenderer;
 import com.example.examplemod.client.renderer.SimpleMobRenderers;
@@ -38,6 +41,11 @@ public class ClientModEvents {
 
     @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Embers.DRAGON.get(),c->new RedDragonRenderer<>(c,false));
+        event.registerEntityRenderer(Embers.WHELP.get(),c->new RedDragonRenderer<>(c,true));
+        for(var entry:java.util.List.of(Embers.SENTINEL,Embers.PLATE,Embers.MAGUS,Embers.NOVICE))
+            event.registerEntityRenderer(entry.get(),c->new NestRenderer(c,entry.getId().getPath()));
+        event.registerEntityRenderer(ModEntities.ARCANE_ZOMBIE.get(), com.example.examplemod.client.renderer.ArcaneZombieRenderer::new);
         event.registerBlockEntityRenderer(com.example.examplemod.registry.ModBlockEntities.SUSPICIOUS_CLAY.get(),
                 net.minecraft.client.renderer.blockentity.BrushableBlockRenderer::new);
         event.registerEntityRenderer(ModEntities.AZURE_ECHO.get(), AzureEchoRenderer::new);

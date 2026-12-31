@@ -9,6 +9,16 @@
           "name": "sevenstars:balance_seal"
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "sevenstars:dragon_clasp",
+          "weight": 1
+        }
+      ]
     }
   ]
 }

@@ -55,6 +55,7 @@ public class ExampleMod
         com.example.examplemod.workshop.Workshop.register(modEventBus);
         com.example.examplemod.balance.Road.register(modEventBus);
         com.example.examplemod.light.Radiance.register(modEventBus);
+        com.example.examplemod.ember.Embers.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModEntities.register(modEventBus);
         com.example.examplemod.hunt.Hunt.init(modEventBus);

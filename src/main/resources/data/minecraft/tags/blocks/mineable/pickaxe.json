@@ -53,6 +53,11 @@
     "sevenstars:solar_block",
     "sevenstars:growth_engine",
     "sevenstars:rapid_growth_engine",
-    "sevenstars:echo_ore"
+    "sevenstars:echo_ore",
+    "sevenstars:charred_netherrack",
+    "sevenstars:flame_maw",
+    "sevenstars:hammer_trap",
+    "sevenstars:ember_grate",
+    "sevenstars:ember_valve"
   ]
 }

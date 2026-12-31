@@ -37,7 +37,7 @@ public enum EarlyArt implements Skill {
     GILD(GOLDEN_FINGER, "gold_ridge", MEDIUM, 18, 80, 1, 8, 12, 16),
     CROWN(GOLDEN_FINGER, "gold_crown", ULTIMATE, 34, 180, 1, 6, 18, 24),
     CLEAVE(CHOP, "chop_double", MEDIUM, 21, 90, 2, 4, 8, 9),
-    MINE(CHOP, "iron_shear", ULTIMATE, 32, 110, 1, 6, 20, 22),
+    MINE(CHOP, "iron_shear", ULTIMATE, 8, 2, 1, 6, 0, 0),
     RAM(GOAT_HORN, "horn_bash", MEDIUM, 20, 95, 1, 5, 14, 18),
     SPIRES(GOAT_HORN, "horn_rampart", ULTIMATE, 38, 210, 3, 6, 7, 10),
     FAN(SEVEN_SCATTERED_STRIKES, "shard_fan", MEDIUM, 19, 85, 2, 8, 6, 8),
@@ -93,7 +93,7 @@ public enum EarlyArt implements Skill {
                 p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 70, 1, false, false, true));
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 70, 1, false, false, true));
             }
-            case MINE -> Fieldwork.mine(p);
+            case MINE -> { return Fieldwork.mine(p); }
             case FAN, STORM -> Fieldwork.harvest(p);
         }
         var seq = new Sequence(this, p.level().getGameTime(), TrialAttack.currentOrNew(), p.getY(), new HashSet<>());

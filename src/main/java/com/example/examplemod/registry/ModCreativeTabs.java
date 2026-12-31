@@ -81,8 +81,11 @@ public class ModCreativeTabs {
         Radiance.WINDOWS.values().forEach(window -> output.accept(window.get()));
 
         add(output, """
+                red_scale red_fang red_reverse_scale dragon_clasp dragon_fetter red_cleaver charred_netherrack ash_soul_sand
+                dragon_altar flame_maw hammer_trap ember_grate ember_valve
                 wandering_mage_spawn_egg spell_golem_spawn_egg star_mane_pegasus_spawn_egg frost_shell_silverfish_spawn_egg black_mane_hound_spawn_egg
-                cultist_echo_spawn_egg ancient_cultist_spawn_egg altar_cultist_spawn_egg goat_hunter_butcher_spawn_egg
+                red_dragon_spawn_egg dragon_sentinel_spawn_egg plated_sentry_spawn_egg red_whelp_spawn_egg flame_magus_spawn_egg flame_novice_spawn_egg
+                arcane_zombie_spawn_egg cultist_echo_spawn_egg ancient_cultist_spawn_egg altar_cultist_spawn_egg goat_hunter_butcher_spawn_egg
                 hunt_warlock_spawn_egg spell_apprentice_spawn_egg demon_cultist_spawn_egg cult_illusionist_spawn_egg church_hound_spawn_egg
                 rune_beetle_spawn_egg lamp_keeper_spawn_egg tormented_wraith_spawn_egg azure_dragon_spawn_egg chain_warden_spawn_egg arbiter_spawn_egg
                 lost_sorcerer_spawn_egg light_guard_spawn_egg phaethon_spawn_egg

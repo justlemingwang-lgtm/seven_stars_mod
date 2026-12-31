@@ -30,10 +30,12 @@ public final class RematchBeacon extends Block {
     @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player instanceof ServerPlayer p && !p.isSpectator()) {
             var base = level.getBlockEntity(pos.below());
-            if (base instanceof AzureSoulContainerBlockEntity soul) soul.challenge(p, hand);
+            if (base instanceof com.example.examplemod.ember.DragonAltar.Heart nest) nest.challenge(p,hand);
+            else if (base instanceof AzureSoulContainerBlockEntity soul) soul.challenge(p, hand);
             else if (base instanceof Lamp.Heart heart && heart.natural()) {
                 if (heart.claim(p)) return InteractionResult.SUCCESS;
                 if (heart.won && p.getItemInHand(hand).is(Radiance.INGOT.get())) {
+                    if (heart.sealed(p)) return InteractionResult.SUCCESS;
                     heart.sponsor = p.getUUID();
                     heart.start(p.serverLevel(), p);
                 }

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CSC",
+    "WHW",
+    "CSC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "S": {
+      "item": "sevenstars:magic_steel"
+    },
+    "W": {
+      "item": "sevenstars:water_copper"
+    },
+    "H": {
+      "item": "sevenstars:dragon_clasp"
+    }
+  },
+  "result": {
+    "item": "sevenstars:dragon_fetter"
+  }
+}

@@ -38,7 +38,10 @@ public final class Road {
     static Item.Properties single(){return new Item.Properties().stacksTo(1);}
     public static final RegistryObject<Item> LEVEL=ITEMS.register("level_guard",LevelItem::new);
     public static final RegistryObject<Item> CORE=material("level_core"), COPPER=material("water_copper"),
-            SEAL=material("balance_seal"), TRIM=material("balance_armor_trim_smithing_template"),
+            SEAL=ITEMS.register("balance_seal",()->new Item(new Item.Properties().fireResistant()){
+                @Override public boolean hasCraftingRemainingItem(ItemStack stack){return true;}
+                @Override public ItemStack getCraftingRemainingItem(ItemStack stack){return stack.copyWithCount(1);}
+            }), TRIM=material("balance_armor_trim_smithing_template"),
             HOOK=material("winch_plan"), SHORE=material("ferry_plan");
     static RegistryObject<Item> material(String id){return ITEMS.register(id,()->new Item(new Item.Properties().fireResistant()));}
     public static final RegistryObject<Item> SHUTTLE=ITEMS.register("cloud_shuttle",Shuttle::new),

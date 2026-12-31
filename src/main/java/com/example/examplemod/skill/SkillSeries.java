@@ -10,5 +10,6 @@ public enum SkillSeries {
     AZURE_DRAGON,
     IRON_CHAIN,
     BALANCE,
-    RADIANCE
+    RADIANCE,
+    RED_DRAGON
 }

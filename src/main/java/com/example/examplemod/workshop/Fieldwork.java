@@ -1,7 +1,20 @@
 package com.example.examplemod.workshop;
 
 import com.example.examplemod.entity.SkillEffectEntity;
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.qi.QiManager;
+import com.example.examplemod.registry.ModEffects;
+import com.example.examplemod.skill.*;
 import net.minecraft.core.*;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.ToolActions;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import java.util.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.*;
@@ -9,6 +22,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.common.ForgeHooks;
 
+@Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public final class Fieldwork {
     private static boolean allowed(ServerPlayer p, BlockPos at) {
         var level = p.serverLevel();
@@ -49,32 +63,112 @@ public final class Fieldwork {
         return false;
     }
 
-    // One layer perpendicular to the face hit. Run the protection hook for every block,
-    // but pass a virtual pick to the loot table without swapping or damaging the held scroll.
-    public static void mine(ServerPlayer p) {
-        if (!(p.pick(6, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+    private static final Map<ServerPlayer, Cut> CUTS = new WeakHashMap<>();
+    private record Tile(BlockPos pos, BlockState state) {}
+    private record Cut(ResourceKey<Level> level, BlockPos center, Direction face, List<Tile> tiles,
+                       long start, int duration) {}
+
+    public static boolean mining(ServerPlayer p) { return CUTS.containsKey(p); }
+
+    private static boolean harvestable(ServerPlayer p, BlockPos at, BlockState s, ItemStack tool) {
+        return !s.isAir() && !s.hasBlockEntity() && s.getDestroySpeed(p.level(), at) >= 0
+                && !(s.getBlock() instanceof GameMasterBlock) && !(s.getBlock() instanceof LiquidBlock)
+                && (!s.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(s));
+    }
+
+    // All blocks in one plane are worked in parallel. The hardest eligible block sets the finish time.
+    public static int miningTicks(ServerPlayer p, BlockPos pos, BlockState state, ItemStack pick) {
+        float hardness = state.getDestroySpeed(p.level(), pos);
+        double speed = pick.getDestroySpeed(state) * 1.125;
+        return Math.max(1, (int)Math.round(hardness * 30.0 / speed));
+    }
+
+    public static boolean mine(ServerPlayer p) {
+        if (mining(p) || !(p.pick(6, 1, false) instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) return false;
         var level = p.serverLevel();
-        var axis = hit.getDirection().getAxis();
+        var center = hit.getBlockPos();
         var tool = new ItemStack(Items.NETHERITE_PICKAXE);
+        if (!allowed(p,center) || !harvestable(p,center,level.getBlockState(center),tool)) return false;
+        var axis = hit.getDirection().getAxis();
+        List<Tile> tiles = new ArrayList<>(9);
+        int duration = 1;
         for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) {
-            var at = hit.getBlockPos().offset(axis == Direction.Axis.X ? 0 : i,
-                    axis == Direction.Axis.Y ? 0 : k, axis == Direction.Axis.Z ? 0 : axis == Direction.Axis.X ? i : k);
+            var at = switch (axis) {
+                case X -> center.offset(0,i,k);
+                case Y -> center.offset(i,0,k);
+                case Z -> center.offset(i,k,0);
+            };
             if (!allowed(p, at)) continue;
-            var s = level.getBlockState(at);
-            if (s.isAir() || s.hasBlockEntity() || s.getDestroySpeed(level, at) < 0
-                    || s.getBlock() instanceof GameMasterBlock || !s.getFluidState().isEmpty() && s.getBlock() instanceof LiquidBlock
-                    || s.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(s)) continue;
+            var state = level.getBlockState(at);
+            if (!harvestable(p, at, state, tool)) continue;
+            tiles.add(new Tile(at,state));
+            duration = Math.max(duration, miningTicks(p,at,state,tool));
+        }
+        if (tiles.isEmpty()) return false;
+        CUTS.put(p, new Cut(level.dimension(),center,hit.getDirection(),tiles,level.getGameTime(),duration));
+        return true;
+    }
+
+    @SubscribeEvent public static void progress(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer p) advance(p);
+    }
+
+    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) clear(p);
+    }
+
+    private static void clear(ServerPlayer p) {
+        Cut cut = CUTS.remove(p);
+        if (cut == null) return;
+        var world = p.server.getLevel(cut.level);
+        if (world != null) world.destroyBlockProgress(-p.getId(), cut.center, -1);
+    }
+
+    public static void advance(ServerPlayer p) {
+        Cut cut = CUTS.get(p);
+        if (cut == null) return;
+        var level = p.serverLevel();
+        long age = level.getGameTime() - cut.start;
+        if (level.dimension() != cut.level || age < 0 || !p.isAlive() || p.isSpectator()
+                || p.hasEffect(ModEffects.TREMBLING.get()) || !allowed(p,cut.center)
+                || p.isUsingItem() && p.getUseItem().canPerformAction(ToolActions.SHIELD_BLOCK)
+                || !SevenStarScrollHelper.containsSkill(SkillManager.findUsableScroll(p), SkillRegistry.CHOP)
+                || !(p.pick(6, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
+                || !hit.getBlockPos().equals(cut.center) || hit.getDirection() != cut.face) {
+            clear(p);
+            return;
+        }
+        if (age < cut.duration) {
+            int stage = (int)(10 * age / cut.duration);
+            if (age == 0 || stage != (10*(age-1))/cut.duration)
+                level.destroyBlockProgress(-p.getId(), cut.center, stage);
+            return;
+        }
+        clear(p);
+        int cost = EarlyArt.MINE.qiCost();
+        if (QiManager.getQi(p) < cost) return;
+        var tool = new ItemStack(Items.NETHERITE_PICKAXE);
+        boolean paid = false;
+        for (var tile : cut.tiles) {
+            var at = tile.pos;
+            var s = tile.state;
+            if (!allowed(p,at) || level.getBlockState(at) != s || !harvestable(p,at,s,tool)) continue;
             int xp = ForgeHooks.onBlockBreakEvent(level, p.gameMode.getGameModeForPlayer(), p, at);
-            if (xp < 0 || level.getBlockState(at) != s) continue;
-            if (s.onDestroyedByPlayer(level, at, p, !p.isCreative(), s.getFluidState())) {
-                s.getBlock().destroy(level, at, s);
-                SkillEffectEntity.at(level, SkillEffectEntity.Art.STONE_CHIPS, at.getCenter(), .7, i+3*k+4);
-                var sound = s.getSoundType(level, at, p);
-                level.playSound(null, at, sound.getBreakSound(), net.minecraft.sounds.SoundSource.BLOCKS, .33F, .88F);
-                if (!p.isCreative()) {
-                    s.getBlock().playerDestroy(level, p, at, s, null, tool);
-                    if (xp > 0) s.getBlock().popExperience(level, at, xp);
-                }
+            if (xp < 0 || level.getBlockState(at) != s || !paid && QiManager.getQi(p) < cost) continue;
+            var sound = s.getSoundType(level, at, p);
+            if (!s.onDestroyedByPlayer(level, at, p, !p.isCreative(), s.getFluidState())) continue;
+            if (!paid) {
+                QiManager.consumeQi(p, cost);
+                paid = true;
+                SkillEffectEntity.spawn(p, SkillEffectEntity.Art.MINE, p.position(), 6);
+            }
+            s.getBlock().destroy(level, at, s);
+            SkillEffectEntity.at(level, SkillEffectEntity.Art.STONE_CHIPS, at.getCenter(), .7, at.hashCode() & 7);
+            level.playSound(null, at, sound.getBreakSound(), net.minecraft.sounds.SoundSource.BLOCKS, .33F, .88F);
+            if (!p.isCreative()) {
+                s.getBlock().playerDestroy(level, p, at, s, null, tool);
+                if (xp > 0) s.getBlock().popExperience(level, at, xp);
             }
         }
     }

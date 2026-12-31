@@ -360,6 +360,55 @@ public final class PixelArts {
                     sprite(ECHO,0,0,0,size,size,i==1?PI/2:0,i==2?PI/2:0,0,WHITE,1);
                 }
             }
+            case CINDER, RED_SLAM -> {
+                boolean slam=e.art()==SkillEffectEntity.Art.RED_SLAM;
+                floorMark(CRACK,0,.085,0,r*2.14*open,.31,GOLD);
+                for(int i=0;i<16;i++){
+                    double a=i*PI/8,radius=r*(slam?sqrt(f):.73),h=(i%3+1)*(1-f)*open;
+                    sprite(SPIKE,sin(a)*radius,h/2,cos(a)*radius,.95,h,a,0,0,i%2==0?RUBY:GOLD,1);
+                }
+                burst(SPARK,12,.8,GOLD);
+            }
+            case EMBER_MARK -> {
+                for(int i=0;i<28;i++){
+                    double a=i*PI/14;
+                    floorMark(i%2==0?CUT:CRACK,r*sin(a),.08,r*cos(a),.38+r*.21,a,RUBY);
+                }
+            }
+            case RING -> {
+                for(int i=0;i<96;i++){
+                    double a=i*PI/48;
+                    if(abs(cos(a-beat*.76))>.94)continue;
+                    double rad=r*f;
+                    sprite(SPIKE,rad*sin(a),.41,rad*cos(a),.56+rad*.068,.87,a,0,0,i%2==0?GOLD:RUBY,1);
+                    floorMark(CRACK,rad*sin(a),.075,rad*cos(a),1.74,a,0xff6421);
+                }
+            }
+            case SCORCH -> {
+                for(double z=.35;z<=r;z+=.75){
+                    floorMark(CRACK,0,0,z,1.75,.31,RUBY);
+                    if(t>7)cross(SPIKE,0,.55,z,1.62,0,GOLD);
+                }
+            }
+            case MAW, JAWS -> {
+                pose.mulPose(Axis.XP.rotationDegrees(e.pitch()));
+                if(e.art()==SkillEffectEntity.Art.JAWS) {
+                    for(int s:new int[]{-1,1})for(int k=-2;k<=2;k++)
+                        sprite(HORN,k*.41,s*(.36+1.32*(1-open)),max(.75,r*.72-.16*abs(k)),
+                                .87*s,-1.3*s,0,0,k*.15,0xff995f,1);
+                    face(FLASH,0,0,r*.75,2.4*open,.32,GOLD);
+                } else for(double z=.42;z<r;z+=.36){
+                    double a=z*1.4-t*.45;
+                    cross(SPIKE,sin(a)*.33,cos(a)*.33,z,.71+z*.085,a,(int)(z*3)%2==0?GOLD:RUBY);
+                }
+            }
+            case POUNCE -> {
+                for(int s:new int[]{-1,1}){
+                    sprite(WING,s*1.48,1.67+.35*sin(f*PI),-.27,s*3.24,2.45,s*.34,0,s*(.52-f),0xff571f,1);
+                    sprite(HORN,s*.52,2.11,.57,s*1.39,1.69,0,0,0,RUBY,1);
+                }
+                orbit(SPARK,12,r*open,.5,.69,t*.16,GOLD);
+            }
             case STONE_CHIPS -> {
                 cross(CRACK,0,0,0,1.27*open,beat*.7,GOLD);
                 burst(SHARD,4,.33,WHITE);
