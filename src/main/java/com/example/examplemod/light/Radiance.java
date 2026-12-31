@@ -108,6 +108,5 @@ public final class Radiance {
         FEATURES.register("sun_garden",Garden::new);
         BLOCKS.register(bus); ITEMS.register(bus); TYPES.register(bus); TILES.register(bus); FEATURES.register(bus);
     }
-    public static void display(CreativeModeTab.Output output){ITEMS.getEntries().stream().filter(e->!e.getId().equals(ALTAR.getId())).forEach(e->output.accept(e.get()));}
 }
 

@@ -72,7 +72,6 @@ public final class Road {
         ITEMS.register("arbiter_spawn_egg",()->new ForgeSpawnEggItem(ModEntities.ARBITER,0x27646c,0xffcb58,new Item.Properties()));
         ITEMS.register(bus);BLOCKS.register(bus);
     }
-    public static void display(CreativeModeTab.Output output){ ITEMS.getEntries().forEach(e->output.accept(e.get())); }
     static void msg(Player p,String key,Object... args){p.displayClientMessage(Component.translatable("message.sevenstars."+key,args),true);}
     static boolean allowed(ServerPlayer p,ServerLevel l,BlockPos pos){
         return !p.isSpectator() && p.mayBuild() && l.isInWorldBounds(pos) && l.hasChunkAt(pos)

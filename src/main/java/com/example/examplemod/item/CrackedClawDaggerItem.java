@@ -6,7 +6,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 
@@ -23,9 +22,6 @@ public class CrackedClawDaggerItem extends SwordItem {
             int maxStacks = Math.max(1, Config.crackedClawComboMaxStacks);
             int nextStacks = Math.min(maxStacks, currentStacks + 1);
             player.addEffect(new MobEffectInstance(combo, Config.crackedClawComboDurationTicks, nextStacks - 1, false, true, true));
-            if (nextStacks == maxStacks && currentStacks < maxStacks) {
-                player.displayClientMessage(Component.translatable("message.sevenstars.cracked_claw_combo_max"), true);
-            }
         }
         return super.hurtEnemy(stack, target, attacker);
     }

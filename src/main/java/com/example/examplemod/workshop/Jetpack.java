@@ -55,7 +55,6 @@ public final class Jetpack extends Item implements ICurioItem {
     @Override public int getBarColor(ItemStack stack) { return 0x41f3cf; }
     @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("message.sevenstars.pack_fuel", fuel(stack)));
-        lines.add(Component.translatable("tooltip.sevenstars.jetpack"));
     }
 
     // Only input crosses the network. Inventory, fuel and movement are authoritative on the server.

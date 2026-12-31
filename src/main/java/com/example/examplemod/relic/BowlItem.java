@@ -35,9 +35,8 @@ public final class BowlItem extends Item implements ICurioItem {
     }
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        if (player instanceof ServerPlayer p) {
-            if (hand == InteractionHand.MAIN_HAND && p.isShiftKeyDown()) RelicEvents.locate(p, "sunken_warship");
-            else p.displayClientMessage(Component.translatable("message.sevenstars.bowl_hint"), true);
+        if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND && p.isShiftKeyDown()) {
+            RelicEvents.locate(p, "sunken_warship");
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }

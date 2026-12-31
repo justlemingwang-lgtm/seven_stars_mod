@@ -62,17 +62,120 @@ for layer in (1,2):
         fill(0,28,16,1,'7')
     save('models/armor/mage_layer_'+str(layer))
 
+# WanderingTraderRenderer, 64x64. Rows use the vanilla trader's cutouts:
+# the hat is a narrow hood trim, the coat is open, and the hat rim is empty.
+def panel(x,y,rows):
+    pixels=[line.replace(' ','') for line in rows.strip().splitlines()]
+    assert all(len(row)==len(pixels[0]) for row in pixels)
+    stamp(x,y,'/'.join(pixels))
+
+pal.update(h='583636',i='714336',j='94593e',k='c28567',l='d99b7b',
+           m='76492d',n='503150',o='342442',p='302b57',q='443974')
 start(64,64)
-cloth(0,0,32,18)
-fill(8,8,8,10,'d')
-stamp(8,9,'cccccccc/11111111/.bc..cb./.aa..aa./dccccccd')
-fill(24,0,8,6,'c');fill(25,2,2,3,'d')
-cloth(32,0,32,18);fill(32,8,32,1,'8')
-stamp(43,7,'bb/cc/aa')
-pen.rectangle((40,10,47,17),fill=(0,0,0,0))
-cloth(0,22,16,16);cloth(16,20,28,18);cloth(0,38,28,26);cloth(40,38,24,8)
-cloth(44,22,16,12);cloth(30,47,34,17)
-fill(0,54,28,2,'7')
-stamp(6,44,'8......8/78....87/778..877/.788887./..7bb7../...cc.../...aa.../...77.../...77.../...77.../777bb777/..7aa7..')
-stamp(39,50,'..8../..b../.bcb./..b../..8..')
+# Head, face and protruding nose. The eyes sit at y=14, below a single brow.
+panel(8,0,"""
+33333333 kkkkkkkk
+33444433 kkjjjjkk
+34454443 kjjjjjjk
+34444443 kjjjjjjk
+34444443 kjjjjjjk
+34444333 kjjjjjjk
+33444333 kkjjjjkk
+33333333 kkkkkkkk
+""")
+panel(0,8,"""
+34444333 34444443 33344443 33444433
+33333332 33344333 23333333 33333333
+22222222 767bc767 22222222 22222222
+pp22222p 222aa222 p22222pp 22222222
+aaaaaaaa ajjjjjja aaaaaaaa aaaaaaaa
+aaaaaaaa khoooohk aaaaaaaa aaaaaaaa
+aaaaaaab k9blkb9k baaaaaaa aaaaaaaa
+aaaaaaab bkjkkjkb baaaaaaa aaaaaaaa
+aaaaaaaa abbbbbba aaaaaaaa aaaaaaaa
+22223336 7aaaaaa7 63332222 22222222
+""")
+stamp(26,0,'jjih/jjih')
+stamp(24,2,'ijkkjijj/ijkkjijj/ijkkjijj/hijjiihh')
+panel(32,11,"""
+p2222222 26788762 2222222p p222222p
+p2222233 67....76 3322222p 222qq222
+22222334 7......7 43322222 22333322
+22223344 8......8 44332222 23344332
+22233444 8......8 44433222 23333332
+pp233332 7......7 233332pp p222222p
+""")
+# Trousers and boots.
+stamp(4,22,'ppppoooo/ppppoooo/ppppoooo/ppppoooo')
+panel(0,26,"""
+pppq q33q qppp ppqp
+ppq3 3443 3qpp pqqp
+pqq3 3443 33qp pqqp
+pq33 34q3 33qp pqqp
+pqq3 3443 33qp pqqp
+ppq3 3443 3qpp pqqp
+aaba abba abaa aaaa
+mmmm mjjm mmmm mmmm
+hiii ijji iiih hhhh
+h66i 7886 i66h i66i
+hiii jjjj iiih hhih
+oooo oooo oooo oooo
+""")
+# Tunic visible between the two edges of the mantle.
+stamp(22,20,'/'.join(['2aaaaaa2oooooooooo']*6))
+panel(16,26,"""
+pppppp 2aa33aa2 pppppp pppppppp
+pppppp 22abba22 pppppp pppppppp
+pppppp 237cc732 pppppp pppppppp
+pppppp 237bb732 pppppp pppppppp
+pppppp 23377332 pppppp pppppppp
+pppppp 233aa332 pppppp pppppppp
+pppppp 233aa332 pppppp pppppppp
+pppppp 233aa332 pppppp pppppppp
+pppppp 233aa332 pppppp pppppppp
+pppppp 233aa332 pppppp pppppppp
+hhhhhh hm7887mh hhhhhh hhhhhhhh
+iiiiii im7bb7mi iiiiii iiiiiiii
+""")
+# Upper sleeves and crossed forearms, including the hand seam.
+stamp(48,22,'34432223/44433323/44543333/34443443')
+panel(44,26,"""
+3344 4544 3333 3333
+2344 4443 3322 2233
+2233 3433 2222 2222
+2233 3344 3322 2222
+3334 4443 3322 2223
+3333 4444 3322 2233
+2234 4443 3322 2222
+2334 4433 3322 2222
+""")
+stamp(44,38,'333ij3337akjka77/333ij3337akjka77/344ij4438akjka78/344ij4438aljla78')
+panel(40,42,"""
+3333 7akjkk a7 3333 33337333
+3444 8blkll b8 4443 33337333
+3444 8bkljk b8 4443 33337333
+2333 7akjjk a7 3332 22226222
+""")
+# Open coat, embroidered star on back, satchel clasp on hip.
+stamp(6,38,'/'.join(['7......7']*6))
+panel(0,44,"""
+3222pp7......7 2pp223 36....63
+32223347....74 332223 34788743
+2pp23447....74 432pp2 34477443
+2pp23447....74 432pp2 34433443
+2pp23347....74 332pp2 34333343
+2p223337....73 322pp2 333bb333
+22223337....73 332222 33abba33
+22323337....73 332322 3abccba3
+23mmh337....73 323322 33abba33
+hi787ih7....7h iiiihi ii7887ii
+hmj6jih8....8i iimiih ii7667ii
+2hiji337....73 332322 333aa333
+22223347....74 332222 333bb333
+22233447....74 433222 334aa433
+22333447....74 433322 33433433
+33343438....83 434333 34433443
+aabaabb8....8b baabaa aabbbbaa
+67767778....87 776776 67788776
+""")
 save('entity/wandering_mage')

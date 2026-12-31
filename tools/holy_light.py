@@ -181,7 +181,7 @@ common={'biome.sevenstars.land_of_radiance':'圣光之地','trim_pattern.sevenst
         'message.sevenstars.offer_sun':'以光波射中灯芯，用一枚日轮合金锭再次挑战。',
         'message.sevenstars.sun_seal':'断曜圣裁：防具已被封印 15 秒',
         'message.sevenstars.sun_reserve':'断曜圣裁：水平守气形态抵御了封印',
-        'message.sevenstars.sun_reward':'获得日冕核心。光波已强化，选中光波后按 X 切招。',
+        'message.sevenstars.sun_reward':'光波已强化',
         'message.sevenstars.sun_hall':'尚有 %s 个刷怪笼，%s 名守敌。清场后以光波击中灯芯。'}
 for n,title in names.items():common[('block' if n in blocks else 'item')+'.sevenstars.'+n]=title
 for e,title in [('lost_sorcerer','失智术士'),('light_guard','圣光守卫'),('phaethon','圣光之源 · 法厄同')]:
@@ -216,7 +216,7 @@ for lang in ['zh_cn','en_us']:
                      'message.sevenstars.sun_hall':'Spawners left: %s. Defenders: %s. Clear the hall and hit the lamp with Light Wave.',
                      'message.sevenstars.sun_seal':'Solar Verdict sealed defenses for 15s',
                      'message.sevenstars.sun_reserve':'Level in reserve mode resisted Solar Verdict',
-                     'message.sevenstars.sun_reward':'Light Wave empowered. Select it and press X to cycle spells.'})
+                     'message.sevenstars.sun_reward':'Light Wave empowered'})
         for k,desc in {
             'radiant_wave':'Fire a nine-block ray for 8 damage and 16 Qi drain. Retains all Light Wave interactions.',
             'holy_sun':'No cost. 22s cooldown. Gain 25% damage reduction and Qi Surge IV for 6s. All other creatures within 12 blocks recover 12 Qi and gain Qi Surge II for 6s.',

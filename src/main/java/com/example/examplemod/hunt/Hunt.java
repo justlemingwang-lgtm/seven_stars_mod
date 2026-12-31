@@ -68,7 +68,4 @@ public final class Hunt {
         e.put(MAGE.get(),net.minecraft.world.entity.npc.AbstractVillager.createMobAttributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED,.5).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,36).build());
         e.put(GOLEM.get(),SpellGolem.attributes().build());
     }
-    public static void tab(CreativeModeTab.Output out) {
-        ITEMS.getEntries().forEach(i->out.accept(i.get()));
-    }
 }

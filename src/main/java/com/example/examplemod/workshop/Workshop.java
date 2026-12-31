@@ -121,7 +121,4 @@ public final class Workshop {
         ENTITIES.register(bus);
     }
 
-    public static void display(CreativeModeTab.Output output) {
-        ITEMS.getEntries().forEach(entry -> output.accept(entry.get()));
-    }
 }

@@ -1,7 +1,10 @@
 package com.example.examplemod.registry;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.light.Radiance;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -17,131 +20,86 @@ public class ModCreativeTabs {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ExampleMod.MODID);
 
     public static final RegistryObject<CreativeModeTab> MAGIC_TAB = TABS.register("magic_tab", () -> CreativeModeTab.builder()
-            .icon(() -> ModItems.ABSORBER.get().getDefaultInstance())
+            .icon(() -> ModItems.SEVEN_STAR_SCROLL.get().getDefaultInstance())
             .title(Component.translatable("creativetab.sevenstars.magic_tab"))
-            .displayItems((parameters, output) -> {
-                output.accept(ModItems.ABSORBER.get());
-                output.accept(ModItems.CONSUMER.get());
-                output.accept(ModItems.SEVEN_STARS_CODEX.get());
-                output.accept(ModItems.AZURE_DRAGON_SCALE.get());
-                com.example.examplemod.workshop.Workshop.display(output);
-                com.example.examplemod.balance.Road.display(output);
-                com.example.examplemod.light.Radiance.display(output);
-                output.accept(ModItems.AZURE_DRAGON_EYE.get());
-                output.accept(ModItems.AZURE_DRAGON_SPAWN_EGG.get());
-                output.accept(ModItems.LOST_STAR_MAGIC_TOKEN.get());
-                output.accept(ModItems.MAGIC_CLAY.get());
-                output.accept(ModItems.MAGIC_POTTERY_SHERD.get());
-                output.accept(ModItems.AZURE_FLAME.get());
-                output.accept(ModItems.BOWL_CORE.get());
-                output.accept(ModItems.POTTERY_BOWL.get());
-                output.accept(ModItems.SUSPICIOUS_CLAY.get());
-                output.accept(ModItems.MAGIC_KILN.get());
-                output.accept(ModItems.SEALED_HULL.get());
-                output.accept(ModItems.SEALED_RIB.get());
-                output.accept(ModItems.SEALED_LAMP.get());
-                output.accept(ModItems.SHIP_SEAL.get());
-                output.accept(ModItems.TRIAL_ALTAR.get());
-                output.accept(ModItems.DUEL_BELL.get());
-                output.accept(ModItems.MOORING_POST.get());
-                output.accept(ModItems.CHAIN_WARDEN_SPAWN_EGG.get());
-                output.accept(ModItems.SHIP_HATCH.get());
-
-                output.accept(ModItems.AZURE_SEAL_CHAIN.get());
-                output.accept(ModItems.AZURE_SOUL_CONTAINER.get());
-                output.accept(ModItems.AZURE_BUTCHER_SPAWN_RUNE.get());
-                output.accept(ModItems.SPELL_FRAGMENT.get());
-                output.accept(ModItems.QI_CRYSTAL_SHARD.get());
-                output.accept(ModItems.QI_CRYSTAL_CANDY.get());
-                output.accept(ModItems.STAR_MANE_APPLE.get());
-                output.accept(ModItems.FROST_CRYSTAL_CAKE_SLICE.get());
-                output.accept(ModItems.HOUND_JERKY.get());
-                output.accept(ModItems.SEVEN_STAR_SCROLL.get());
-                output.accept(ModItems.QI_HELMET.get());
-                output.accept(ModItems.COOLDOWN_CHESTPLATE.get());
-                output.accept(ModItems.GOAT_HORN_ARMOR.get());
-                output.accept(ModItems.TRIANGLE_ARMOR.get());
-                output.accept(ModItems.QI_CRYSTAL_ORE.get());
-                output.accept(ModItems.DEEPSLATE_QI_CRYSTAL_ORE.get());
-                output.accept(ModItems.QI_CRYSTAL_BLOCK.get());
-                output.accept(ModItems.QI_CRYSTAL_LAMP.get());
-                output.accept(ModItems.QI_CRYSTAL_BRICKS.get());
-                output.accept(ModItems.STAR_HOOF_CHARM_BLOCK.get());
-                output.accept(ModItems.FROST_MARROW_CANDLE.get());
-                output.accept(ModItems.CLAW_TROPHY_RACK.get());
-                output.accept(ModItems.STAR_CURSED_BRICKS.get());
-                output.accept(ModItems.CRACKED_STAR_CURSED_BRICKS.get());
-                output.accept(ModItems.STAR_RUNE_TILES.get());
-                output.accept(ModItems.GOAT_HORN_ALTAR.get());
-                output.accept(ModItems.GOAT_HORN_PEDESTAL.get());
-                output.accept(ModItems.SOUL_CALMING_LAMP.get());
-                output.accept(ModItems.TRIANGLE_STONE_BRICKS.get());
-                output.accept(ModItems.TRIANGLE_RUNE_TILES.get());
-                output.accept(ModItems.QI_SAPPING_TRIANGLE_TILE.get());
-                output.accept(ModItems.CRACKED_TRIANGLE_STONE_BRICKS.get());
-                output.accept(ModItems.TRIANGLE_CORE_PILLAR.get());
-                output.accept(ModItems.CHOPPING_STUMP.get());
-                output.accept(ModItems.CLEAVER_RACK.get());
-                output.accept(ModItems.COMPLETE_GOAT_HORN.get());
-                output.accept(ModItems.GOAT_HORN_CORE.get());
-                output.accept(ModItems.ANCIENT_CLOTH.get());
-                output.accept(ModItems.STAR_RUNE_SHARD.get());
-                output.accept(ModItems.ANCIENT_GOAT_PAGE.get());
-                output.accept(ModItems.TRIANGLE_STONE_CIRCLE_PAGE.get());
-                output.accept(ModItems.HUNTER_PAGE.get());
-                output.accept(ModItems.GOAT_HORN_SPIKE_SCROLL_FRAGMENT.get());
-                output.accept(ModItems.BLOODY_CLEAVER.get());
-                output.accept(ModItems.SHIELDBREAKER_BONE.get());
-                output.accept(ModItems.DULL_BLADE_FRAGMENT.get());
-                output.accept(ModItems.CHOP_SCROLL.get());
-                output.accept(ModItems.GOAT_HORN_SCROLL.get());
-                output.accept(ModItems.TRIANGLE_FRAGMENT.get());
-                output.accept(ModItems.TRIANGLE_CORE.get());
-                output.accept(ModItems.TRIANGLE_SCROLL.get());
-                output.accept(ModItems.SOUL_LAMP_WICK.get());
-                output.accept(ModItems.PEGASUS_MANE.get());
-                output.accept(ModItems.STAR_HOOF_FRAGMENT.get());
-                output.accept(ModItems.COMPLETE_STAR_HOOF.get());
-                output.accept(ModItems.FROST_SHELL_FRAGMENT.get());
-                output.accept(ModItems.FROST_POWDER.get());
-                output.accept(ModItems.FROST_MARROW_CRYSTAL.get());
-                output.accept(ModItems.BLACK_MANE.get());
-                output.accept(ModItems.CRACKED_CLAW_BONE.get());
-                output.accept(ModItems.HOUND_FANG.get());
-                output.accept(ModItems.STAR_REIN_BELL.get());
-                output.accept(ModItems.STAR_HOOF_SPEAR.get());
-                output.accept(ModItems.FROST_MARROW_WAND.get());
-                output.accept(ModItems.CRACKED_CLAW_DAGGER.get());
-                output.accept(ModItems.LIGHT_WAVE_SCROLL.get());
-                output.accept(ModItems.SEVEN_STAR_SKILL_SCROLL.get());
-                output.accept(ModItems.SIX_MERIDIAN_SWORD_SCROLL.get());
-                output.accept(ModItems.GOLDEN_FINGER_SCROLL.get());
-                output.accept(ModItems.AZURE_DRAGON_SCROLL.get());
-                output.accept(ModItems.PEGASUS_STEP_SCROLL.get());
-                output.accept(ModItems.ICE_DIPPER_SHOT_SCROLL.get());
-                output.accept(ModItems.HOUND_CLAW_SCROLL.get());
-                output.accept(ModItems.WRITING_TABLE.get());
-                output.accept(ModItems.ABANDONED_STABLE.get());
-                output.accept(ModItems.FROZEN_OBSERVATORY.get());
-                output.accept(ModItems.ABANDONED_KENNEL.get());
-                output.accept(ModItems.STAR_MANE_PEGASUS_SPAWN_EGG.get());
-                output.accept(ModItems.FROST_SHELL_SILVERFISH_SPAWN_EGG.get());
-                output.accept(ModItems.BLACK_MANE_HOUND_SPAWN_EGG.get());
-                output.accept(ModItems.CULTIST_ECHO_SPAWN_EGG.get());
-                output.accept(ModItems.ANCIENT_CULTIST_SPAWN_EGG.get());
-                output.accept(ModItems.ALTAR_CULTIST_SPAWN_EGG.get());
-                output.accept(ModItems.GOAT_HUNTER_BUTCHER_SPAWN_EGG.get());
-                output.accept(ModItems.RUNE_BEETLE_SPAWN_EGG.get());
-                output.accept(ModItems.LAMP_KEEPER_SPAWN_EGG.get());
-                output.accept(ModItems.TORMENTED_WRAITH_SPAWN_EGG.get());
-                com.example.examplemod.hunt.Hunt.tab(output);
-                acceptPotionSet(output, ModPotions.QI_SURGE.get());
-                acceptPotionSet(output, ModPotions.STRONG_QI_SURGE.get());
-                acceptPotionSet(output, ModPotions.LONG_QI_SURGE.get());
-                acceptPotionSet(output, ModPotions.QI_EXHAUSTION.get());
-                acceptPotionSet(output, ModPotions.LONG_QI_EXHAUSTION.get());
-            })
+            .displayItems((parameters, output) -> populate(output))
             .build());
+
+    // Keep the first five rows for things players carry, independent of registration order.
+    public static void populate(CreativeModeTab.Output output) {
+        add(output, """
+                seven_stars_codex seven_star_scroll writing_table scroll_page_1 spell_fragment light_wave_scroll seven_star_skill_scroll six_meridian_sword_scroll golden_finger_scroll
+                pegasus_step_scroll ice_dipper_shot_scroll hound_claw_scroll goat_horn_scroll triangle_scroll chop_scroll azure_dragon_scroll balance_scroll lost_star_magic_token
+                goat_horn_armor triangle_armor pottery_bowl level_guard qi_jetpack ferry_boots wraith_heart star_rein_bell azure_dragon_eye
+                star_hoof_spear frost_marrow_wand cracked_claw_dagger bloody_cleaver guard_spear sun_spear dawn_sword morning_bow vesper_shield
+                magic_steel_sword magic_steel_pickaxe magic_steel_axe magic_steel_shovel magic_steel_hoe winch_crossbow binding_chain cloud_shuttle river_gourd
+                """);
+        add(output, """
+                magic_steel_helmet magic_steel_chestplate magic_steel_leggings magic_steel_boots
+                azure_scale_helmet azure_scale_chestplate azure_scale_leggings azure_scale_boots
+                mage_helmet mage_chestplate mage_leggings mage_boots
+                moving_stamp pixiu magma_boat magma_chest_boat magic_rail
+                magic_kiln qi_condenser fluid_tank liquid_qi_bucket spell_pumpkin
+                qi_crystal_candy star_mane_apple frost_crystal_cake_slice hound_jerky mana_fruit
+                """);
+        acceptPotionSet(output, ModPotions.QI_SURGE.get());
+        acceptPotionSet(output, ModPotions.STRONG_QI_SURGE.get());
+        acceptPotionSet(output, ModPotions.LONG_QI_SURGE.get());
+        acceptPotionSet(output, ModPotions.QI_EXHAUSTION.get());
+        acceptPotionSet(output, ModPotions.LONG_QI_EXHAUSTION.get());
+
+        // Ingredients follow the order in which their areas are explored.
+        add(output, """
+                qi_crystal_shard pegasus_mane star_hoof_fragment complete_star_hoof
+                frost_shell_fragment frost_powder frost_marrow_crystal black_mane cracked_claw_bone hound_fang
+                ancient_goat_page triangle_stone_circle_page hunter_page ancient_cloth star_rune_shard
+                complete_goat_horn goat_horn_core goat_horn_spike_scroll_fragment shieldbreaker_bone dull_blade_fragment
+                triangle_fragment triangle_core soul_lamp_wick
+                azure_dragon_scale reinforced_scale azure_flame magic_clay magic_pottery_sherd bowl_core
+                magic_steel_nugget magic_steel magic_steel_block qi_coil
+                water_copper level_core balance_seal winch_plan ferry_plan
+                holy_nether_brick dawn_shard clear_oil solar_blank solar_ingot sun_lens corona_core
+                azure_upgrade_smithing_template balance_armor_trim_smithing_template corona_armor_trim_smithing_template
+                """);
+
+        // Keep whole building palettes together, including their cut blocks and windows.
+        add(output, """
+                qi_crystal_ore deepslate_qi_crystal_ore qi_crystal_block qi_crystal_bricks qi_crystal_lamp
+                star_hoof_charm_block frost_marrow_candle claw_trophy_rack chopping_stump cleaver_rack
+                star_cursed_bricks cracked_star_cursed_bricks star_rune_tiles goat_horn_altar goat_horn_pedestal
+                triangle_stone_bricks cracked_triangle_stone_bricks triangle_rune_tiles qi_sapping_triangle_tile triangle_core_pillar soul_calming_lamp
+                suspicious_clay sealed_hull sealed_rib sealed_lamp ship_hatch ship_seal mooring_post trial_altar duel_bell
+                woven_cloud stranded_buoy mooring copper_winch diverter inlaid_weight balance_sentry
+                holy_netherrack holy_nether_bricks chiseled_holy_nether_bricks holy_nether_brick_stairs holy_nether_brick_slab holy_nether_brick_wall
+                dawnstone dawnstone_bricks dawnstone_pillar dawnstone_stairs dawnstone_slab dawnstone_wall holy_lamp
+                budding_prism small_prism_bud medium_prism_bud large_prism_bud prism_cluster glow_bloom lantern_fruit
+                holy_sapling holy_leaves holy_log stripped_holy_log holy_wood stripped_holy_wood holy_planks holy_stairs holy_slab
+                holy_fence holy_fence_gate holy_door holy_trapdoor holy_button holy_pressure_plate holy_sign holy_hanging_sign
+                """);
+        Radiance.WINDOWS.values().forEach(window -> output.accept(window.get()));
+
+        add(output, """
+                wandering_mage_spawn_egg spell_golem_spawn_egg star_mane_pegasus_spawn_egg frost_shell_silverfish_spawn_egg black_mane_hound_spawn_egg
+                cultist_echo_spawn_egg ancient_cultist_spawn_egg altar_cultist_spawn_egg goat_hunter_butcher_spawn_egg
+                hunt_warlock_spawn_egg spell_apprentice_spawn_egg demon_cultist_spawn_egg cult_illusionist_spawn_egg church_hound_spawn_egg
+                rune_beetle_spawn_egg lamp_keeper_spawn_egg tormented_wraith_spawn_egg azure_dragon_spawn_egg chain_warden_spawn_egg arbiter_spawn_egg
+                lost_sorcerer_spawn_egg light_guard_spawn_egg phaethon_spawn_egg
+                """);
+        // Structure generators, encounter controls and testing equipment go last.
+        add(output, """
+                abandoned_stable frozen_observatory abandoned_kennel azure_seal_chain azure_soul_container azure_butcher_spawn_rune
+                absorber consumer qi_helmet cooldown_chestplate
+                """);
+    }
+
+    private static void add(CreativeModeTab.Output output, String paths) {
+        for (String path : paths.strip().split("\\s+")) {
+            var id = ResourceLocation.fromNamespaceAndPath(ExampleMod.MODID, path);
+            Item item = ForgeRegistries.ITEMS.getValue(id);
+            if (item == null || item == Items.AIR) throw new IllegalStateException("Missing creative item " + id);
+            output.accept(item);
+        }
+    }
 
     public static void register(IEventBus eventBus) {
         TABS.register(eventBus);

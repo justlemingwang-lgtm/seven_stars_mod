@@ -23,17 +23,13 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
 public class ClientEvents {
-    @net.minecraftforge.eventbus.api.SubscribeEvent
-    public static void mageTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent e) {
-        var stack=e.getItemStack();
-        String key=null;
-        if(stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor &&
-                armor.getMaterial()==com.example.examplemod.workshop.Workshop.Metal.MAGE) key="mage_set";
-        else if(stack.is(com.example.examplemod.hunt.Hunt.FRUIT.get())) key="fruit";
-        else if(stack.is(com.example.examplemod.hunt.Hunt.PAGE.get())) key="page";
-        else if(com.example.examplemod.skill.SevenStarScrollHelper.extended(stack)) key="extra_slot";
-        if(key!=null) e.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.sevenstars."+key)
-                .withStyle(net.minecraft.ChatFormatting.AQUA));
+    @SubscribeEvent
+    public static void scrollTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (stack.is(com.example.examplemod.registry.ModItems.SEVEN_STAR_SCROLL.get()) && SevenStarScrollHelper.extended(stack)) {
+            event.getToolTip().add(Component.translatable("tooltip.sevenstars.extra_slot")
+                    .withStyle(net.minecraft.ChatFormatting.AQUA));
+        }
     }
 
     @SubscribeEvent public static void miss(net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty event) {

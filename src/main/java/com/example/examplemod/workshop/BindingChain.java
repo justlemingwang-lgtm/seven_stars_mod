@@ -36,9 +36,6 @@ public final class BindingChain extends Item {
     private record Pull(UUID owner, long end) {}
 
     public BindingChain() { super(new Properties().stacksTo(1)); }
-    @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.sevenstars.chain"));
-    }
     private static boolean vehicle(Entity e) { return e instanceof Boat || e instanceof AbstractMinecart; }
     private static boolean clear(Entity a, Entity b) {
         return a.level().clip(new net.minecraft.world.level.ClipContext(a.getEyePosition(), b.getBoundingBox().getCenter(),

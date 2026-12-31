@@ -1,7 +1,6 @@
 package com.example.examplemod.item;
 
 import com.example.examplemod.entity.StarManePegasusEntity;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,14 +20,13 @@ public class StarReinBellItem extends Item {
             return InteractionResult.SUCCESS;
         }
         if (!(target instanceof StarManePegasusEntity pegasus)) {
-            player.displayClientMessage(Component.translatable("message.sevenstars.star_rein_bell_invalid"), true);
             return InteractionResult.FAIL;
         }
         pegasus.pacify(160);
         if (player instanceof ServerPlayer serverPlayer) {
             serverPlayer.getCooldowns().addCooldown(this, 400);
         }
-        player.displayClientMessage(Component.translatable("message.sevenstars.star_rein_bell_success"), true);
+        pegasus.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.2F);
         return InteractionResult.SUCCESS;
     }
 }
