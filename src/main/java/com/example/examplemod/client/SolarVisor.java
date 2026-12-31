@@ -1,6 +1,8 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.entity.SkillEffectEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import com.example.examplemod.workshop.Cultivation;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
@@ -29,6 +31,7 @@ public final class SolarVisor {
     private static final int RADIUS = 12;
     private record Ore(BlockPos pos, int color) {}
     private static final ArrayList<Ore> visible = new ArrayList<>();
+    private static final java.util.Set<BlockPos> resonating = new java.util.HashSet<>();
     private static ClientLevel world;
     private static int delay;
 
@@ -42,9 +45,26 @@ public final class SolarVisor {
     @SubscribeEvent public static void scan(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (!worn(mc)) { visible.clear(); world = null; delay = 0; return; }
-        if (mc.level == world && delay-- > 0) return;
-        world = mc.level;
+        if (world != mc.level || mc.player == null) {
+            visible.clear();
+            resonating.clear();
+            world = mc.level;
+            delay = 0;
+        }
+        if (world == null || mc.player == null) return;
+        BlockPos center = mc.player.blockPosition();
+        // A pulse announces its own block. No ore scan is needed without a visor.
+        if (world.getGameTime() % 3 == 0) {
+            for (var wave : world.getEntitiesOfClass(SkillEffectEntity.class,mc.player.getBoundingBox().inflate(24),
+                    e -> e.art() == SkillEffectEntity.Art.ECHO)) resonating.add(wave.blockPosition());
+            resonating.removeIf(pos -> {
+                if (!world.hasChunkAt(pos) || pos.distSqr(center) > 24*24) return true;
+                var s = world.getBlockState(pos);
+                return !s.is(Cultivation.ECHO_ORE.get()) || !s.getValue(BlockStateProperties.LIT);
+            });
+        }
+        if (!worn(mc)) { visible.clear(); delay=0; return; }
+        if (delay-- > 0) return;
         delay = 9;
         visible.clear();
         BlockPos c = mc.player.blockPosition();
@@ -57,8 +77,8 @@ public final class SolarVisor {
     }
 
     @SubscribeEvent public static void outlines(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || visible.isEmpty()
-                || !worn(Minecraft.getInstance()) || world != Minecraft.getInstance().level) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || world == null
+                || world != Minecraft.getInstance().level || visible.isEmpty() && resonating.isEmpty()) return;
         var cam = event.getCamera().getPosition();
         Matrix4f pose = event.getPoseStack().last().pose();
         var old = RenderSystem.getShader();
@@ -70,7 +90,11 @@ public final class SolarVisor {
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             var b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
-            for (var ore : visible) {
+            var outlines = new ArrayList<Ore>(visible.size()+resonating.size());
+            if (worn(Minecraft.getInstance())) for (var ore : visible)
+                if (!resonating.contains(ore.pos)) outlines.add(ore);
+            for (var pos : resonating) outlines.add(new Ore(pos, 0x70ffcf));
+            for (var ore : outlines) {
                 float x = (float)(ore.pos.getX()-cam.x), y = (float)(ore.pos.getY()-cam.y), z = (float)(ore.pos.getZ()-cam.z);
                 for (int axis = 1; axis <= 4; axis <<= 1) {
                     for (int v = 0; v < 8; v++) if ((v & axis) == 0) {

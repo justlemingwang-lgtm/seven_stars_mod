@@ -20,7 +20,6 @@ import com.example.examplemod.entity.*;
 import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.skill.*;
 import com.example.examplemod.stage2.*;
-import net.minecraft.core.particles.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import com.example.examplemod.entity.SkillEffectEntity;
@@ -53,7 +52,7 @@ public enum SunArt implements Skill {
     public List<ItemStack> unlockCost(){return List.of();}
     public boolean cast(ServerPlayer p){
         if(this==SUN)sun(p,12,120);
-        else if(this==RAY)LightWaveProjectileEntity.castBeam(p,8,9,16);
+        else if(this==RAY)LightWaveProjectileEntity.castBeam(p,8,9,16,SkillEffectEntity.Art.RAY);
         return true;
     }
     public static boolean reward(ServerPlayer p){
@@ -69,9 +68,9 @@ public enum SunArt implements Skill {
     static void sun(LivingEntity owner,int radius,int ticks){
         var l=(ServerLevel)owner.level();
         boolean mobCast=owner instanceof LightMob;
-        owner.addEffect(new MobEffectInstance(ModEffects.QI_SURGE.get(),ticks,3));
+        owner.addEffect(new MobEffectInstance(ModEffects.QI_SURGE.get(),ticks,3,false,false,true));
         if (owner instanceof Player)
-            owner.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,200,2));
+            owner.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,200,2,false,false,true));
         else owner.getPersistentData().putLong("SevenStarsSun",l.getGameTime()+ticks);
         for(var e:l.getEntitiesOfClass(LivingEntity.class,owner.getBoundingBox().inflate(radius))){
             if(e==owner||!e.isAlive()||e.isSpectator()||e.distanceToSqr(owner)>radius*radius)continue;
@@ -79,12 +78,12 @@ public enum SunArt implements Skill {
                 QiManager.addQi(e,12);
                 e.getPersistentData().putLong("SevenStarsSunPulse",l.getGameTime()+80);
             }
-            e.addEffect(new MobEffectInstance(ModEffects.QI_SURGE.get(),ticks,1));
+            e.addEffect(new MobEffectInstance(ModEffects.QI_SURGE.get(),ticks,1,false,false,true));
             if(e instanceof LightMob m&&m.boss()&&owner instanceof ServerPlayer p)m.support(p);
-            if(!mobCast)l.sendParticles(ParticleTypes.END_ROD,e.getX(),e.getY()+1,e.getZ(),5,.35,.55,.35,.01);
+
         }
         if(mobCast)return;
-        for(int i=1;i<=3;i++)ring(l,owner.position().add(0,.25,0),radius*i/3.);
+        SkillEffectEntity.spawn(owner, SkillEffectEntity.Art.SUN, owner.position(), radius);
         l.playSound(null,owner.blockPosition(),net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,net.minecraft.sounds.SoundSource.PLAYERS,1,1.4f);
     }
     @SubscribeEvent public static void protection(LivingHurtEvent event){
@@ -94,22 +93,14 @@ public enum SunArt implements Skill {
                 &&!event.getSource().getMsgId().contains("qi_collapse"))
             event.setAmount(event.getAmount()*.8f);
     }
-    static final DustParticleOptions GOLD=new DustParticleOptions(new org.joml.Vector3f(1f,.72f,.13f),1.3f);
-    static void ring(ServerLevel l,Vec3 center,double radius){
-        for(int i=0;i<40;i++){
-            double angle=Math.PI*i/20;
-            l.sendParticles(GOLD,center.x+Math.cos(angle)*radius,center.y,center.z+Math.sin(angle)*radius,1,0,0,0,0);
-        }
+    static void ring(ServerLevel l, Vec3 center, double radius) {
+        SkillEffectEntity.at(l, SkillEffectEntity.Art.SUN_WIND, center, radius, 0);
     }
     static Vec3 clip(LivingEntity e,Vec3 start,Vec3 end){
         return e.level().clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,e)).getLocation();
     }
-    static void line(ServerLevel l,Vec3 start,Vec3 end,boolean bright){
-        int n=(int)(start.distanceTo(end)*(bright?2:1));
-        for(int i=0;i<=n;i++){
-            var v=start.lerp(end,i/(double)Math.max(n,1));
-            l.sendParticles(bright?ParticleTypes.END_ROD:GOLD,v.x,v.y,v.z,1,.025,.025,.025,0);
-        }
+    static void line(ServerLevel l, Vec3 start, Vec3 end, boolean bright) {
+        SkillEffectEntity.path(l, bright ? SkillEffectEntity.Art.RAY : SkillEffectEntity.Art.AIM, start, end);
     }
     static List<LivingEntity> along(LivingEntity owner,Vec3 start,Vec3 end,double width){
         var hits=owner.level().getEntitiesOfClass(LivingEntity.class,new AABB(start,end).inflate(width),
@@ -132,7 +123,7 @@ public enum SunArt implements Skill {
         boolean stop=p.hasEffect(ModEffects.TREMBLING.get())||!p.isAlive()||p.isShiftKeyDown()||charge.level!=l;
         if(!stop&&left>0){
             if(left>=5)WIND.put(p,new Charge(charge.end,l,p.getLookAngle()));
-            else line(l,p.getEyePosition(),clip(p,p.getEyePosition(),p.getEyePosition().add(charge.aim.scale(18))),false);
+            else if (left==4) line(l,p.getEyePosition(),clip(p,p.getEyePosition(),p.getEyePosition().add(charge.aim.scale(18))),false);
             if(left%3==0)ring(l,p.position().add(0,1,0),left/12.);
             return;
         }

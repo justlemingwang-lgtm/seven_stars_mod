@@ -24,7 +24,7 @@ public final class CodexIndex {
                     topic("route"), topic("route_end"),
                     topic("manual"), craft("seven_stars_codex"))),
             new Chapter(0, "stage0.qi", "qi_crystal_shard", List.of(
-                    topic("ore"), topic("collapse"),
+                    topic("ore"), topic("echo_ore"), topic("collapse"),
                     craft("qi_crystal_block_from_shards"), craft("qi_crystal_shards_from_block"),
                     craft("qi_crystal_bricks"), craft("qi_crystal_lamp"))),
             new Chapter(0, "stage0.spellcasting", "seven_star_scroll", List.of(
@@ -90,7 +90,7 @@ public final class CodexIndex {
                     topic("build_kiln"), craft("magic_kiln"),
                     craft("azure_flame"), topic("fire"))),
             new Chapter(4, "stage4.farm", "growth_engine", List.of(
-                    topic("farming"), craft("magic_soil"), craft("growth_engine"), craft("rapid_growth_engine"))),
+                    topic("farming"), topic("scarecrow"), craft("magic_soil"), craft("growth_engine"), craft("rapid_growth_engine"))),
             new Chapter(4, "stage4.bowl", "pottery_bowl", List.of(
                     craft("pottery_bowl"), skill("full_bowl"),
                     topic("gold"))),

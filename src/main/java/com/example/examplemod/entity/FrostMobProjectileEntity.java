@@ -60,7 +60,7 @@ public class FrostMobProjectileEntity extends ThrowableItemProjectile {
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && result.getEntity() != getOwner()) {
             if (!SkillManager.hurtWithExplicitQi(target, damageSources().magic(), damage)) { discard(); return; }
             SkillManager.applyCombatQiDrain(target, drainQi);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0,false,false,true));
             applyQiExhaustion(target);
             discard();
         }
@@ -69,13 +69,14 @@ public class FrostMobProjectileEntity extends ThrowableItemProjectile {
     private void applyQiExhaustion(LivingEntity target) {
         MobEffectInstance existing = target.getEffect(ModEffects.QI_EXHAUSTION.get());
         if (existing == null || existing.getDuration() < Config.qiExhaustionFromIceTicks) {
-            target.addEffect(new MobEffectInstance(ModEffects.QI_EXHAUSTION.get(), Config.qiExhaustionFromIceTicks, 0));
+            target.addEffect(new MobEffectInstance(ModEffects.QI_EXHAUSTION.get(), Config.qiExhaustionFromIceTicks, 0,false,false,true));
         }
     }
 
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
+        SkillEffectEntity.at(level(), SkillEffectEntity.Art.SHATTER, result.getLocation(), .8, 0);
         if (!level().isClientSide() && result.getType() == HitResult.Type.BLOCK) {
             discard();
         }

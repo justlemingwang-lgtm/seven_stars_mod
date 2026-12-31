@@ -5,7 +5,6 @@ import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.relic.TrialAttack;
 import com.example.examplemod.workshop.Fieldwork;
-import net.minecraft.core.particles.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.*;
@@ -87,12 +86,12 @@ public enum EarlyArt implements Skill {
                 PegasusDash.move(p, aim, this == SKY ? 5 : 4, false);
                 AdvancedSkillStateManager.addFallProtection(p, 120);
                 if (this == SKY) {
-                    p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 90));
+                    p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 90, 0, false, false, true));
                 }
             }
             case ECLIPSE -> {
-                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 70, 1));
-                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 70, 1));
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 70, 1, false, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 70, 1, false, false, true));
             }
             case MINE -> Fieldwork.mine(p);
             case FAN, STORM -> Fieldwork.harvest(p);
@@ -140,33 +139,10 @@ public enum EarlyArt implements Skill {
         Vec3 eye = p.getEyePosition(), aim = p.getLookAngle();
         boolean ring = radial();
         boolean frost = this == SPRAY || this == BLIZZARD;
-        var particle = switch (this) {
-            case SPRAY, BLIZZARD -> ParticleTypes.SNOWFLAKE;
-            case SKY, LEAP -> ParticleTypes.CLOUD;
-            case CLAWS, ECLIPSE -> ParticleTypes.CRIT;
-            case GILD, CROWN, RAM, SPIRES -> ParticleTypes.WAX_ON;
-            case FAN, STORM -> ParticleTypes.SOUL_FIRE_FLAME;
-            default -> ParticleTypes.END_ROD;
-        };
-        if (this == CLAWS || this == ECLIPSE || this == MINE || this == CLEAVE)
-            SkillEffectEntity.spawn(p, this == CLAWS || this == ECLIPSE ? SkillEffectEntity.Art.CLAW :
-                    SkillEffectEntity.Art.CHOP, eye.add(0,-.4,0), range);
-        if (this == GILD || this == CROWN || this == SPIRES) {
-            for (int i = 0; i < 5; i++) {
-                var dir = ring ? new Vec3(0,0,1).yRot(i*1.257f + step*.5f) : aim.multiply(1,0,1).normalize();
-                Vec3 pos = p.position().add(dir.scale(ring ? 3.5 : 1.4*(i+1)));
-                SkillEffectEntity.spawn(p, SkillEffectEntity.Art.GOLD, pos, 1.5);
-            }
-        }
-        if (this == CUT || this == RAIN || this == CLEAVE || this == MINE)
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, eye.x+aim.x*2, eye.y+aim.y*2, eye.z+aim.z*2, 1,0,0,0,0);
-        int n = ring ? 24 : 12;
-        for (int i = 1; i <= n; i++) {
-            Vec3 at = ring ? p.position().add(0,.4,0).add(new Vec3(0,0,range*.8).yRot(i*6.283f/n+step*.4f))
-                    : eye.add(aim.scale((double)i*range/n));
-            double spread = ring ? .1 : i*.04;
-            level.sendParticles(particle, at.x, at.y, at.z, 2, spread,.2,spread,.015);
-        }
+        var art = SkillEffectEntity.Art.valueOf(name());
+        SkillEffectEntity.cue(p, art, p.position(), range, step);
+        if (this == ECLIPSE && step == 0)
+            SkillEffectEntity.spawn(p, SkillEffectEntity.Art.MOON, p.position(), range);
         level.playSound(null, p.blockPosition(), frost ? SoundEvents.GLASS_BREAK : ring ? SoundEvents.TRIDENT_RIPTIDE_1 :
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, .55f, .95f + step*.09f);
         for (var e : level.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(range))) {
@@ -188,13 +164,16 @@ public enum EarlyArt implements Skill {
             SkillManager.applySkillQiDrain(p, e, drain);
             if (frost) {
                 e.setTicksFrozen(e.getTicksRequiredToFreeze() + 35);
-                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 6));
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 6, false, false, true));
             }
-            if (this == ECLIPSE) e.addEffect(new MobEffectInstance(ModEffects.TREMBLING.get(), 14));
+            if (this == ECLIPSE) {
+                e.addEffect(new MobEffectInstance(ModEffects.TREMBLING.get(), 14, 0, false, false, true));
+                e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false, true));
+            }
             if (this == RAM || this == NOVA) e.knockback(1.1, -delta.x, -delta.z);
             if (this == CLAWS) AdvancedSkillStateManager.markHoundTarget(p,e,80);
-            if (this == RAIN) SkillEffectEntity.beam(p, SkillEffectEntity.Art.LIGHT,
-                    e.position().add(0,4,0), e.position());
+            if (this == RAIN) SkillEffectEntity.cue(p, SkillEffectEntity.Art.SWORD_DROP, e.position(), e.getBbHeight(), step);
+            if (frost && step % 3 == 0) SkillEffectEntity.cue(p, SkillEffectEntity.Art.FROST_LOCK, e.position(), e.getBbWidth(), step);
         }
     }
 }

@@ -5,8 +5,6 @@ import com.example.examplemod.entity.SkillEffectEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.sounds.SoundEvents;
 import com.example.examplemod.skill.SkillManager;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -16,12 +14,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.List;
 
 public final class ChopSkillLogic {
-    private static final DustParticleOptions CHOP_DUST = new DustParticleOptions(new Vector3f(0.55F, 0.05F, 0.03F), 0.8F);
 
     private ChopSkillLogic() {
     }
@@ -91,7 +87,8 @@ public final class ChopSkillLogic {
     }
 
     public static void spawnChopWarning(ServerLevel level, LivingEntity attacker) {
-        spawnChopArc(level, attacker, Stage2Constants.CHOP_RANGE, Stage2Constants.CHOP_HALF_ANGLE_DEGREES);
+        SkillEffectEntity.cue(attacker, SkillEffectEntity.Art.WARNING, attacker.position(),
+                Stage2Constants.CHOP_RANGE, (int)Stage2Constants.CHOP_HALF_ANGLE_DEGREES);
     }
 
     private static void applyKnockback(LivingEntity attacker, LivingEntity target, double strength) {
@@ -105,22 +102,5 @@ public final class ChopSkillLogic {
         Vec3 normalized = new Vec3(direction.x, 0.0D, direction.z).normalize();
         target.push(normalized.x * strength, 0.08D, normalized.z * strength);
         target.hurtMarked = true;
-    }
-
-    private static void spawnChopArc(ServerLevel level, LivingEntity attacker, double range, double halfAngleDegrees) {
-        Vec3 origin = attacker.position().add(0.0D, 0.08D, 0.0D);
-        double baseYaw = Math.atan2(attacker.getLookAngle().z, attacker.getLookAngle().x);
-        for (double angle = -halfAngleDegrees; angle <= halfAngleDegrees; angle += 7.5D) {
-            double radians = baseYaw + Math.toRadians(angle);
-            for (double distance = 1.0D; distance <= range; distance += 0.7D) {
-                Vec3 pos = origin.add(Math.cos(radians) * distance, 0.0D, Math.sin(radians) * distance);
-                level.sendParticles(CHOP_DUST, pos.x, pos.y, pos.z, 1, 0.015D, 0.015D, 0.015D, 0.0D);
-            }
-        }
-        Vec3 front = attacker.getLookAngle().normalize();
-        for (double distance = 0.8D; distance <= range; distance += 0.45D) {
-            Vec3 pos = origin.add(front.x * distance, 0.0D, front.z * distance);
-            level.sendParticles(ParticleTypes.CRIMSON_SPORE, pos.x, pos.y, pos.z, 1, 0.025D, 0.01D, 0.025D, 0.0D);
-        }
     }
 }

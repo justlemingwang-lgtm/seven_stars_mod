@@ -2,9 +2,8 @@ package com.example.examplemod.balance;
 
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.SkillManager;
-import net.minecraft.core.particles.ParticleTypes;
+import com.example.examplemod.entity.SkillEffectEntity;
 import net.minecraft.network.syncher.*;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
@@ -56,7 +55,7 @@ public class Arbiter extends Monster {
             int art=stance();
             if(art==3 && s.getLong("sealed")>now){wind=0;rest=35;entityData.set(STANCE,0);return;}
             if(wind>9) lookAt(t,45,45);
-            ((ServerLevel)level()).sendParticles(art==3?ParticleTypes.GLOW:ParticleTypes.WAX_ON,getX(),getY()+1.45,getZ(),4,.4,.25,.4,.01);
+            if (wind%7==2) SkillEffectEntity.cue(this,SkillEffectEntity.Art.FOCUS,position(),.8,art);
             if(--wind==0) {
                 entityData.set(STANCE,0);
                 rest=art==3?66:34;

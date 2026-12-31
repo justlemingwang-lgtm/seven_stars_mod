@@ -7,7 +7,6 @@ import com.example.examplemod.skill.SkillManager;
 import com.example.examplemod.stage2.SkillDisableManager;
 import com.example.examplemod.stage2.SkillIds;
 import com.example.examplemod.stage2.Stage2Constants;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -55,13 +54,18 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
 
     // Cultists keep their slow, dodgeable projectile. The player's beam resolves immediately.
     public static void castBeam(ServerPlayer caster, float damage, double range, int drain) {
+        castBeam(caster, damage, range, drain, SkillEffectEntity.Art.LIGHT);
+    }
+
+    public static void castBeam(ServerPlayer caster, float damage, double range, int drain, SkillEffectEntity.Art art) {
         Vec3 start = caster.getEyePosition();
         HitResult hit = SkillEffectEntity.trace(caster, start, start.add(caster.getLookAngle().scale(range)), 0.04);
-        SkillEffectEntity.spawn(caster, SkillEffectEntity.Art.LIGHT, start, hit.getLocation().distanceTo(start));
+        SkillEffectEntity.spawn(caster, art, start, hit.getLocation().distanceTo(start));
         if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target) {
             applyHit(caster, target, damage, drain);
             com.example.examplemod.light.Arsenal.extend(caster,target,damage);
         } else if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
+            com.example.examplemod.workshop.EchoOre.strike(caster.serverLevel(), block.getBlockPos());
             tryActivateSoulLamp(caster.serverLevel(), block);
             com.example.examplemod.light.Lamp.hit(caster, block.getBlockPos());
         }
@@ -98,6 +102,7 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
+        SkillEffectEntity.at(level(), SkillEffectEntity.Art.LAMP, result.getLocation(), .85, 0);
         if (level() instanceof ServerLevel serverLevel && result instanceof BlockHitResult blockHitResult) {
             tryActivateSoulLamp(serverLevel, blockHitResult);
             discard();
@@ -113,12 +118,7 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
         serverLevel.setBlock(result.getBlockPos(), state.setValue(SoulCalmingLampBlock.ACTIVE, true), 3);
         serverLevel.scheduleTick(result.getBlockPos(), ModBlocks.SOUL_CALMING_LAMP.get(), Stage2Constants.SOUL_LAMP_ACTIVE_TICKS);
         serverLevel.playSound(null, result.getBlockPos(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.8F, 1.35F);
-        serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                result.getBlockPos().getX() + 0.5D, result.getBlockPos().getY() + 0.75D, result.getBlockPos().getZ() + 0.5D,
-                18, 0.25D, 0.25D, 0.25D, 0.02D);
-        serverLevel.sendParticles(ParticleTypes.END_ROD,
-                result.getBlockPos().getX() + 0.5D, result.getBlockPos().getY() + 0.9D, result.getBlockPos().getZ() + 0.5D,
-                8, 0.16D, 0.18D, 0.16D, 0.01D);
+        SkillEffectEntity.at(serverLevel, SkillEffectEntity.Art.LAMP, result.getBlockPos().getCenter(), 1.2, 0);
     }
 
     @Override

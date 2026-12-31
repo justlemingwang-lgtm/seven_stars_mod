@@ -29,6 +29,8 @@ public final class Cultivation {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ExampleMod.MODID);
     public static final RegistryObject<Item> NUGGET = ITEMS.register("solar_nugget", () -> new Item(new Item.Properties().fireResistant()));
     public static final RegistryObject<Block> SOLAR = block("solar_block", () -> new Block(BlockBehaviour.Properties.copy(Blocks.GOLD_BLOCK).lightLevel(s -> 9)));
+    public static final RegistryObject<Block> SCARECROW = block("magic_scarecrow", Scarecrow::new);
+    public static final RegistryObject<Block> ECHO_ORE = block("echo_ore", EchoOre::new);
     public static final RegistryObject<Block> SOIL = block("magic_soil", Soil::new);
     public static final RegistryObject<Block> FIELD = BLOCKS.register("magic_farmland", Field::new);
     public static final RegistryObject<Block> ENGINE = block("growth_engine", () -> new Engine(false));

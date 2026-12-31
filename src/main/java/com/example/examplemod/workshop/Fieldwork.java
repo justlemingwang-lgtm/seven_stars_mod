@@ -1,5 +1,6 @@
 package com.example.examplemod.workshop;
 
+import com.example.examplemod.entity.SkillEffectEntity;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.InteractionHand;
@@ -18,6 +19,7 @@ public final class Fieldwork {
     public static void harvest(ServerPlayer p) {
         var level = p.serverLevel();
         var center = p.blockPosition();
+        int flashes = 0;
         for (var cursor : BlockPos.betweenClosed(center.offset(-4,-1,-4), center.offset(4,2,4))) {
             BlockPos at = cursor.immutable();
             if (!allowed(p, at)) continue;
@@ -27,13 +29,15 @@ public final class Fieldwork {
                 if (ForgeHooks.onBlockBreakEvent(level, p.gameMode.getGameModeForPlayer(), p, at) < 0) continue;
                 state.use(level, p, InteractionHand.MAIN_HAND,
                         new BlockHitResult(at.getCenter(), Direction.UP, at, false));
+                if (level.getBlockState(at) == state) continue;
             } else if (block instanceof CropBlock crop && crop.isMaxAge(state)
                     || block instanceof NetherWartBlock && state.getValue(NetherWartBlock.AGE) == 3
                     || block instanceof CocoaBlock && state.getValue(CocoaBlock.AGE) == 2
                     || block instanceof SugarCaneBlock && level.getBlockState(at.below()).is(block)
                     || (block == Blocks.PUMPKIN || block == Blocks.MELON) && hasStem(level, at)) {
-                p.gameMode.destroyBlock(at);
-            }
+                if (!p.gameMode.destroyBlock(at)) continue;
+            } else continue;
+            if (flashes++ < 6) SkillEffectEntity.at(level, SkillEffectEntity.Art.REAP, at.getCenter(), .72, flashes);
         }
     }
 
@@ -64,7 +68,9 @@ public final class Fieldwork {
             if (xp < 0 || level.getBlockState(at) != s) continue;
             if (s.onDestroyedByPlayer(level, at, p, !p.isCreative(), s.getFluidState())) {
                 s.getBlock().destroy(level, at, s);
-                level.levelEvent(2001, at, Block.getId(s));
+                SkillEffectEntity.at(level, SkillEffectEntity.Art.STONE_CHIPS, at.getCenter(), .7, i+3*k+4);
+                var sound = s.getSoundType(level, at, p);
+                level.playSound(null, at, sound.getBreakSound(), net.minecraft.sounds.SoundSource.BLOCKS, .33F, .88F);
                 if (!p.isCreative()) {
                     s.getBlock().playerDestroy(level, p, at, s, null, tool);
                     if (xp > 0) s.getBlock().popExperience(level, at, xp);

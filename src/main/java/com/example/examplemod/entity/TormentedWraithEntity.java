@@ -6,7 +6,6 @@ import com.example.examplemod.registry.ModBlocks;
 import com.example.examplemod.registry.ModEntities;
 import com.example.examplemod.stage2.Stage2Constants;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -81,7 +80,7 @@ public class TormentedWraithEntity extends Monster {
             useRangedAttack(getTarget());
         }
         if (isManifested() && level() instanceof ServerLevel serverLevel && tickCount % 8 == 0) {
-            serverLevel.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.0D, getZ(), 2, 0.25D, 0.35D, 0.25D, 0.01D);
+            SkillEffectEntity.at(serverLevel, SkillEffectEntity.Art.WISP, position(), .48, 1);
         }
     }
 
@@ -125,7 +124,7 @@ public class TormentedWraithEntity extends Monster {
         // Without an active soul-calming lamp nearby, the wraith is fully incorporeal and ignores damage.
         if (!isManifested()) {
             if (level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.0D, getZ(), 5, 0.25D, 0.35D, 0.25D, 0.02D);
+                SkillEffectEntity.at(serverLevel, SkillEffectEntity.Art.WISP, position(), .75, 0);
             }
             return false;
         }
@@ -152,7 +151,7 @@ public class TormentedWraithEntity extends Monster {
         Vec3 delta = target.getEyePosition().subtract(projectile.position());
         projectile.shoot(delta.x, delta.y, delta.z, Stage2Constants.WRAITH_RANGED_SPEED, 0.35F);
         serverLevel.addFreshEntity(projectile);
-        serverLevel.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.0D, getZ(), 8, 0.2D, 0.25D, 0.2D, 0.03D);
+        SkillEffectEntity.cue(this, SkillEffectEntity.Art.FOCUS, position(), .67, 0);
         rangedCooldown = Stage2Constants.WRAITH_RANGED_COOLDOWN_MIN_TICKS + random.nextInt(Stage2Constants.WRAITH_RANGED_COOLDOWN_RANDOM_TICKS);
     }
 

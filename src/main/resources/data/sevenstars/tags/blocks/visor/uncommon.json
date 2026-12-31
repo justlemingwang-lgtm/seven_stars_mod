@@ -3,6 +3,7 @@
   "values": [
     "#minecraft:gold_ores",
     "#minecraft:lapis_ores",
-    "#forge:ores/qi_crystal"
+    "#forge:ores/qi_crystal",
+    "sevenstars:echo_ore"
   ]
 }

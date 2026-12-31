@@ -80,7 +80,7 @@ public class PegasusStepSkill implements Skill {
     public boolean cast(ServerPlayer player) {
         LivingEntity target = PegasusDash.move(player, player.getLookAngle(), Config.pegasusStepDistance, true);
         AdvancedSkillStateManager.addFallProtection(player, Config.pegasusStepFallProtectionTicks);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, Config.pegasusStepSpeedBuffTicks, 0));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, Config.pegasusStepSpeedBuffTicks, 0,false,false,true));
 
         if (target != null && SkillManager.applySkillDamage(player, target, (float) Config.pegasusStepDamage)) {
             SkillManager.applySkillQiDrain(player, target, Config.pegasusStepDrainQi);

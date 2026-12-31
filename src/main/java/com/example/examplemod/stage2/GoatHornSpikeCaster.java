@@ -1,5 +1,6 @@
 package com.example.examplemod.stage2;
 
+import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.entity.GoatHornSpikeProjectileEntity;
 import com.example.examplemod.registry.ModEntities;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +12,7 @@ public final class GoatHornSpikeCaster {
 
     public static boolean cast(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        SkillEffectEntity.spawn(player, SkillEffectEntity.Art.HORN_CAST, player.position(), 1.5);
         var volley = new GoatHornSpikeProjectileEntity.Volley();
         for (int i = 0; i < Stage2Constants.GOAT_HORN_SPIKES_COUNT; i++) {
             GoatHornSpikeProjectileEntity projectile = new GoatHornSpikeProjectileEntity(ModEntities.GOAT_HORN_SPIKE_PROJECTILE.get(), level);

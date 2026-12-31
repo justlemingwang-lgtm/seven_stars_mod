@@ -268,7 +268,7 @@
   "skill.sevenstars.hound_combo_claw": "\u730e\u6c14\u8fde\u722a",
   "skill.sevenstars.hound_combo_claw.desc": "向前连抓三次，留下爪痕。",
   "skill.sevenstars.hound_pack_rend": "天狗食月",
-  "skill.sevenstars.hound_pack_rend.desc": "获得力量与速度，向周身连斩七次，命中的敌人持续战栗。",
+  "skill.sevenstars.hound_pack_rend.desc": "获得力量与速度，向周身连斩七次，命中附加战栗与 3 秒黑暗。",
   "skill.sevenstars.goat_horn": "\u7f8a\u89d2",
   "skill.sevenstars.goat_horn.desc": "\u4f69\u6234\u7f8a\u89d2\u65f6\u91ca\u653e\u7f8a\u89d2\u5c16\u523a\u3002",
   "skill.sevenstars.triangle": "\u4e09\u89d2",
@@ -782,7 +782,7 @@
   "codex.sevenstars.effect.ice_dipper_chain": "向前连续喷射五次寒雾，使敌人冻结减速。",
   "codex.sevenstars.effect.frozen_dipper_seal": "六轮霜风环绕自身，冻结附近敌人。",
   "codex.sevenstars.effect.hound_combo_claw": "向前连抓三次，留下爪痕。",
-  "codex.sevenstars.effect.hound_pack_rend": "获得力量与速度，向周身连斩七次，命中的敌人持续战栗。",
+  "codex.sevenstars.effect.hound_pack_rend": "获得力量与速度，向周身连斩七次，命中附加战栗与 3 秒黑暗。",
   "skill.sevenstars.star_orbit": "双星环",
   "skill.sevenstars.star_orbit.desc": "两道星环先后扫过身边。",
   "codex.sevenstars.effect.star_orbit": "两道星环先后扫过身边。",
@@ -827,5 +827,9 @@
   "item.minecraft.splash_potion.effect.strong_arcane_power": "喷溅型强效魔能药水",
   "item.minecraft.lingering_potion.effect.strong_arcane_power": "滞留型强效魔能药水",
   "item.minecraft.tipped_arrow.effect.strong_arcane_power": "强效魔能药箭",
-  "codex.sevenstars.chapter.stage4.farm.title": "魔力农田与催熟器"
+  "codex.sevenstars.chapter.stage4.farm.title": "魔力农田与催熟器",
+  "block.sevenstars.magic_scarecrow": "魔法稻草人",
+  "block.sevenstars.echo_ore": "回响矿石",
+  "codex.sevenstars.topic.scarecrow": "魔法稻草人\n从下往上依次摆放魔钢块、干草捆和法术南瓜头。稻草人每秒照看脚边 9×9、上下各一格的农田，最多收割 8 株。谷物、蔬菜和下界疣会留种补种，浆果与魔力果只摘果。\n\n在底座旁或下方接上箱子收集产物，溢出的物品掉在脚下。给稻草人通电可以暂停工作。用斧采下后可以搬到别处。",
+  "codex.sevenstars.topic.echo_ore": "回响矿脉\n主世界 Y -60～-8 的深板岩层里，青绿色的矿纹常连成一簇。用光波或强化光波击中一块，亮光会顺着矿脉扩散。即使没有镭射镜，也能短暂看见相连矿石的轮廓。\n\n用铁镐或更好的镐可采得气晶碎片，时运有效。趁矿石发亮的约 6 秒内采掘，另有 12% 概率收获回响碎片。精准采集仅掉落矿石。"
 }

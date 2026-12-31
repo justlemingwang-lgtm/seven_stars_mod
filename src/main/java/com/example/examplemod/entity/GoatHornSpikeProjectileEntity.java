@@ -2,7 +2,6 @@ package com.example.examplemod.entity;
 
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.skill.SkillManager;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -68,7 +67,7 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
             } else {
                 target.hurt(damageSources().magic(), damage);
             }
-            spawnHitParticles();
+            impact(result);
             discard();
         }
     }
@@ -77,7 +76,7 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (!level().isClientSide() && result.getType() == HitResult.Type.BLOCK) {
-            spawnHitParticles();
+            impact(result);
             discard();
         }
     }
@@ -96,10 +95,7 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
         }
     }
 
-    private void spawnHitParticles() {
-        if (level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.WAX_OFF, getX(), getY(), getZ(), 8, 0.15D, 0.15D, 0.15D, 0.02D);
-            serverLevel.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 3, 0.08D, 0.08D, 0.08D, 0.01D);
-        }
+    private void impact(HitResult result) {
+        SkillEffectEntity.at(level(), SkillEffectEntity.Art.HORN_BREAK, result.getLocation(), .65, getId() % 6);
     }
 }

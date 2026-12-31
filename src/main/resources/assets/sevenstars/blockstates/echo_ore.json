@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "sevenstars:block/echo_ore"
+    },
+    "lit=true": {
+      "model": "sevenstars:block/echo_ore_lit"
+    }
+  }
+}

@@ -268,7 +268,7 @@
   "skill.sevenstars.hound_combo_claw": "Hunting Claws",
   "skill.sevenstars.hound_combo_claw.desc": "Rake forward three times and mark victims.",
   "skill.sevenstars.hound_pack_rend": "Moon Eater",
-  "skill.sevenstars.hound_pack_rend.desc": "Gain Strength and Speed. Seven sweeping slashes make victims tremble.",
+  "skill.sevenstars.hound_pack_rend.desc": "Gain Strength and Speed. Seven slashes inflict Trembling and 3 seconds of Darkness.",
   "skill.sevenstars.goat_horn": "Goat Horn",
   "skill.sevenstars.goat_horn.desc": "Release goat horn spikes while wearing Goat Horn.",
   "skill.sevenstars.triangle": "Triangle",
@@ -782,7 +782,7 @@
   "codex.sevenstars.effect.ice_dipper_chain": "Fire five freezing bursts in a cone.",
   "codex.sevenstars.effect.frozen_dipper_seal": "Freeze nearby enemies in six icy waves.",
   "codex.sevenstars.effect.hound_combo_claw": "Rake forward three times and mark victims.",
-  "codex.sevenstars.effect.hound_pack_rend": "Gain Strength and Speed. Seven sweeping slashes make victims tremble.",
+  "codex.sevenstars.effect.hound_pack_rend": "Gain Strength and Speed. Seven slashes inflict Trembling and 3 seconds of Darkness.",
   "skill.sevenstars.star_orbit": "Twin Orbit",
   "skill.sevenstars.star_orbit.desc": "Two rings strike nearby enemies.",
   "codex.sevenstars.effect.star_orbit": "Two rings strike nearby enemies.",
@@ -827,5 +827,9 @@
   "item.minecraft.splash_potion.effect.strong_arcane_power": "Splash Potion of Arcane Power II",
   "item.minecraft.lingering_potion.effect.strong_arcane_power": "Lingering Potion of Arcane Power II",
   "item.minecraft.tipped_arrow.effect.strong_arcane_power": "Arrow of Arcane Power II",
-  "codex.sevenstars.chapter.stage4.farm.title": "Magic Farms"
+  "codex.sevenstars.chapter.stage4.farm.title": "Magic Farms",
+  "block.sevenstars.magic_scarecrow": "Magic Scarecrow",
+  "block.sevenstars.echo_ore": "Echo Ore",
+  "codex.sevenstars.topic.scarecrow": "Magic Scarecrow\nStack a magic steel block, a hay bale and a spell pumpkin in that order. The scarecrow harvests up to eight ripe plants per second in a 9×9 area, one block above and below its base. It saves seed to replant crops and nether wart, and picks ripe berries and mana fruit.\n\nAttach a chest beside or under the base. Excess drops land by its feet. Redstone pauses it. An axe lets you move it.",
+  "codex.sevenstars.topic.echo_ore": "Echo Veins\nLook for teal flecks in Overworld deepslate between Y -60 and -8. Hit one with Light Wave or its upgraded form to light up the vein. Connected ore briefly shows through stone even without a visor.\n\nMine with an iron pickaxe or better for Qi crystal shards. Fortune applies. Mine within the six-second glow for a 12% chance of an extra echo shard. Silk Touch gives only the ore."
 }

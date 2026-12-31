@@ -57,7 +57,7 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
             } else {
                 target.hurt(damageSources().magic(), damage);
             }
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0,false,false,true));
             applyQiExhaustion(target);
             discard();
         }
@@ -66,7 +66,7 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
     private void applyQiExhaustion(LivingEntity target) {
         MobEffectInstance existing = target.getEffect(ModEffects.QI_EXHAUSTION.get());
         if (existing == null || existing.getDuration() < Config.qiExhaustionFromIceTicks) {
-            target.addEffect(new MobEffectInstance(ModEffects.QI_EXHAUSTION.get(), Config.qiExhaustionFromIceTicks, 0));
+            target.addEffect(new MobEffectInstance(ModEffects.QI_EXHAUSTION.get(), Config.qiExhaustionFromIceTicks, 0,false,false,true));
         }
     }
 
@@ -98,7 +98,9 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
             if (level().getBlockState(pos).is(BlockTags.FIRE)
                     && (!(getOwner() instanceof ServerPlayer player) || level().mayInteract(player, pos))) {
                 level().removeBlock(pos, false);
-                level().levelEvent(1009, pos, 0);
+                SkillEffectEntity.at(level(), SkillEffectEntity.Art.SHATTER, pos.getCenter(), .48, 0);
+                level().playSound(null, pos, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,
+                        net.minecraft.sounds.SoundSource.BLOCKS, .5F, 1.4F);
             }
         }
     }

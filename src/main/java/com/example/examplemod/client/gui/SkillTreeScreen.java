@@ -140,10 +140,13 @@ public class SkillTreeScreen extends Screen {
         }
         int x = left + 148, available = span - 162;
         g.fill(x - 6, top + 31, left + span - 8, top + 140, 0xff172131);
+        Component hover = null;
         if (selectedSkill != null) {
             boolean sun = ClientSelectedSkillData.luminous(selectedSkill.id());
             boolean early = com.example.examplemod.skill.EarlyArt.find(selectedSkill.id(), SkillRank.MEDIUM) != null;
-            if (early || sun || selectedSkill instanceof AzureDragonSkill || selectedSkill.series() == SkillSeries.BALANCE || selectedSkill.series() == SkillSeries.IRON_CHAIN) {
+            boolean ranked = early || sun || selectedSkill instanceof AzureDragonSkill
+                    || selectedSkill.series() == SkillSeries.BALANCE || selectedSkill.series() == SkillSeries.IRON_CHAIN;
+            if (ranked) {
                 g.drawString(font, early ? selectedSkill.displayName() : SkillEntryHelper.seriesDisplayName(sun ? SkillSeries.RADIANCE : selectedSkill.series()), x, top + 37, 0xffda8a);
                 int row = top + 53;
                 for (SkillRank rank : SkillRank.values()) {
@@ -151,11 +154,12 @@ public class SkillTreeScreen extends Screen {
                             : sun ? SunArt.at(rank) : SkillRegistry.getBySeriesRank(selectedSkill.series(), rank).orElse(null);
                     if (art == null) continue;
                     g.renderItem(art.icon(), x, row);
-                    String label = art.displayName().getString() + "  " + art.qiCost() + " / "
-                            + String.format(java.util.Locale.ROOT, "%.1fs", art.cooldownTicks() / 20F);
-                    g.drawString(font, font.plainSubstrByWidth(label, available - 19), x + 19, row + 4, 0x81e8ec);
+                    String stats = art.qiCost() + " / " + String.format(java.util.Locale.ROOT, "%.1fs", art.cooldownTicks() / 20F);
+                    int statX = x + available - font.width(stats);
+                    g.drawString(font, fit(art.displayName(), statX - x - 24), x + 19, row + 4, 0xf2dbb9);
+                    g.drawString(font, stats, statX, row + 4, 0x81e8ec);
                     if (mouseX >= x && mouseX < x + available && mouseY >= row && mouseY < row + 20)
-                        g.renderTooltip(font, font.split(art.description(), 200), mouseX, mouseY);
+                        hover = Component.empty().append(art.displayName()).append("\n").append(art.description());
                     row += 20;
                 }
             } else {
@@ -174,12 +178,21 @@ public class SkillTreeScreen extends Screen {
             } else if (selectedSkill.series() == SkillSeries.IRON_CHAIN) {
                 g.drawString(font, Component.translatable("screen.sevenstars.chain_trial"), x, top + 120, 0xffda8a);
             } else {
-                g.drawString(font, Component.translatable(selectedSkill instanceof AzureDragonSkill
-                        ? "screen.sevenstars.azure_proof" : "screen.sevenstars.unlock_cost"), x, top + 120, 0xffda8a);
-                for (ItemStack cost : selectedSkill.unlockCost()) g.renderItem(cost, left + span - 32, top + 116);
+                var costLabel = Component.translatable(selectedSkill instanceof AzureDragonSkill
+                        ? "screen.sevenstars.azure_proof" : "screen.sevenstars.unlock_cost");
+                var costs = selectedSkill.unlockCost();
+                int iconX = x + available - 18 * costs.size();
+                g.drawString(font, fit(costLabel, iconX - x - 3), x, top + 120, 0xffda8a);
+                if (mouseY >= top + 116 && mouseY < top + 134 && mouseX >= x && mouseX < iconX) hover = costLabel;
+                for (ItemStack cost : costs) {
+                    g.renderItem(cost, iconX, top + 116);
+                    if (mouseY >= top + 116 && mouseY < top + 134 && mouseX >= iconX && mouseX < iconX+16)
+                        hover = cost.getHoverName();
+                    iconX += 18;
+                }
             }
-            if (!sun && !(selectedSkill instanceof AzureDragonSkill) && selectedSkill.series() != SkillSeries.IRON_CHAIN && selectedSkill.series() != SkillSeries.BALANCE && mouseX >= x && mouseX < x + available && mouseY >= top + 76 && mouseY < top + 113)
-                g.renderTooltip(font, font.split(selectedSkill.description(), 200), mouseX, mouseY);
+            if (!ranked && mouseX >= x && mouseX < x + available && mouseY >= top + 76 && mouseY < top + 113)
+                hover = selectedSkill.description();
         }
         if (!slots.isEmpty()) {
             int cell = (span - 16) / slots.size(), sx = left + 8 + selectedSlot * cell;
@@ -188,6 +201,12 @@ public class SkillTreeScreen extends Screen {
                     left + 10, top + 145, 0xffda8a);
         }
         super.render(g, mouseX, mouseY, partial);
+        if (hover != null) g.renderTooltip(font, font.split(hover, Math.min(width - 24, 210)), mouseX, mouseY);
+    }
+
+    private String fit(Component text, int limit) {
+        String label = text.getString();
+        return font.width(label) <= limit ? label : font.plainSubstrByWidth(label, Math.max(0, limit - font.width("…"))) + "…";
     }
 
     private List<Skill> pageSkills() {

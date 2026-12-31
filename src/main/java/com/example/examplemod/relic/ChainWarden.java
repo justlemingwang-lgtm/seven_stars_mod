@@ -2,7 +2,7 @@ package com.example.examplemod.relic;
 
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.SkillManager;
-import net.minecraft.core.particles.ParticleTypes;
+import com.example.examplemod.entity.SkillEffectEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -257,7 +257,7 @@ public final class ChainWarden extends Monster {
         slashCooldown = SLASH_COOLDOWN;
         playSound(SoundEvents.PLAYER_ATTACK_SWEEP, .9F, 1.35F);
         Vec3 cut = getBoundingBox().getCenter().lerp(victim.getBoundingBox().getCenter(), .65);
-        ((ServerLevel) level()).sendParticles(ParticleTypes.SWEEP_ATTACK, cut.x, cut.y, cut.z, 1, 0, 0, 0, 0);
+        SkillEffectEntity.spawn(this, SkillEffectEntity.Art.CHAIN_CUT, cut, 1.9);
         hit(victim, Strike.SLASH);
     }
 
@@ -265,11 +265,7 @@ public final class ChainWarden extends Monster {
         if (!(level() instanceof ServerLevel server)) return;
         server.playSound(null, BlockPos.containing(center), SoundEvents.FIRECHARGE_USE,
                 getSoundSource(), 1.3F, .6F);
-        for (int i = 0; i < 8; i++) {
-            double a = i * Math.PI / 4;
-            server.sendParticles(ParticleTypes.FLAME, center.x + Math.cos(a) * 1.8, center.y + .2,
-                    center.z + Math.sin(a) * 1.8, 7, .16, .42, .16, .06);
-        }
+        SkillEffectEntity.at(server, SkillEffectEntity.Art.CHAIN_FIRE, center, 1.8, 0);
     }
 
     private boolean hit(ServerPlayer player, Strike strike) {

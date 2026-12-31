@@ -1,5 +1,6 @@
 package com.example.examplemod.skill;
 
+import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.Config;
 import com.example.examplemod.qi.QiManager;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,7 @@ public class CastStateManager {
 
     public static void startSevenStar(ServerPlayer player) {
         long now = player.serverLevel().getGameTime();
+        SkillEffectEntity.spawn(player, SkillEffectEntity.Art.STARS, player.position(), 1.45);
         CASTING.put(player.getUUID(), new CastState(SkillRegistry.SEVEN_STAR, now + Config.sevenStarCastTicks,
                 now + Config.sevenStarInterruptWindowTicks));
         player.displayClientMessage(Component.translatable("message.sevenstars.seven_star_cast_start"), true);
@@ -58,6 +60,7 @@ public class CastStateManager {
             if (SkillRegistry.SEVEN_STAR.equals(state.skillId())) {
                 int recover = Math.max(1, (int) Math.floor(QiManager.getMaxQi(player) * Config.sevenStarRecoverPercent));
                 QiManager.addQi(player, recover);
+                SkillEffectEntity.spawn(player, SkillEffectEntity.Art.REFILL, player.position(), 1.65);
                 player.displayClientMessage(Component.translatable("message.sevenstars.seven_star_success"), true);
             }
         }

@@ -1,12 +1,12 @@
 package com.example.examplemod.balance;
 
+import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.*;
 import com.example.examplemod.stage2.*;
 import com.example.examplemod.stage3.ArmorDisableManager;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
@@ -133,7 +133,7 @@ public final class Balance {
         int used=Math.min(through,s.getInt("shield"));
         if (used>0) {
             s.putInt("shield",s.getInt("shield")-used);
-            particles(e,ParticleTypes.SPLASH,12);
+            SkillEffectEntity.cue(e, SkillEffectEntity.Art.BREAK, e.position(), 1.1, 0);
         }
         return through-used;
     }
@@ -142,9 +142,6 @@ public final class Balance {
         int base=SCALE.qiCost();
         int extra=self>other ? Math.min(base/2,Math.max(0,self-base)) : 0;
         return new Strike(base+extra,1.25f*(1+extra/(float)base),other>self ? 39 : 30);
-    }
-    private static void particles(LivingEntity e,net.minecraft.core.particles.SimpleParticleType type,int n) {
-        if(e.level() instanceof ServerLevel l) l.sendParticles(type,e.getX(),e.getY()+1,e.getZ(),n,.38,.55,.38,.035);
     }
     public static void guard(LivingEntity e,boolean strong) {
         if (e instanceof Player p && !canGuard(p)) return;
@@ -158,7 +155,7 @@ public final class Balance {
                 e.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,160,1));
         }
         e.playSound(SoundEvents.AMETHYST_BLOCK_CHIME,1,strong?.7f:1.4f);
-        particles(e,ParticleTypes.GLOW,strong?38:10);
+        SkillEffectEntity.cue(e, SkillEffectEntity.Art.PARRY, e.position(), 1.3, strong?1:0);
     }
     private static boolean scroll(ServerPlayer p) {
         return SevenStarScrollHelper.containsSkill(SkillManager.findUsableScroll(p),"series:balance");
@@ -179,7 +176,7 @@ public final class Balance {
             s.putLong("ready",now(p)+100);
             s.putBoolean("combo",active(p) && s.getInt("shield")>0);
             p.playSound(SoundEvents.AMETHYST_BLOCK_RESONATE,1,1);
-            particles(p,ParticleTypes.WAX_ON,16);
+            SkillEffectEntity.cue(p, SkillEffectEntity.Art.SCALE, p.position(), 1.2, 0);
         } else {
             if(!s.getBoolean("combo") || !active(p) || s.getLong("ready")<=now(p) || !scroll(p)) {
                 p.displayClientMessage(Component.translatable("message.sevenstars.fist_requires"),true);
@@ -224,7 +221,7 @@ public final class Balance {
         EXPLICIT.put(ev.getSource(),target.getId());
         seal(target);
         SkillManager.applyCombatQiDrain(target,hit.drain);
-        particles(target,ParticleTypes.CRIT,19);
+        SkillEffectEntity.cue(target, SkillEffectEntity.Art.IMPACT, target.position(), 1.2, 0);
         target.playSound(SoundEvents.ANVIL_LAND,.35f,1.6f);
     }
     private static final Map<DamageSource,Integer> EXPLICIT=new WeakHashMap<>();
@@ -234,10 +231,7 @@ public final class Balance {
         caster.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
         Vec3 dir=caster.getLookAngle(), start=caster.getEyePosition();
         caster.playSound(SoundEvents.IRON_GOLEM_ATTACK,1,.75f);
-        for(int i=1;i<=22;i++) {
-            Vec3 v=start.add(dir.scale(i*.25));
-            l.sendParticles(i%2==0 ? ParticleTypes.GLOW : ParticleTypes.WAX_ON,v.x,v.y,v.z,4,.28,.24,.28,.02);
-        }
+        SkillEffectEntity.spawn(caster, SkillEffectEntity.Art.FIST, start, 6);
         for(var t:l.getEntitiesOfClass(LivingEntity.class,caster.getBoundingBox().inflate(6),e->e!=caster && e.isAlive()
                 && !e.isSpectator() && !caster.isAlliedTo(e) && caster.hasLineOfSight(e))) {
             if(caster instanceof Arbiter && !(t instanceof Player)) continue;
@@ -274,7 +268,7 @@ public final class Balance {
             s.putInt("charges",Math.min(2,s.getInt("charges")+1));
         }
         e.playSound(SoundEvents.SHIELD_BLOCK,1,1.3f);
-        particles(e,ParticleTypes.ELECTRIC_SPARK,14);
+        SkillEffectEntity.cue(e, SkillEffectEntity.Art.BREAK, e.position(), 1, 1);
     }
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event) {
         if(event.phase!=TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;

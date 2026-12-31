@@ -2,7 +2,6 @@ package com.example.examplemod.entity;
 
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.skill.SkillManager;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -58,7 +57,7 @@ public class TriangleShardProjectileEntity extends ThrowableItemProjectile {
             } else {
                 target.hurt(damageSources().magic(), damage);
             }
-            spawnHitParticles();
+            impact(result);
             discard();
         }
     }
@@ -67,7 +66,7 @@ public class TriangleShardProjectileEntity extends ThrowableItemProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (!level().isClientSide() && result.getType() == HitResult.Type.BLOCK) {
-            spawnHitParticles();
+            impact(result);
             discard();
         }
     }
@@ -86,10 +85,7 @@ public class TriangleShardProjectileEntity extends ThrowableItemProjectile {
         }
     }
 
-    private void spawnHitParticles() {
-        if (level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.PORTAL, getX(), getY(), getZ(), 8, 0.12D, 0.12D, 0.12D, 0.05D);
-            serverLevel.sendParticles(ParticleTypes.WITCH, getX(), getY(), getZ(), 4, 0.08D, 0.08D, 0.08D, 0.02D);
-        }
+    private void impact(HitResult result) {
+        SkillEffectEntity.at(level(), SkillEffectEntity.Art.FACET_BREAK, result.getLocation(), .65, getId() % 6);
     }
 }

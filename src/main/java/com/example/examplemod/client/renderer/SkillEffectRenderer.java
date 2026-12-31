@@ -22,17 +22,25 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
     private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(ExampleMod.MODID,
             "textures/entity/spell_white.png");
     static final RenderType GLOW = RenderType.entityTranslucentEmissive(WHITE, false);
-    private static final int GOLD = 0xffbe35, IVORY = 0xfffed5, JADE = 0x46ffda;
+    private static final int GOLD = 0xffbe35, IVORY = 0xfffed5;
 
     public SkillEffectRenderer(EntityRendererProvider.Context context) { super(context); }
     @Override public ResourceLocation getTextureLocation(SkillEffectEntity effect) { return WHITE; }
 
     @Override
     public void render(SkillEffectEntity effect, float yaw, float partial, PoseStack stack, MultiBufferSource buffers, int light) {
-        float age = effect.tickCount + partial;
+        float age = effect.tickCount;
         if (age >= effect.art().duration) return;
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees(-effect.yaw()));
+        new PixelArts(stack, buffers, effect.tickCount, effect.art().duration, effect.beat(), effect.reach()).paint(effect);
+        if (switch (effect.art()) {
+            case GOLD, CHOP, DASH, CLAW, SUNBURST, HEX -> false;
+            default -> true;
+        }) {
+            stack.popPose();
+            return;
+        }
         Mesh mesh = new Mesh(stack, buffers.getBuffer(GLOW));
         if (effect.art() == SkillEffectEntity.Art.GOLD) {
             stack.mulPose(Axis.XP.rotationDegrees(-90));
@@ -40,11 +48,8 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
         } else {
             stack.mulPose(Axis.XP.rotationDegrees(effect.pitch()));
             switch (effect.art()) {
-                case LIGHT -> mesh.beam(age, effect.reach());
-                case SWORDS -> mesh.volley(age, effect.reach());
                 case CHOP -> mesh.chop(age, effect.reach());
                 case DASH -> mesh.dash(age, effect.reach());
-                case SHATTER -> mesh.shatter(age);
                 case CLAW -> mesh.claw(age, effect.reach());
                 case SUNBURST -> mesh.sunburst(age,effect.reach());
                 case HEX -> mesh.taper(.1,.065,effect.reach(),.025,5,0xb76bff,1-age/6);
@@ -170,14 +175,6 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
             }
         }
 
-        void shatter(double age) {
-            for (int i = 0; i < 14; i++) {
-                double a = i * 2.4, r = 0.15 + age * 0.095;
-                box(cos(a) * r, sin(a) * r - 0.012 * age * age, (i % 3 - 1) * r,
-                        0.055, 0.09, 0.055, i % 2 == 0 ? 0xeaffff : 0x66caff, 1 - age / 7);
-            }
-        }
-
         void claw(double age,double reach) {
             double t=floor(age)/9;
             stack.mulPose(Axis.ZP.rotationDegrees(-34));
@@ -215,51 +212,6 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
                     stack.mulPose(Axis.ZP.rotationDegrees(45));
                     box(0,radius+.1,z,.055,i%2==0?.22:.11,.047,i%2==0?IVORY:0xff8a22,fade);
                 }
-            }
-        }
-
-        void beam(double age, double reach) {
-            if (reach < 0.1) return;
-            double fade = min(1, (7 - age) / 5);
-            // Drop the near end below the crosshair while leaving the impact on the traced point.
-            double offset = min(0.26, reach * 0.19);
-            stack.translate(0, -offset, 0);
-            stack.mulPose(Axis.XP.rotation((float) -atan2(offset, reach)));
-            double end = hypot(reach, offset);
-            taper(0, 0.095 * fade, end, 0.065 * fade, 10, 0x5abaff, 0.4 * fade);
-            taper(0, 0.043 * fade, end, 0.022 * fade, 8, 0xffffff, fade);
-            ring(0.16 + age * 0.018, 0.022, end - 0.02, 16, 0x9cffff, fade);
-            ring(0.13, 0.02, end * min(1, age / 4), 8, IVORY, fade);
-            taper(end - 0.09, 0, end, 0.085 * fade, 6, IVORY, fade);
-        }
-
-        void volley(double age, double reach) {
-            for (int i = 0; i < SkillEffectEntity.COUNT; i++) {
-                double travel = (age - i * SkillEffectEntity.INTERVAL) / SkillEffectEntity.FLIGHT;
-                if (travel >= 1) continue;
-                double progress = max(0, travel);
-                double angle = (i / 2 * 60 + (i % 2) * 180 + 30) * PI / 180;
-                double offset = (1 - progress) * 0.36;
-                double fade = min(1, age * 1.4) * (travel < 0 ? 0.72 : 1);
-                // Keep the waiting blades in front of the first-person near plane.
-                double tip = reach * max(0.32, progress);
-                stack.pushPose();
-                stack.translate(cos(angle) * offset, sin(angle) * offset, tip);
-                stack.mulPose(Axis.ZP.rotation((float)angle));
-                stack.mulPose(Axis.YP.rotationDegrees(-13));
-                stack.mulPose(Axis.ZP.rotationDegrees(45));
-                stack.scale(1, 1, (float)min(1, 0.46 + progress));
-                taper(-1.25, 0, -0.18, 0.085, 6, 0x21cace, 0.28 * fade);
-                taper(-0.86, 0.035, -0.63, 0.035, 6, 0x4095ab, fade);
-                taper(-0.91, 0, -0.83, 0.068, 4, GOLD, fade);
-                stack.pushPose();
-                stack.scale(1, 0.38F, 1);
-                taper(-0.65, 0.19, -0.59, 0.13, 4, GOLD, fade);
-                taper(-0.59, 0.084, -0.14, 0.065, 4, JADE, fade);
-                taper(-0.14, 0.065, 0, 0, 4, IVORY, fade);
-                stack.popPose();
-                taper(-0.62, 0.035, 0, 0, 4, 0xffffff, fade);
-                stack.popPose();
             }
         }
 

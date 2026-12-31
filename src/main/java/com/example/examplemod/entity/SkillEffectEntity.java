@@ -26,7 +26,14 @@ import java.util.Set;
 public final class SkillEffectEntity extends Entity implements IEntityAdditionalSpawnData {
     public static final int COUNT = 6, INTERVAL = 2, FLIGHT = 4;
     public enum Art {
-        GOLD(13), LIGHT(7), SWORDS((COUNT - 1) * INTERVAL + FLIGHT + 1), CHOP(10), DASH(8), SHATTER(7), CLAW(9), SUNBURST(12), HEX(6);
+        GOLD(13), LIGHT(7), SWORDS((COUNT - 1) * INTERVAL + FLIGHT + 1), CHOP(10), DASH(8), SHATTER(7), CLAW(9), SUNBURST(12), HEX(6),
+        STARS(14), REFILL(15), HORN_CAST(9), HORN_BREAK(7), FACET_CAST(9), FACET_BREAK(8), LAMP(14),
+        LEAP(12), SKY(16), SPRAY(7), BLIZZARD(9), CLAWS(7), ECLIPSE(8), MOON(37),
+        ORBIT(11), NOVA(15), CUT(9), RAIN(8), GILD(13), CROWN(14), CLEAVE(8), MINE(12),
+        RAM(10), SPIRES(10), FAN(8), STORM(9), FROST_LOCK(15), SWORD_DROP(7), IMPACT(7),
+        RAY(8), SUN(18), SUN_WIND(6), AIM(5), FIST(11), PARRY(12), SCALE(13), BREAK(7), BOWL(15),
+        ECHO(14), REAP(11), WARNING(3), CHAIN_CUT(7), CHAIN_FIRE(12), MIRAGE(14),
+        WISP(10), RUSH(5), FOCUS(8), STONE_CHIPS(6);
         public final int duration;
         Art(int duration) { this.duration = duration; }
     }
@@ -34,6 +41,7 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
     private Art art = Art.GOLD;
     private float reach, yaw, pitch;
     private ServerPlayer caster;
+    private int beat;
     private int spent;
     private boolean drained;
     private int refundableQi;
@@ -46,26 +54,39 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
     }
 
     public static void spawn(LivingEntity source, Art art, Vec3 point, double reach) {
-        SkillEffectEntity effect = new SkillEffectEntity(ModEntities.SKILL_EFFECT.get(), source.level());
+        cue(source, art, point, reach, 0);
+    }
+
+    public static void cue(LivingEntity source, Art art, Vec3 point, double reach, int beat) {
+        show(source.level(), art, point, reach, source.getYRot(), art == Art.CHOP ? 0 : source.getXRot(), beat, source);
+    }
+
+    public static void at(Level level, Art art, Vec3 point, double reach, int beat) {
+        show(level, art, point, reach, 0, 0, beat, null);
+    }
+
+    private static void show(Level level, Art art, Vec3 point, double reach, float yaw, float pitch, int beat, LivingEntity source) {
+        if (level.isClientSide) return;
+        SkillEffectEntity effect = new SkillEffectEntity(ModEntities.SKILL_EFFECT.get(), level);
         effect.setPos(point);
+        effect.beat = beat;
         effect.art = art;
         if (art == Art.SWORDS) effect.refundableQi = Config.sixMeridianSwordQiCost;
         effect.reach = (float) reach;
-        effect.yaw = source.getYRot();
-        effect.pitch = art == Art.CHOP ? 0 : source.getXRot();
+        effect.yaw = yaw;
+        effect.pitch = pitch;
         if (source instanceof ServerPlayer player) effect.caster = player;
-        source.level().addFreshEntity(effect);
+        level.addFreshEntity(effect);
     }
 
     public static void beam(LivingEntity source, Art art, Vec3 start, Vec3 end) {
-        SkillEffectEntity effect = new SkillEffectEntity(ModEntities.SKILL_EFFECT.get(), source.level());
-        Vec3 path = end.subtract(start);
-        effect.setPos(start);
-        effect.art = art;
-        effect.reach = (float)path.length();
-        effect.yaw = (float)Math.toDegrees(Math.atan2(-path.x,path.z));
-        effect.pitch = (float)-Math.toDegrees(Math.atan2(path.y,path.horizontalDistance()));
-        source.level().addFreshEntity(effect);
+        path(source.level(), art, start, end);
+    }
+
+    public static void path(Level level, Art art, Vec3 start, Vec3 end) {
+        Vec3 delta = end.subtract(start);
+        show(level, art, start, delta.length(), (float)Math.toDegrees(Math.atan2(-delta.x, delta.z)),
+                (float)-Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())), 0, null);
     }
 
     public static void dash(LivingEntity source, Vec3 start, Vec3 path) {
@@ -169,11 +190,12 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
     public Art art() { return art; }
     public float reach() { return reach; }
     public float yaw() { return yaw; }
+    public int beat() { return beat; }
     public float pitch() { return pitch; }
 
     @Override public void writeSpawnData(FriendlyByteBuf buf) {
         buf.writeEnum(art).writeFloat(reach).writeFloat(yaw).writeFloat(pitch);
-        buf.writeVarInt(tickCount);
+        buf.writeVarInt(tickCount).writeVarInt(beat);
     }
     @Override public void readSpawnData(FriendlyByteBuf buf) {
         art = buf.readEnum(Art.class);
@@ -181,6 +203,7 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
         yaw = buf.readFloat();
         pitch = buf.readFloat();
         tickCount = buf.readVarInt();
+        beat = buf.readVarInt();
     }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
     @Override protected void defineSynchedData() {}

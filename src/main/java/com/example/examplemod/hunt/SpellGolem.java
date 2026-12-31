@@ -4,7 +4,6 @@ import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.SkillManager;
 import net.minecraft.core.*;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
@@ -36,14 +35,14 @@ public final class SpellGolem extends IronGolem {
     @Override public void aiStep() {
         super.aiStep();
         if (!(level() instanceof ServerLevel l)) return;
-        if (tickCount%10==0) l.sendParticles(ParticleTypes.ELECTRIC_SPARK,getX(),getY()+1.8,getZ(),3,.5,.3,.5,.02);
+        if (tickCount%32==0) SkillEffectEntity.at(l,SkillEffectEntity.Art.WISP,position().add(0,.65,0),.8,1);
         LivingEntity foe=getTarget();
         if (!(foe instanceof Enemy) || !foe.isAlive() || !canAttack(foe)) return;
         if (tickCount%160==0 && QiManager.consumeQi(this,16)) {
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,80,1));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,80,1,false,false,true));
             for(Player friend:l.getEntitiesOfClass(Player.class,getBoundingBox().inflate(6),this::hasLineOfSight))
-                friend.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,80));
-            l.sendParticles(ParticleTypes.WAX_ON,getX(),getY()+1,getZ(),40,2,.8,2,.1);
+                friend.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,80,0,false,false,true));
+            SkillEffectEntity.cue(this, SkillEffectEntity.Art.PARRY, position(), 2.4, 1);
         }
         if (tickCount%45==0 && distanceToSqr(foe)<225 && hasLineOfSight(foe) && QiManager.consumeQi(this,10)) {
             SkillEffectEntity.beam(this,SkillEffectEntity.Art.LIGHT,getEyePosition(),foe.getBoundingBox().getCenter());
@@ -56,6 +55,7 @@ public final class SpellGolem extends IronGolem {
         public Head() {super(BlockBehaviour.Properties.copy(Blocks.CARVED_PUMPKIN).lightLevel(s->9));}
         @Override public void setPlacedBy(Level world,BlockPos pos,BlockState state,LivingEntity owner,ItemStack stack) {
             if (!(world instanceof ServerLevel level)) return;
+            if (com.example.examplemod.workshop.Scarecrow.assemble(level,pos,owner)) return;
             BlockPos chest=pos.below(),feet=chest.below();
             for(Direction dir:List.of(Direction.EAST,Direction.NORTH)) {
                 var parts=List.of(chest,feet,chest.relative(dir),chest.relative(dir.getOpposite()));
@@ -68,7 +68,7 @@ public final class SpellGolem extends IronGolem {
                 if(!level.addFreshEntity(golem)) return;
                 level.removeBlock(pos,false);
                 parts.forEach(p->level.removeBlock(p,false));
-                level.sendParticles(ParticleTypes.END_ROD,golem.getX(),golem.getY()+1,golem.getZ(),48,.6,1,.6,.04);
+                SkillEffectEntity.spawn(golem, SkillEffectEntity.Art.REFILL, golem.position(), 1.9);
                 return;
             }
         }

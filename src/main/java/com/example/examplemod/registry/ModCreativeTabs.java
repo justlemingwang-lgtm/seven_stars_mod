@@ -39,7 +39,7 @@ public class ModCreativeTabs {
                 azure_scale_helmet azure_scale_chestplate azure_scale_leggings azure_scale_boots
                 mage_helmet mage_chestplate mage_leggings mage_boots
                 solar_visor triangle_support moving_stamp pixiu magma_boat magma_chest_boat magic_rail
-                magic_kiln qi_condenser fluid_tank liquid_qi_bucket growth_engine rapid_growth_engine magic_soil spell_pumpkin
+                magic_kiln qi_condenser fluid_tank liquid_qi_bucket growth_engine rapid_growth_engine magic_soil spell_pumpkin magic_scarecrow
                 qi_crystal_candy star_mane_apple frost_crystal_cake_slice hound_jerky mana_fruit
                 """);
         acceptPotionSet(output, ModPotions.ARCANE_POWER.get());
@@ -66,7 +66,7 @@ public class ModCreativeTabs {
 
         // Keep whole building palettes together, including their cut blocks and windows.
         add(output, """
-                qi_crystal_ore deepslate_qi_crystal_ore qi_crystal_block qi_crystal_bricks qi_crystal_lamp
+                qi_crystal_ore deepslate_qi_crystal_ore echo_ore qi_crystal_block qi_crystal_bricks qi_crystal_lamp
                 star_hoof_charm_block frost_marrow_candle claw_trophy_rack chopping_stump cleaver_rack
                 star_cursed_bricks cracked_star_cursed_bricks star_rune_tiles goat_horn_altar goat_horn_pedestal
                 triangle_stone_bricks cracked_triangle_stone_bricks triangle_rune_tiles qi_sapping_triangle_tile triangle_core_pillar soul_calming_lamp

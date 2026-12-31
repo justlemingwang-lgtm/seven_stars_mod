@@ -3,7 +3,7 @@ package com.example.examplemod.hunt;
 import com.example.examplemod.entity.TormentedWraithEntity;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage2.QiDamageRules;
-import net.minecraft.core.particles.ParticleTypes;
+import com.example.examplemod.entity.SkillEffectEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.*;
@@ -72,8 +72,7 @@ public final class WraithHeart extends Item {
         if(p.tickCount%5==0) {
             boolean lit=TormentedWraithEntity.inLampLight(p);
             if(lit) p.addEffect(new MobEffectInstance(MobEffects.GLOWING,7,0,true,false));
-            p.serverLevel().sendParticles(lit?ParticleTypes.SOUL:ParticleTypes.SOUL_FIRE_FLAME,
-                    p.getX(),p.getY()+1,p.getZ(),5,.35,.5,.35,.01);
+            SkillEffectEntity.at(p.level(), SkillEffectEntity.Art.WISP, p.position(), .68, lit ? 1 : 0);
         }
         long now=p.level().getGameTime();
         if(now>=tag.getLong(FORM)) {

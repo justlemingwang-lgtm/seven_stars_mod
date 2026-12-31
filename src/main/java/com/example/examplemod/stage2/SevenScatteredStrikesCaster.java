@@ -1,5 +1,6 @@
 package com.example.examplemod.stage2;
 
+import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.entity.TriangleShardProjectileEntity;
 import com.example.examplemod.registry.ModEntities;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +12,7 @@ public final class SevenScatteredStrikesCaster {
 
     public static void cast(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        SkillEffectEntity.spawn(player, SkillEffectEntity.Art.FACET_CAST, player.position(), 1.5);
         com.example.examplemod.workshop.Fieldwork.harvest(player);
         int count = Stage2Constants.SEVEN_SCATTERED_STRIKES_PROJECTILE_COUNT;
         float center = (count - 1) / 2.0F;

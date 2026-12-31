@@ -4,7 +4,6 @@ import com.example.examplemod.stage2.ChopSkillLogic;
 import com.example.examplemod.stage2.Stage2Constants;
 import com.example.examplemod.registry.ModEntities;
 import com.example.examplemod.registry.ModItems;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -197,7 +196,7 @@ public class GoatHunterButcherEntity extends AbstractIllager {
         Vec3 delta = target.getEyePosition().subtract(projectile.position());
         projectile.shoot(delta.x, delta.y, delta.z, Stage2Constants.BUTCHER_RANGED_SPEED, 0.6F);
         serverLevel.addFreshEntity(projectile);
-        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE, getX(), getY() + 1.1D, getZ(), 10, 0.35D, 0.35D, 0.35D, 0.02D);
+        SkillEffectEntity.cue(this, SkillEffectEntity.Art.FOCUS, position(), .77, 0);
         rangedCooldown = Stage2Constants.BUTCHER_RANGED_COOLDOWN_MIN_TICKS + random.nextInt(Stage2Constants.BUTCHER_RANGED_COOLDOWN_RANDOM_TICKS);
     }
 

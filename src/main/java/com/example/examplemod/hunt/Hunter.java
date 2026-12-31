@@ -3,7 +3,6 @@ package com.example.examplemod.hunt;
 import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.SkillManager;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.*;
@@ -54,7 +53,7 @@ public final class Hunter extends Monster {
         if(rush>0) {
             getNavigation().stop();
             rush--;
-            l.sendParticles(ParticleTypes.FLAME,getX(),getY()+.6,getZ(),6,.35,.3,.35,.01);
+            if (rush%2==0) SkillEffectEntity.path(l, SkillEffectEntity.Art.RUSH, position(), position().add(heading));
             if(horizontalCollision || !onGround()) {rush=0;return;}
             if(getBoundingBox().inflate(.65).intersects(t.getBoundingBox()) && hasLineOfSight(t)){
                 rush=0;
@@ -87,11 +86,11 @@ public final class Hunter extends Monster {
         swing(InteractionHand.MAIN_HAND);
         SkillEffectEntity.beam(this,SkillEffectEntity.Art.HEX,getEyePosition(),t.getBoundingBox().getCenter());
         if(illusion) {
-            t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,50));
-            t.addEffect(new MobEffectInstance(MobEffects.CONFUSION,100));
-            l.sendParticles(ParticleTypes.REVERSE_PORTAL,t.getX(),t.getEyeY(),t.getZ(),24,1,.6,1,.08);
+            t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,50,0,false,false,true));
+            t.addEffect(new MobEffectInstance(MobEffects.CONFUSION,100,0,false,false,true));
+            SkillEffectEntity.cue(t, SkillEffectEntity.Art.MIRAGE, t.position(), 1.35, 0);
         } else if(warlock){
-            t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,35));
+            t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,35,0,false,false,true));
             hit(t,5,16);
         } else hit(t,3,6);
     }

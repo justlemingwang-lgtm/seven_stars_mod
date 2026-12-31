@@ -1,7 +1,6 @@
 package com.example.examplemod.entity;
 
 import com.example.examplemod.registry.ModEntities;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,7 +59,7 @@ public class AncientCultistEntity extends Monster {
             Vec3 delta = target.getEyePosition().subtract(projectile.position());
             projectile.shoot(delta.x, delta.y, delta.z, 1.1F, 1.5F);
             ((ServerLevel) level()).addFreshEntity(projectile);
-            ((ServerLevel) level()).sendParticles(ParticleTypes.ENCHANT, getX(), getEyeY(), getZ(), 8, 0.2D, 0.2D, 0.2D, 0.02D);
+            SkillEffectEntity.cue(this, SkillEffectEntity.Art.FOCUS, position(), .77, 1);
             rangedCooldown = rangedDelay();
         }
     }
