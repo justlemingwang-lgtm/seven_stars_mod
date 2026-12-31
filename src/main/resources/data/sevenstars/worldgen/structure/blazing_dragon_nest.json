@@ -5,6 +5,6 @@
     "minecraft:basalt_deltas",
     "minecraft:soul_sand_valley"
   ],
-  "step": "surface_structures",
+  "step": "top_layer_modification",
   "spawn_overrides": {}
 }

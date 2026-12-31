@@ -390,6 +390,17 @@ public final class PixelArts {
                     if(t>7)cross(SPIKE,0,.55,z,1.62,0,GOLD);
                 }
             }
+            case EMBER_QUILL -> {
+                pose.mulPose(Axis.XP.rotationDegrees(e.pitch()));
+                for(int i=0;i<3;i++){
+                    pose.pushPose();
+                    pose.mulPose(Axis.ZP.rotation((float)(i*PI/3)));
+                    sprite(SHARD,0,0,r*.57,.72,r,0,PI/2,0,0xff612d,1);
+                    sprite(SPIKE,0,0,r*.56,.32,r*.91,0,PI/2,0,GOLD,1);
+                    pose.popPose();
+                }
+                face(SPARK,0,0,r,.6,.24,WHITE);
+            }
             case MAW, JAWS -> {
                 pose.mulPose(Axis.XP.rotationDegrees(e.pitch()));
                 if(e.art()==SkillEffectEntity.Art.JAWS) {

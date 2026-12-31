@@ -26,8 +26,10 @@ import static com.example.examplemod.ember.Embers.*;
 
 public final class NestMob extends Monster {
     private static final EntityDataAccessor<Integer> WIND=SynchedEntityData.defineId(NestMob.class,EntityDataSerializers.INT);
-    private int rest;
+    private final NestMovement movement = new NestMovement(this);
+    private int rest, stunned;
     private BlockPos post;
+    private boolean spawnChecked;
     private Vec3 mark;
     public NestMob(EntityType<? extends Monster> t,Level l){super(t,l);xpReward=6;}
     public static AttributeSupplier stats(int hp,int armor,int damage,double speed){
@@ -50,10 +52,30 @@ public final class NestMob extends Monster {
         if(mage() && wind()>0){rest=28;entityData.set(WIND,0);}
         return super.hurt(source,amount);
     }
-    public void stagger(){rest=60;entityData.set(WIND,0);getNavigation().stop();}
+    public void stagger(){
+        stunned=60;
+        entityData.set(WIND,0);
+        movement.stop();
+    }
+    private boolean eligible(Player p){
+        if(!p.isAlive() || p.isCreative() || p.isSpectator() || !canAttack(p)
+                || post.distToCenterSqr(p.position()) > 19*19)return false;
+        if(whelp() && p.isShiftKeyDown() && distanceToSqr(p)>4 && p!=getLastHurtByMob())return false;
+        return distanceToSqr(p)<=(whelp()?12*12:24*24);
+    }
+    private Player selectEnemy(ServerLevel level){
+        // An attack belongs to its original target, even if a different player walks closer.
+        if(getTarget() instanceof Player p && eligible(p))return p;
+        return level.getNearestPlayer(getX(),getY(),getZ(),whelp()?9:22,
+                e->e instanceof Player p && eligible(p) && hasLineOfSight(p));
+    }
     @Override public void tick(){
         super.tick();
         if(!(level() instanceof ServerLevel l)||!isAlive()||isNoAi())return;
+        if(!spawnChecked){
+            spawnChecked=true;
+            if(movement.freeBuriedGuard(l) && post!=null)post=blockPosition();
+        }
         if(post==null){
             post=blockPosition();
             if(mage())QiManager.setMaxQi(this,getType()==MAGUS.get()?90:50,true);
@@ -64,20 +86,25 @@ public final class NestMob extends Monster {
             }
         }
         if(rest>0)rest--;
-        if(post.distToCenterSqr(position())>15*15){
-            if(tickCount%20==0)getNavigation().moveTo(post.getX()+.5,post.getY(),post.getZ()+.5,1);
-            entityData.set(WIND,0);return;
+        if(stunned>0){stunned--;return;}
+        if(movement.returnToPost(post,18)){
+            entityData.set(WIND,0);
+            return;
         }
-        var p=l.getNearestPlayer(this,whelp()?8:20);
-        if(p==null||p.isCreative()||p.isSpectator()||p.isShiftKeyDown()&&whelp()&&distanceTo(p)>2){
-            getNavigation().stop();entityData.set(WIND,0);return;
+        var p=selectEnemy(l);
+        if(getTarget()!=p)entityData.set(WIND,0);
+        if(p==null){
+            movement.patrol(post,whelp()?5:7);
+            return;
         }
+        movement.target(p);
+        getLookControl().setLookAt(p,45,45);
         double d=distanceTo(p);
         if(wind()>0){
             int t=wind()-1;entityData.set(WIND,t);
             if(mage()&&t%6==0)SkillEffectEntity.at(l,Art.EMBER_MARK,mark,2,0);
             if(t!=0)return;
-            rest=plate()?32:whelp()?30:mage()?56:20;
+            rest=plate()?25:whelp()?22:mage()?38:16;
             if(mage()){
                 boolean master=getType()==MAGUS.get();
                 Vec3 dir=mark.subtract(position()).multiply(1,0,1).normalize();
@@ -104,21 +131,42 @@ public final class NestMob extends Monster {
             }
             return;
         }
-        getLookControl().setLookAt(p,45,45);lookAt(p,45,45);
-        boolean spell=mage() && (QiManager.getQi(this)*3>QiManager.getMaxQi(this)||random.nextInt(3)==0);
-        if(!hasLineOfSight(p)||d>(spell?14:whelp()?4.2:plate()?2.5:mage()?2:3.8)){
-            if(tickCount%8==0)getNavigation().moveTo(p,1.1);return;
+        int price=getType()==MAGUS.get()?24:10;
+        boolean spell=mage() && QiManager.getQi(this)>=price;
+        double reach=spell?14:whelp()?4.2:plate()?2.5:mage()?2:3.8;
+        if(!hasLineOfSight(p)||d>reach){
+            movement.approach(p.position(),whelp()?1.28:1.15);
+            return;
         }
-        getNavigation().stop();
-        if(rest>0)return;
-        if(mage()&&(!spell||!QiManager.consumeQi(this,getType()==MAGUS.get()?24:10))){
-            if(d<=2){p.hurt(damageSources().mobAttack(this),3);rest=24;}
+        if(rest>0){
+            if(spell || d<2.5)movement.flank(p,post,spell);
+            else movement.approach(p.position(),1.04);
+            return;
+        }
+        // Low Qi changes the choice once per decision, not once per tick.
+        if(spell && QiManager.getQi(this)*3< QiManager.getMaxQi(this) && random.nextInt(3)!=0){
+            rest=12;
+            movement.flank(p,post,true);
+            return;
+        }
+        movement.stop();
+        lookAt(p,180,90);
+        if(mage()&&(!spell||!QiManager.consumeQi(this,price))){
+            if(d<=2){p.hurt(damageSources().mobAttack(this),3);rest=18;}
             return;
         }
         if(whelp())setDeltaMovement(p.position().subtract(position()).normalize().scale(.49).add(0,.33,0));
         mark=p.position();
         entityData.set(WIND,mage()?19:plate()?24:whelp()?8:13);
     }
-    @Override public void addAdditionalSaveData(CompoundTag tag){super.addAdditionalSaveData(tag);if(post!=null)tag.putLong("Roost",post.asLong());}
-    @Override public void readAdditionalSaveData(CompoundTag tag){super.readAdditionalSaveData(tag);if(tag.contains("Roost"))post=BlockPos.of(tag.getLong("Roost"));}
+    @Override public void addAdditionalSaveData(CompoundTag tag){
+        super.addAdditionalSaveData(tag);
+        if(post!=null)tag.putLong("Roost",post.asLong());
+        tag.putBoolean("RoostChecked",spawnChecked);
+    }
+    @Override public void readAdditionalSaveData(CompoundTag tag){
+        super.readAdditionalSaveData(tag);
+        if(tag.contains("Roost"))post=BlockPos.of(tag.getLong("Roost"));
+        spawnChecked=tag.getBoolean("RoostChecked");
+    }
 }

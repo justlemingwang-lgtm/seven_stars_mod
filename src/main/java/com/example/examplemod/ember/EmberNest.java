@@ -28,7 +28,10 @@ public final class EmberNest extends Structure {
     static final int FLOOR=52;
     static final ResourceLocation SITE_ID=id("blazing_dragon_nest");
     static final int[][] ROOMS={{0,45},{-54,0},{54,0},{0,-45}};
-    private static final int[][] GUARDS={{0,0,0,1},{1,1,4,4},{2,2,2,2,0},{3,4,4,4,0}};
+    static final int[][] GUARDS={{0,0,0,1},{1,1,4,4},{2,2,2,2,0},{3,4,4,4,0}};
+    static BlockPos guardPosition(BlockPos room, Direction inward, int slot) {
+        return room.relative(inward.getClockWise(),(slot-2)*2).relative(inward,slot%2==0?1:-1).above();
+    }
     EmberNest(StructureSettings s){super(s);}
     public StructureType<?> type(){return SITE.get();}
     static BoundingBox bounds(BlockPos center){
@@ -99,7 +102,7 @@ public final class EmberNest extends Structure {
                     RandomizableContainerBlockEntity.setLootTable(l,r,chest,id("chests/dragon_nest_"+i));
                 }
                 for(int k=0;k<GUARDS[i].length;k++){
-                    var at=p.relative(right,(k-2)*2).relative(in,k%2==0?1:-1).above();
+                    var at=guardPosition(p,in,k);
                     if(!clip.isInside(at))continue;
                     var mob=types.get(GUARDS[i][k]).create(l.getLevel());
                     if(mob==null)continue;
@@ -207,7 +210,8 @@ public final class EmberNest extends Structure {
                     if(v==6)l.setBlock(p.above(4),SOUL_LANTERN.defaultBlockState(),2);
                 }
             }
-            if(side==5 && v>=-1 && v<=1){
+            // The 1.2-block-wide whelps occupy part of the adjacent column.
+            if(side==(wing==2?6:5) && v>=-1 && v<=1){
                 if(wing==2){
                     for(int y=1;y<=2+Math.abs(v);y++)l.setBlock(p.above(y),BONE_BLOCK.defaultBlockState(),2);
                 }else if(wing==3)l.setBlock(p.above(),RED_NETHER_BRICK_SLAB.defaultBlockState(),2);
