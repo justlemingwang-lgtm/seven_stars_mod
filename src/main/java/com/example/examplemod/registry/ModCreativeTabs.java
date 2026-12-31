@@ -81,7 +81,7 @@ public class ModCreativeTabs {
         Radiance.WINDOWS.values().forEach(window -> output.accept(window.get()));
 
         add(output, """
-                red_scale red_fang red_reverse_scale dragon_clasp dragon_fetter red_cleaver charred_netherrack ash_soul_sand
+                red_scale red_fang red_reverse_scale blazing_stone dragon_clasp dragon_fetter red_cleaver charred_netherrack ash_soul_sand
                 dragon_altar flame_maw hammer_trap ember_grate ember_valve
                 wandering_mage_spawn_egg spell_golem_spawn_egg star_mane_pegasus_spawn_egg frost_shell_silverfish_spawn_egg black_mane_hound_spawn_egg
                 red_dragon_spawn_egg dragon_sentinel_spawn_egg plated_sentry_spawn_egg red_whelp_spawn_egg flame_magus_spawn_egg flame_novice_spawn_egg

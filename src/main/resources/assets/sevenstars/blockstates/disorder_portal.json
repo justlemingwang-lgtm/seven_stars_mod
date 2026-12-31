@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "sevenstars:block/disorder_portal_ns"
+    },
+    "axis=z": {
+      "model": "sevenstars:block/disorder_portal_ew"
+    }
+  }
+}

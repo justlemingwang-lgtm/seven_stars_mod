@@ -868,7 +868,7 @@
   "codex.sevenstars.chapter.stage5.dragon.title": "炽火龙巢",
   "codex.sevenstars.topic.blazing_nest": "炽火龙巢\n下界荒地、玄武岩三角洲和灵魂沙峡谷里，沿黑石龙肋寻找高台。巢门、工坊、岩洞与讲坛可任意探索。\n\n首次右击中央赤鳞星枢直接唤龙。胜利后，用一枚赤龙鳞片复战。\n/locate structure sevenstars:blazing_dragon_nest",
   "codex.sevenstars.topic.nest_traps": "侧巢与陷阱\n举盾的重甲卫兵怕斧，蹲行绕过幼龙。打断术士抬手能阻止施法。喷火龙口和落锤闸亮起后及时离开。剪刀可停机，冰斗可临时冷却。\n\n关闭东西两侧的阀门，可停掉中央泄压口。",
-  "codex.sevenstars.topic.red_boss": "赤龙 · 焚岳\n生命 540，护甲 4，气 160。法术直伤减免 70%，削气不减。气崩后伏地 4 秒，法抗暂降到 25%。\n\n近战命中后会后跳接吐息、熔沟或鳞刺。地面吐息结束还会跃起追喷，及时离开火圈。焚山覆海可跳过或走缺口。",
+  "codex.sevenstars.topic.red_boss": "赤龙 · 焚岳\n生命 540，护甲 4，气 160。法术直伤减免 70%，削气不减。气崩后伏地 4 秒，法抗暂降到 25%。\n\n双爪抬起时准备跳过镇岳踏，趁赤龙留在原地反击。其他近战命中后会后跳接远攻。地面吐息后会跃起追喷。焚山覆海可跳过或走缺口。",
   "codex.sevenstars.topic.fetter": "困龙锁\n采下悬衡铸场的镶金秤砣得到衡锁扣。也可用衡印在工作台压制，保留衡印。\n\n24 格内对准赤龙头部或躯干使用。全队一场只能锁住一次，伏地 5 秒，攻击头部的物理伤害提高 25%。可打断俯冲和大招。",
   "skill.sevenstars.red_bite": "赤牙",
   "skill.sevenstars.red_bite.desc": "撕咬前方 4 格的首个目标，12 点物理伤害，不削气。",
@@ -878,5 +878,17 @@
   "codex.sevenstars.effect.red_rush": "蓄势 0.45 秒，冲出 7 格，沿途造成 9 点物理伤害，终点挑飞再造成 10 点。不削气。",
   "skill.sevenstars.red_crash": "焚岳坠",
   "skill.sevenstars.red_crash.desc": "对准 12 格内地面，蓄力 1.25 秒后跃起下砸。3 格内 36 点、6 格内 18 点物理伤害。不削气。",
-  "codex.sevenstars.effect.red_crash": "对准 12 格内地面，蓄力 1.25 秒后跃起下砸。3 格内 36 点、6 格内 18 点物理伤害。不削气。"
+  "codex.sevenstars.effect.red_crash": "对准 12 格内地面，蓄力 1.25 秒后跃起下砸。3 格内 36 点、6 格内 18 点物理伤害。不削气。",
+  "item.sevenstars.blazing_stone": "炽火石",
+  "codex.sevenstars.topic.disorder": "失序之域\n用圣光地狱砖块竖起门框，内空至少宽 2 格、高 3 格，四角可省。手持炽火石右击门框内侧，在门中停留即可进入。\n\n落点会生成返程门。记好坐标，离开岛岸前备好搭桥材料或飞行装备。",
+  "block.sevenstars.disorder_portal": "失序之门",
+  "block.sevenstars.everfire": "不灭魔火",
+  "dimension.sevenstars.disorder": "失序之域",
+  "biome.sevenstars.isle_of_life": "生机之岛",
+  "biome.sevenstars.reverse_rain": "逆雨之地",
+  "biome.sevenstars.shattered_isles": "破碎群岛",
+  "biome.sevenstars.witchfire_forest": "魔火森林",
+  "biome.sevenstars.inverted_canyon": "倒转峡谷",
+  "biome.sevenstars.desolate_isle": "荒原",
+  "biome.sevenstars.disorder_void": "虚空"
 }

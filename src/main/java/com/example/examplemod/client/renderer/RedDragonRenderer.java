@@ -56,6 +56,8 @@ public final class RedDragonRenderer<T extends Mob> extends EntityRenderer<T> {
             double fall=move==Move.LOCKED?clamp((t-6)/18)*clamp((148-t)/24):
                     move==Move.STUN?clamp(t/10)*clamp((80-t)/12):move==Move.RISE?clamp(1-t/78):0;
             fall=max(fall,clamp(death/13.));
+            double rear=move==Move.STOMP?RedDragon.stompRise(t):0;
+            double impact=move==Move.STOMP?RedDragon.stompImpact(t):0;
             double kick=move==Move.CLAW?pulse(t,13,5,12):0;
             double snap=move==Move.BITE?pulse(t,17,4,14):0;
             double escape=move==Move.RETREAT?RedDragon.retreatLift(t):0;
@@ -65,12 +67,12 @@ public final class RedDragonRenderer<T extends Mob> extends EntityRenderer<T> {
             double rise=move==Move.NOVA?pulse(t,55,52,8):move==Move.RISE?pulse(t,88,32,26):
                     move==Move.MOLT?pulse(t,45,40,32):0;
             double air=move==Move.DIVE?sin(PI*clamp(t/30)):hover+escape;
-            double flap=air*(.62+.42*cos(t*.39))+.69*rise;
+            double flap=air*(.62+.42*cos(t*.39))+.69*rise+.83*rear-.2*impact;
             double struggle=move==Move.LOCKED?sin(t*1.55)*(.5*pulse(t,12,12,12)+.25*pulse(t,131,9,10)):0;
             double bob=.065*sin(ticks*.17)+.12*walk*cos(ticks*.42);
-            double base=2.33-1.18*fall+.63*rise+bob;
+            double base=2.33-1.18*fall+.63*rise+bob+.45*rear-.26*impact;
             p.pushPose();p.translate(0,base,0);
-            z(.23*kick+struggle*.28);x(-rise*.29+.17*air-.43*escape+.13*hover);
+            z(.23*kick+struggle*.28);x(-rise*.29+.17*air-.43*escape+.13*hover-.36*rear+.12*impact);
             box(DARK,0,-.14,0,2.96,2.06,4.55);
             box(RED,0,.24,.36,3.2,2.16,3.9);
             for(int i=0;i<6;i++){
@@ -84,7 +86,7 @@ public final class RedDragonRenderer<T extends Mob> extends EntityRenderer<T> {
                     box(j%2==0?SCALE:RED,s*1.61,.36-j*.13,1.66-j*.78,.34,1.35,.73);
                     box(phase==1?ORANGE:GLOW,s*1.8,.59-j*.13,1.66-j*.78,.07,.15,.64);
                 }
-                leg(s,true,walk*sin(ticks*.42)*s,s==1?kick:0,fall,rise,air);
+                leg(s,true,walk*sin(ticks*.42)*s,s==1?kick:0,fall,rise+rear,air);
                 leg(s,false,-walk*sin(ticks*.42)*s,0,fall,0,air);
                 wing(s,flap,fall,struggle,phase,ticks);
             }
@@ -123,7 +125,7 @@ public final class RedDragonRenderer<T extends Mob> extends EntityRenderer<T> {
                 box(ORANGE,s*1.16,-.16,.02,.43,.61,.96);
             }
             p.translate(0,-.46,.65);
-            x(.09+flare*.62+rise*.53+.49*spit+(move==Move.BITE?.84*pulse(t,12,12,5):0));
+            x(.09+flare*.62+rise*.53+.38*rear+.49*spit+(move==Move.BITE?.84*pulse(t,12,12,5):0));
             box(BREAST,0,-.16,.68,1.65,.45,1.68);
             box(GLOW,0,.08,.48,1.12,.09,.91);
             for(int s:new int[]{-1,1})box(CLAW,s*.61,.12,1.34,.18,.38,.22);

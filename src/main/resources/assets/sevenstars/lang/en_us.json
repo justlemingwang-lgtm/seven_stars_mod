@@ -868,7 +868,7 @@
   "codex.sevenstars.chapter.stage5.dragon.title": "Blazing Dragon Nest",
   "codex.sevenstars.topic.blazing_nest": "Blazing Dragon Nest\nLook for basalt ribs in Nether Wastes, Basalt Deltas or Soul Sand Valleys. All four side roosts are optional.\n\nUse the central altar to wake the dragon for free. Offer a scale to fight again.\n/locate structure sevenstars:blazing_dragon_nest",
   "codex.sevenstars.topic.nest_traps": "Side Roosts\nUse an axe on shields, sneak around whelps and interrupt spells. Step off glowing traps. Use shears to disarm them or ice to cool them. The east and west valves control the arena vents.",
-  "codex.sevenstars.topic.red_boss": "Fenyue\n540 health, 4 armor and 160 Qi. Direct magic damage is reduced by 70%. Qi collapse drops resistance to 25% for 4 s. Melee hits lead to a backstep and breath, fissures or a quill. Leave the marked circle when Fenyue leaps after breathing fire. Jump the shockwaves or use their gaps.",
+  "codex.sevenstars.topic.red_boss": "Fenyue\n540 health, 4 armor and 160 Qi. Direct magic damage is reduced by 70%. Qi collapse drops resistance to 25% for 4 s. Jump the two-claw stomp and punish its stationary recovery. Other melee hits lead to a backstep and ranged attack. Leave the marked circle when Fenyue leaps after breathing fire. Jump the shockwaves or use their gaps.",
   "codex.sevenstars.topic.fetter": "Dragon Fetter\nMine the foundry weight or use a Balance Seal at a crafting table to make a clasp. The seal is retained. Aim at the head or torso within 24 blocks. Once per encounter, ground the dragon for 5 s. Physical hits to its head gain 25% damage.",
   "skill.sevenstars.red_bite": "Red Fang",
   "skill.sevenstars.red_bite.desc": "Bite the first target within 4 blocks for 12 physical damage. No Qi drain.",
@@ -878,5 +878,17 @@
   "codex.sevenstars.effect.red_rush": "Wind up for 0.45 s, charge 7 blocks for 9 physical damage and launch nearby targets for 10 more. No Qi drain.",
   "skill.sevenstars.red_crash": "Mountain Fall",
   "skill.sevenstars.red_crash.desc": "Aim at ground within 12 blocks. After 1.25 s, leap and slam for 36 physical damage within 3 blocks or 18 within 6. No Qi drain.",
-  "codex.sevenstars.effect.red_crash": "Aim at ground within 12 blocks. After 1.25 s, leap and slam for 36 physical damage within 3 blocks or 18 within 6. No Qi drain."
+  "codex.sevenstars.effect.red_crash": "Aim at ground within 12 blocks. After 1.25 s, leap and slam for 36 physical damage within 3 blocks or 18 within 6. No Qi drain.",
+  "item.sevenstars.blazing_stone": "Blazing Stone",
+  "codex.sevenstars.topic.disorder": "Realm of Disorder\nBuild an upright Holy Nether Bricks frame with an opening at least 2 blocks wide and 3 high. Corners are optional. Use a Blazing Stone on the inner edge, then stand in the portal.\n\nMark your return gate. Bring bridging blocks or flight gear before leaving the island.",
+  "block.sevenstars.disorder_portal": "Disorder Portal",
+  "block.sevenstars.everfire": "Everfire",
+  "dimension.sevenstars.disorder": "Realm of Disorder",
+  "biome.sevenstars.isle_of_life": "Isle of Life",
+  "biome.sevenstars.reverse_rain": "Land of Rising Rain",
+  "biome.sevenstars.shattered_isles": "Shattered Isles",
+  "biome.sevenstars.witchfire_forest": "Witchfire Forest",
+  "biome.sevenstars.inverted_canyon": "Inverted Canyon",
+  "biome.sevenstars.desolate_isle": "Wasteland",
+  "biome.sevenstars.disorder_void": "Void"
 }

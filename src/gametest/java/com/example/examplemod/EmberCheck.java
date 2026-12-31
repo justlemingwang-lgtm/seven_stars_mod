@@ -301,6 +301,31 @@ public class EmberCheck {
         });
     }
 
+    @GameTest(template="spellcheck",batch="nest_stomp",timeoutTicks=80)
+    public static void plantedStomp(GameTestHelper t){
+        var l=t.getLevel();
+        var point=floor(t,208,12);
+        var boss=DRAGON.get().create(l);
+        boss.moveTo(point,0,0);
+        l.addFreshEntity(boss);
+        var start=boss.position();
+        var close=new SparringPartner(l,point.south(3));
+        var jumping=new SparringPartner(l,point.east(4).above());
+        var outside=new SparringPartner(l,point.north(5));
+        t.runAtTickTime(12,()->t.assertTrue(boss.move()==RedDragon.Move.STOMP && close.hits==0,"missing stomp tell"));
+        t.runAtTickTime(32,()->{
+            t.assertTrue(boss.move()==RedDragon.Move.STOMP && boss.position().distanceToSqr(start)<.01,
+                    "stomp advanced or retreated after contact");
+            t.assertTrue(close.hits==1 && jumping.hits==0 && outside.hits==0,"stomp hit count or jump clearance");
+        });
+        t.runAtTickTime(52,()->{
+            try{
+                t.assertTrue(boss.move()==RedDragon.Move.BITE && close.hits==1,"stomp repeated or forced a ranged combo");
+            }finally{boss.discard();close.leave(l);jumping.leave(l);outside.leave(l);}
+            t.succeed();
+        });
+    }
+
     @GameTest(template="spellcheck",batch="nest_followup",timeoutTicks=100)
     public static void physicalFollowup(GameTestHelper t){
         var l=t.getLevel();

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>失序之域 · 浮岛勘察图</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--ink:#f4f1ee;--tint:#8beaef;--line:#383956;--muted:#abaecb}
+body{margin:0;background:#0c0d1a;color:var(--ink);font:15px/1.55 "Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1620px;margin:auto;padding:22px clamp(15px,3.2vw,54px)}
+header,nav,.bar,.meters,.range,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:0 0 18px}header b{font-size:clamp(24px,2.2vw,35px);letter-spacing:.14em}header span{display:inline-flex;align-items:center;gap:15px}
+header svg{width:42px}small,footer{color:var(--muted);font-size:13px}button,input{font:inherit}button{cursor:pointer;border:1px solid transparent;color:#c5c9e1;background:transparent;border-radius:6px;padding:6px 11px}
+button:hover,button:focus-visible{border-color:var(--tint);color:white}
+nav{gap:2px;background:#191b31;padding:3px;border:1px solid var(--line);border-radius:8px}
+nav button[aria-pressed=true]{background:#e6e2fa;color:#1b1b32;font-weight:650}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:16px}
+figure,aside{margin:0;background:#16172a;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure{display:flex;flex-direction:column}
+#viewport{position:relative;isolation:isolate;flex:1;min-height:clamp(430px,42vw,720px);background:radial-gradient(ellipse at 40% 80%,#494777aa,transparent 68%),linear-gradient(#111730,#282849 48%,#19182f)}
+#world,#sky,#mist,#pins{position:absolute;inset:0;width:100%;height:100%}
+#mist{pointer-events:none}#world{cursor:grab;touch-action:none}#world:active{cursor:grabbing}
+#pins{pointer-events:none}
+#pins button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#0c1023ed;border:1px solid #555879;color:#eaeafb;font-size:13px;white-space:nowrap;font-weight:600;padding:3px 9px;box-shadow:0 3px 15px #14102542}
+#pins button:after{content:"";position:absolute;left:50%;height:13px;width:1px;background:var(--color);top:100%}
+#pins button:before{content:"";width:7px;height:7px;background:var(--color);margin-right:7px;display:inline-block;transform:rotate(45deg)}
+#pins button[aria-pressed=true]{color:var(--color);border-color:var(--color)}
+#pinCount{position:absolute;bottom:10px;right:12px;color:#c7c4e5;font-size:12px;letter-spacing:.08em;pointer-events:none}
+.tools{padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}.tools button{border:1px solid #434463;font-size:13px}
+aside{padding:20px 21px;display:flex;flex-direction:column;gap:15px}
+.centers{display:flex;gap:6px;flex-wrap:wrap}
+.centers button{padding:4px 10px;border:1px solid #414262;font-size:14px}
+.centers button[aria-pressed=true]{color:#151326;background:var(--tint);border-color:var(--tint);font-weight:600}
+h2{font-size:24px;margin:0;color:var(--tint);letter-spacing:.09em}p{margin:5px 0 0;line-height:1.74;font-size:14px;color:#d2d1e3}
+.meters{border-block:1px solid var(--line);padding:11px 0}
+.meters div{display:grid;text-align:center;min-width:26%}
+strong,output{font-variant-numeric:tabular-nums;color:#f3e6ce;font-size:18px}
+input{width:100%;accent-color:var(--tint);margin:5px 0 2px}
+#profile{display:block;width:100%;height:104px}
+.info{border-left:2px solid var(--tint);padding-left:12px}footer{margin-top:12px;flex-wrap:wrap;font-size:12px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;align-items:start}.centers{grid-column:1/-1}.tools{gap:6px}#viewport{min-height:54vw}}
+@media(max-width:650px){header{flex-direction:column;align-items:flex-start;gap:12px}header span{gap:10px}nav{width:100%}nav button{padding:5px 8px;font-size:14px}main{padding:16px 12px}#viewport{min-height:82vw}#pins button{font-size:10px;padding:2px 4px}#pins button:before{width:4px;height:4px;margin-right:4px}aside{display:flex;padding:15px;gap:13px;align-items:stretch}.centers button{font-size:12px;padding:4px 6px}#pinCount{font-size:10px}.tools{padding:8px 10px}.tools small{font-size:12px}.tools button{padding:4px 8px}#profile{height:105px}}
+</style>
+<main>
+<header><span><svg viewBox="0 0 46 42" aria-hidden="true"><path fill="#9de9e0" d="M0 20L32 5L40 10L9 24Z"/><path fill="#7770b6" d="M4 24L20 29L37 16L25 39L16 33L10 37Z"/><path fill="#efcc98" d="M3 8L13 4L8 14ZM35 29L45 25L38 36Z"/></svg><b>失序之域</b><small>七星 · 浮岛勘察图</small></span>
+<nav aria-label="视角"><button aria-pressed="true">群岛全景</button><button>俯瞰</button><button>仰看岛底</button></nav></header>
+<div class="grid">
+<figure>
+<div id="viewport"><canvas id="sky"></canvas><canvas id="world" aria-label="可以拖动旋转的五群系浮岛模型"></canvas><canvas id="mist" aria-hidden="true"></canvas><div id="pins"></div><span id="pinCount"></span></div>
+<div class="tools"><small>拖动旋转 · 点选浮岛查看对应群系</small><div><button id="variant">更换样本</button> <button id="reset">还原</button></div></div>
+</figure>
+<aside>
+<div class="centers" aria-label="选择群系"></div>
+<div><h2 id="name"></h2><p id="desc"></p></div>
+<div class="info"><small>值得绕路的地方</small><p id="pick"></p></div>
+<div class="meters"><div><small>主岛宽度</small><strong id="wide"></strong></div><div><small>岛心高度</small><strong id="alt"></strong></div><div><small>该区岛数</small><strong id="n"></strong></div></div>
+<label><span class="bar">主岛倾角<output id="deg"></output></span><input id="angle" type="range" min="15" max="20" step=".5" value="18"><span class="range"><small>15°</small><small>20°</small></span></label>
+<div><small id="cutLabel"></small><canvas id="profile" aria-label="选中主岛沿上坡方向的剖面"></canvas></div>
+</aside>
+</div>
+<footer><span>设计样片 · 以约 4 格为一个绘制单位，五种群系集中展示，实际间距待世界生成测试。</span><span>世界 Y −64 ～ 319　·　独立坡向与悬空岩层</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), {sin,cos,abs,round,max,min,sqrt,PI}=Math;
+const clamp=(x,a,b)=>max(a,min(b,x));
+const regions=[
+ ['逆雨之地','#8eece7','常年有雨从虚空升向云层。水滴穿过岛缘的石环，聚成可以搭乘的水柱。','循鱼群来处下到岛底，找到集雨池。装满倒流瓶，回到主世界建一部水梯。',-90,-19,33,42,32,-.21,18],
+ ['破碎群岛','#bba8ff','小岛密集，孤零零的门框和铁轨散在不同高度。从上方才能看出它们曾是一座货港。','找断轨下的吊箱，用缚物铁索回收货物。把几座碎岛连成自己的空中货站。',-25,72,28,11,9,2.26,19],
+ ['魔火森林','#ff9cc0','不灭的火沿根须蔓延，枝叶完好。火从地下的树心涌出，颜色越亮，老树越近。','从树冠进空心巨木，或从岩层下方钻进根窟。取火种学习魔火，带回不烧木屋的照明材料。',87,53,33,40,30,2.86,18.5],
+ ['倒转峡谷','#ffcf83','大岛被峡谷撕裂，裂隙之间，树干从岩层向下伸展。站在低处能看到沉甸甸的金色树冠。','沿崖边根须下行，进入倒挂果园。剪取可种在天花板上的幼苗，寻找缝制护甲的韧皮。',-14,-87,44,38,25,.35,17],
+ ['荒原','#e9c091','大孤岛散落在大片空域中。风蚀岩、干涸水道与倾倒的石柱指向内陆。','走进空旷石门下的地下铸厅，熔炼魔法四甲的基材。少数巨岛深处还有魔神的遗址。',87,-80,30,43,30,-2.92,15.5]
+];
+let selected=0, seed=47, yaw=0, pitch=.53, angles=regions.map(r=>r[10]), boxes=[], islands=[], main=[], owner,rand, drawId=0;
+function resetRandom(v){rand=()=>{v=(Math.imul(1664525,v)+1013904223)>>>0;return v/4294967296}}
+function tone(col,k){
+ return (min(255,round((col>>16)*k))<<16)|(min(255,round(((col>>8)&255)*k))<<8)|min(255,round((col&255)*k));
+}
+function box(id,x,y,z,w,h,d,col){boxes.push({id,x,y,z,w,h,d,col})}
+function tree(id,x,y,z){
+ const inverse=id===3,mag=id===2,sign=inverse?-1:1;
+ const h=3+Math.floor(rand()*4),r=1.1+rand()*1.5;
+ box(id,x,y+sign*h/2,z,.9,h,.9,mag?0x583056:0x70485a);
+ const leaves=inverse?0xf0a338:mag?0x58377e:0x268781;
+ for(let k=0;k<3;k++){
+  let w=(k===0?1.6:k===1?2:1.2)*r;
+  box(id,x+(rand()-.5)*.8,y+sign*(h-1+k*1.4),z,w,1.65,w,tone(leaves,.83+rand()*.49));
+ }
+ if(mag){
+  for(let k=-1;k<=1;k++){
+   let a=1+rand()*3;
+   box(id,x+k*.67,y+a/2,z+.56,.62,a,.57,k?0xf94291:0xff9669);
+  }
+ }
+}
+function island(id,x,z,cy,rx,rz,heading,angle,hero){
+ const scale=Math.tan(angle*PI/180), phase=rand()*6.28;
+ const bound=Math.ceil(Math.hypot(rx*cos(heading),rz*sin(heading))*scale);
+ const deep=min(21,Math.ceil(rx*.48)+3);
+ cy=clamp(cy,-16+6+bound+deep+(id===3?11:0),80-6-bound-12);
+ let isl={id,x,z,cy,rx,rz,angle,heading,cols:[],hero};
+ islands.push(isl);if(hero)main[id]=isl;
+ for(let i=-rx;i<=rx;i++)for(let j=-rz;j<=rz;j++){
+  const a=Math.atan2(j,i),r=Math.hypot(i/rx,j/rz);
+  if(r>.92+.048*cos(5*a+phase)+.025*sin(8*a-phase)+.03*rand())continue;
+  if(id===3 && hero && abs(i+3*sin(j*.15))<4+rand())continue;
+  let top=round(cy+scale*(i*cos(heading)+j*sin(heading))+.65*sin(i*.34+phase)*cos(j*.23));
+  let thickness=max(2,round(deep*(1-r*.92)*(.79+rand()*.21)+rand()*1.3));
+  let bottom=top-thickness;
+  let col=[0x4eb39c,0x9080c8,0x86456f,0x968389,0xc19770][id];
+  if(id===0 && sin(i*.34)+cos(j*.26)>.95)col=0x51caf0;
+  if(id===4 && sin(i*.19)+cos(j*.3)>.85)col=0xe9b988;
+  const rock=[0x464361,0x514878,0x452e54,0x60506a,0x715262][id];
+  box(id,x+i,(top+bottom-1)/2,z+j,1,thickness-1,1,tone(rock,.78+.36*rand()));
+  box(id,x+i,top-.5,z+j,1,1,1,tone(col,.86+rand()*.28));
+  isl.cols.push({i,j,top,bottom});
+  if(id===0&&j>rz*.54&&rand()<.022){
+    for(let s=0;s<11;s++){
+      let dy=top-22+s*3+rand();
+      box(id,x+i,dy,z+j+2,.3,.7+rand(),.3,s%3?0x4abfd7:0xb9fcff);
+    }
+  }
+  if(rand()<(id===2?.052:id===0?.012:id===3?.044:0))tree(id,x+i,id===3?bottom:top,z+j);
+  if(id===2&&rand()<.055)box(id,x+i,top+1,z+j,.72,2,.72,rand()<.5?0xff657c:0xdf4dfb);
+  if(id===1&&rand()<.047)box(id,x+i,top+.7,z+j,.6,1.4,.6,0xdac6fd);
+  if(id===4&&rand()<.012)box(id,x+i,top+.6,z+j,1,1+rand()*2,1,0xa57363);
+ }
+ if(id===0 && hero){
+   for(let d=-2;d<=2;d++)for(let v=0;v<2;v++){
+     box(id,x-5+d,cy+8,z+rz+1+v,1,1,1,0xb7c5b4);
+     box(id,x-5+d,cy+8,z+rz-7-v,1,1,1,0xb7c5b4);
+     box(id,x-9-v,cy+8,z+rz-3+d,1,1,1,0xb7c5b4);
+     box(id,x-1+v,cy+8,z+rz-3+d,1,1,1,0xb7c5b4);
+   }
+   for(let dx of [-3,3])for(let dz of [-3,3]) box(id,x-5+dx,cy+8,z+rz-3+dz,1.7,1,1.7,0xfcdca5);
+ }
+ if(id===1){
+   let anchor=isl.cols.find(o=>o.i===0&&o.j===0);
+   if(hero||rx>7){
+     let floor=anchor.bottom-5;
+     for(let dx of [-1,1])box(id,x+dx,floor+2.7,z,.42,6,.42,0xb9a592);
+     box(id,x,floor,z,3.2,1.9,2.3,0xf7a950);
+     box(id,x,floor+.05,z,3.4,.46,2.45,0x704444);
+   }
+ }
+ if(hero && (id===4 || id===1)){
+   let size=id===4?1:.47;
+   for(let side of [-1,1]){
+    box(id,x+side*5*size,cy+5*size,z,2*size,15*size,2*size,0xdbc394);
+    box(id,x+side*4.4*size,cy+12*size,z,4*size,2*size,2.6*size,0xf9dba8);
+   }
+   box(id,x,cy+13.8*size,z,10*size,2*size,2*size,0xe5c393);
+ }
+}
+function build(){
+ boxes=[];islands=[];main=[];
+ regions.forEach((r,id)=>{
+  resetRandom(seed+id*571);
+  island(id,...r.slice(4,10),angles[id],true);
+  let small=id===1?31:id===4?0:4;
+  for(let p=0;p<small;p++){
+   for(let attempt=0;attempt<100;attempt++){
+    let a=rand()*PI*2;
+    let x=round(id===1?-44+(rand()-.5)*167:r[4]+cos(a)*(r[7]+9+18*rand()));
+    let z=round(id===1?67+(rand()-.5)*84:r[5]+sin(a)*(r[8]+9+18*rand()));
+    let radius=round(3+rand()*(id===1?7:5));
+    if(abs(x)+radius>142||abs(z)+radius>118||regions.some(r=>Math.hypot((x-r[4])/(r[7]+radius+4),(z-r[5])/(r[8]+radius+4))<1)||islands.some(o=>Math.hypot((x-o.x)/(o.rx+radius+3),(z-o.z)/(o.rz+radius+3))<1))continue;
+    island(id,x,z,round(r[6]+(rand()-.5)*33),radius,max(3,round(radius*.81)),rand()*6.28,15+rand()*5,false);break;
+   }
+  }
+ });
+}
+
+// CPU orthographic renderer. Per-pixel depth lets the same view show trees above or below a slab.
+function project(){
+ const el=$('world'),w=el.width=el.clientWidth,h=el.height=el.clientHeight;
+ const ctx=el.getContext('2d'),image=ctx.createImageData(w,h),pixels=new Uint32Array(image.data.buffer);
+ const depth=new Float32Array(w*h);depth.fill(-1e6);
+ owner=new Uint8Array(w*h);
+ const s=sin(yaw),c=cos(yaw),p=sin(pitch),q=cos(pitch);
+ const k=min((w-16)/(2*(145*abs(c)+118*abs(s))),(h-20)/(2*abs(p)*(145*abs(s)+118*abs(c))+83*q));
+ const ax=k*c,ay=k*p*s,az=q*s,by=-k*q,bz=p,cx=-k*s,cy=k*p*c,cz=q*c;
+ const at=(x,y,z)=>[w*.5+x*ax+z*cx,h*.51+x*ay+z*cy+(y-32)*by,x*az+y*bz+z*cz];
+ function quad(i,j,d,ux,uy,uz,vx,vy,vz,color,id){
+  let det=ux*vy-vx*uy;
+  if(abs(det)<1e-6)return;
+  const x0=max(0,Math.floor(i+min(ux,0)+min(vx,0))),x1=min(w-1,Math.ceil(i+max(ux,0)+max(vx,0)));
+  const y0=max(0,Math.floor(j+min(uy,0)+min(vy,0))),y1=min(h-1,Math.ceil(j+max(uy,0)+max(vy,0)));
+  const col=0xff000000|((color&255)<<16)|(color&0xff00)|(color>>16);
+  for(let v=y0;v<=y1;v++)for(let u=x0;u<=x1;u++){
+   const a=((u+.5-i)*vy-(v+.5-j)*vx)/det;
+   if(a<0||a>1)continue;
+   const b=((v+.5-j)*ux-(u+.5-i)*uy)/det;
+   if(b<0||b>1)continue;
+   let f=v*w+u, nd=d+a*uz+b*vz;
+   if(nd>=depth[f]){pixels[f]=col;depth[f]=nd;owner[f]=id+1}
+  }
+ }
+ for(const b of boxes){
+   const {x,y,z,id,col}=b;
+   let [i,j,d]=at(x-b.w/2,y-b.h/2,z-b.d/2);
+   const r=ax*b.w,t=ay*b.w,u=az*b.w,m=by*b.h,n=bz*b.h,v=cx*b.d,l=cy*b.d,f=cz*b.d;
+   const lit=id===selected?1.08:.96;
+   quad(i,j+(p>0?m:0),d+(p>0?n:0),r,t,u,v,l,f,tone(col,lit*(p>0?1:.84)),id);
+   quad(i+(c>0?v:0),j+(c>0?l:0),d+(c>0?f:0),r,t,u,0,m,n,tone(col,lit*.86),id);
+   quad(i+(s>0?r:0),j+(s>0?t:0),d+(s>0?u:0),v,l,f,0,m,n,tone(col,lit*.66),id);
+ }
+ ctx.putImageData(image,0,0);
+ const rain=$('mist');
+ rain.width=w;rain.height=h;
+ const rc=rain.getContext('2d'),r=main[0];
+ const drops=[];
+ for(let l=1;l<=115;l++){
+   let rad=l<52?2.7:13.5;
+   let x=r.x-5+sin(l*97)*rad,z=r.z+r.rz-3+cos(l*6.8)*rad;
+   let [i,j,d]=at(x,r.cy,z);
+   drops.push([round(i),j,d,l*.618,l<52?1.05:.65,rad]);
+ }
+ rainFrame=t=>{
+  rc.clearRect(0,0,w,h);
+  for(let [x,j,d,offset,speed,rad] of drops){
+   let a=(offset+t*speed/4400)%1, dy=(a-.5)*56;
+   let y=round(j+dy*by);
+   if(x<0||x>=w||y<0||y>=h||depth[x+y*w]>d+dy*bz)continue;
+   rc.fillStyle=rad<3?'#aafffc':'#66d4ff';
+   rc.globalAlpha=min(1,a*6,(1-a)*6)*(rad<3?.92:.62);
+   rc.fillRect(x,y,k>2.5?2:1,max(1,round(k*q*1.4)));
+  }
+ };
+ rainFrame(performance.now());
+ const places=[];
+ main.forEach((b,id)=>{
+  const pin=$('pins').children[id];
+  let [i,j]=at(b.x,b.cy,b.z);
+  const pw=pin.offsetWidth;
+  i=clamp(i,pw/2+6,w-pw/2-6);j=clamp(j-20,34,h-34);
+  let n=0;
+  while(n++<6 && places.some(pt=>abs(pt[0]-i)<(pt[2]+pw)/2+4 && abs(pt[1]-j)<36))j+=j>h*.64?-38:38;
+  places.push([i,j,pw]);
+  pin.style.left=i+'px';pin.style.top=clamp(j,34,h-27)+'px';
+ });
+}
+let rainFrame, last=0;
+function animate(t){
+ if(rainFrame && t-last>=42){rainFrame(t);last=t}
+ if(!motion.matches)requestAnimationFrame(animate);
+}
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+motion.onchange=()=>{if(!motion.matches)requestAnimationFrame(animate)};
+requestAnimationFrame(animate);
+function sky(){
+ const el=$('sky'),w=el.width=el.clientWidth,h=el.height=el.clientHeight,c=el.getContext('2d');
+ resetRandom(81);
+ for(let i=0;i<370;i++){
+  const d=rand()<.08?2:1;
+  c.fillStyle='rgba(205,215,255,'+(.09+.48*rand())+')';c.fillRect(rand()*w,rand()*h,d,d)
+ }
+ for(let i=0;i<86;i++){
+  const x=rand()*w,y=rand()*h,r=1+rand()*4;
+  c.fillStyle='#998cc32b';c.fillRect(x,y,r,r)
+ }
+}
+function profile(){
+ const {rx,rz,cy,heading,cols}=main[selected],el=$('profile'),c=el.getContext('2d');
+ const w=el.width=el.clientWidth*2,h=el.height=el.clientHeight*2;
+ let samples=cols.filter(o=>abs(o.i*sin(heading)-o.j*cos(heading))<=.75).map(o=>({...o,u:o.i*cos(heading)+o.j*sin(heading)})).sort((a,b)=>a.u-b.u);
+ let left=samples[0].u-1,right=samples[samples.length-1].u+1;
+ let top=max(...samples.map(o=>o.top)),bottom=min(...samples.map(o=>o.bottom));
+ let k=min((w-26)/(right-left),(h-24)/(top-bottom));
+ const X=u=>w/2+(u-(left+right)/2)*k,Y=v=>h/2-(v-(top+bottom)/2)*k;
+ c.fillStyle='#20223d';c.fillRect(0,0,w,h);
+ c.fillStyle='#3a3a53';
+ for(let y=cy-24;y<=cy+24;y+=8)c.fillRect(0,Y(y),w,1);
+ for(let o of samples){
+   c.fillStyle='#504773';c.fillRect(X(o.u-.65),Y(o.top),k*1.32,k*(o.top-o.bottom));
+   c.fillStyle=regions[selected][1];c.fillRect(X(o.u-.65),Y(o.top),k*1.32,max(k,3))
+ }
+ $('cutLabel').textContent='主岛顺坡剖面　·　岩层 Y '+bottom*4+' ～ '+top*4;
+}
+function refresh(rebuild=false){
+ if(rebuild)build();
+ const r=regions[selected],b=main[selected];
+ document.documentElement.style.setProperty('--tint',r[1]);
+ $('name').textContent=r[0];$('desc').textContent=r[2];$('pick').textContent=r[3];
+ $('wide').textContent=(max(...b.cols.map(o=>o.i))-min(...b.cols.map(o=>o.i))+1)*4+' 格';$('alt').textContent='Y '+b.cy*4;$('n').textContent=islands.filter(v=>v.id===selected).length+' 座';
+ $('deg').textContent=angles[selected]+'°';$('angle').value=angles[selected];
+ $('pinCount').textContent=islands.length+' 座浮岛　/　样本 '+seed;
+ for(let el of document.querySelectorAll('[data-region]'))el.setAttribute('aria-pressed',+el.dataset.region===selected);
+ profile();render();
+}
+function render(){if(!drawId)drawId=requestAnimationFrame(()=>{project();drawId=0})}
+function select(i){selected=i;refresh()}
+regions.forEach(([name,color],i)=>{
+ for(let panel of [$('pins'),document.querySelector('.centers')]){
+   const el=document.createElement('button');el.textContent=name;el.dataset.region=i;
+   el.style.setProperty('--color',color);el.onclick=()=>select(i);panel.append(el);
+ }
+});
+const views=[...document.querySelectorAll('nav button')];
+function view(i){yaw=[0,0,-.15][i];pitch=[.53,1.46,-.50][i];views.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));render()}
+views.forEach((b,i)=>b.onclick=()=>view(i));
+$('angle').oninput=e=>{angles[selected]=+e.target.value;refresh(true)};
+$('reset').onclick=()=>{seed=47;selected=0;angles=regions.map(r=>r[10]);view(0);refresh(true)};
+$('variant').onclick=()=>{seed+=37;refresh(true)};
+let drag;
+$('world').onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];e.target.setPointerCapture(e.pointerId)};
+$('world').onpointermove=e=>{
+ if(!drag)return;
+ const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
+ if(abs(dx)+abs(dy)<4)return;
+ yaw=drag[2]+dx*.008;pitch=clamp(drag[3]+dy*.007,-1.4,1.54);
+ views.forEach(b=>b.setAttribute('aria-pressed',false));render();
+};
+$('world').onpointerup=e=>{
+ if(drag && abs(e.clientX-drag[0])+abs(e.clientY-drag[1])<4){
+  let i=owner[Math.floor(e.offsetY)*e.target.width+Math.floor(e.offsetX)]-1;
+  if(i>=0)select(i);
+ }
+ drag=null;
+};
+$('world').onlostpointercapture=()=>drag=null;
+window.addEventListener('resize',()=>{sky();profile();render()});
+sky();refresh(true);
+</script></html>

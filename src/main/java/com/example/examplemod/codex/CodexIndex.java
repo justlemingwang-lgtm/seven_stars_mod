@@ -121,6 +121,7 @@ public final class CodexIndex {
             new Chapter(5, "stage5.dragon", "red_scale", List.of(
                     topic("blazing_nest"), topic("nest_traps"), topic("red_boss"), topic("fetter"),
                     craft("dragon_clasp"), craft("dragon_fetter"), craft("red_cleaver"),
+                    craft("blazing_stone"), topic("disorder"),
                     skill("red_bite"),skill("red_rush"),skill("red_crash"))),
             new Chapter(5, "stage5.sun", "corona_core", List.of(
                     topic("sun_hall"), topic("sun_trial"), skill("radiant_wave"),

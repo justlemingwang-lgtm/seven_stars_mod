@@ -1,0 +1,14 @@
+{
+  "multipart": [
+    {"when": {"warped": "false", "facing": "down"}, "apply": [{"model": "minecraft:block/fire_floor0"}, {"model": "minecraft:block/fire_floor1"}]},
+    {"when": {"warped": "false", "facing": "down|north"}, "apply": [{"model": "minecraft:block/fire_side0"}, {"model": "minecraft:block/fire_side1"}, {"model": "minecraft:block/fire_side_alt0"}, {"model": "minecraft:block/fire_side_alt1"}]},
+    {"when": {"warped": "false", "facing": "down|east"}, "apply": [{"model": "minecraft:block/fire_side0", "y": 90}, {"model": "minecraft:block/fire_side1", "y": 90}, {"model": "minecraft:block/fire_side_alt0", "y": 90}, {"model": "minecraft:block/fire_side_alt1", "y": 90}]},
+    {"when": {"warped": "false", "facing": "down|south"}, "apply": [{"model": "minecraft:block/fire_side0", "y": 180}, {"model": "minecraft:block/fire_side1", "y": 180}, {"model": "minecraft:block/fire_side_alt0", "y": 180}, {"model": "minecraft:block/fire_side_alt1", "y": 180}]},
+    {"when": {"warped": "false", "facing": "down|west"}, "apply": [{"model": "minecraft:block/fire_side0", "y": 270}, {"model": "minecraft:block/fire_side1", "y": 270}, {"model": "minecraft:block/fire_side_alt0", "y": 270}, {"model": "minecraft:block/fire_side_alt1", "y": 270}]},
+    {"when": {"warped": "true", "facing": "down"}, "apply": [{"model": "minecraft:block/soul_fire_floor0"}, {"model": "minecraft:block/soul_fire_floor1"}]},
+    {"when": {"warped": "true", "facing": "down|north"}, "apply": [{"model": "minecraft:block/soul_fire_side0"}, {"model": "minecraft:block/soul_fire_side1"}, {"model": "minecraft:block/soul_fire_side_alt0"}, {"model": "minecraft:block/soul_fire_side_alt1"}]},
+    {"when": {"warped": "true", "facing": "down|east"}, "apply": [{"model": "minecraft:block/soul_fire_side0", "y": 90}, {"model": "minecraft:block/soul_fire_side1", "y": 90}, {"model": "minecraft:block/soul_fire_side_alt0", "y": 90}, {"model": "minecraft:block/soul_fire_side_alt1", "y": 90}]},
+    {"when": {"warped": "true", "facing": "down|south"}, "apply": [{"model": "minecraft:block/soul_fire_side0", "y": 180}, {"model": "minecraft:block/soul_fire_side1", "y": 180}, {"model": "minecraft:block/soul_fire_side_alt0", "y": 180}, {"model": "minecraft:block/soul_fire_side_alt1", "y": 180}]},
+    {"when": {"warped": "true", "facing": "down|west"}, "apply": [{"model": "minecraft:block/soul_fire_side0", "y": 270}, {"model": "minecraft:block/soul_fire_side1", "y": 270}, {"model": "minecraft:block/soul_fire_side_alt0", "y": 270}, {"model": "minecraft:block/soul_fire_side_alt1", "y": 270}]}
+  ]
+}

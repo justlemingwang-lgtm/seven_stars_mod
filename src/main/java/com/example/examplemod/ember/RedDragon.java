@@ -27,7 +27,7 @@ public final class RedDragon extends Monster {
     public enum Move {
         IDLE(0), RISE(120), CLAW(24), BITE(30), BREATH(78), TAIL(47), DIVE(52),
         RIFT(43), NOVA(154), MOLT(80), LOCKED(148), STUN(80),
-        RETREAT(14), AIR_BREATH(56), QUILL(35);
+        RETREAT(14), AIR_BREATH(56), QUILL(35), STOMP(37);
         public final int length;
         Move(int length){this.length=length;}
     }
@@ -40,7 +40,9 @@ public final class RedDragon extends Monster {
     private final Map<UUID,Integer> hits=new HashMap<>();
     private boolean summoned,used,initialized;
     private final NestMovement movement = new NestMovement(this);
-    private int wait,ward,flightCD,novaCD,spellCD,combo,meleeCount;
+    public static final int STOMP_IMPACT=17;
+    private static final double STOMP_RADIUS=4.75;
+    private int wait,ward,flightCD,novaCD,spellCD,stompCD,combo,meleeCount;
     private double lunge, lift;
     private UUID focus;
     private boolean quillSpent;
@@ -160,6 +162,13 @@ public final class RedDragon extends Monster {
         var part=parts[i];var was=part.position();
         part.setPos(at);part.xo=was.x;part.yo=was.y;part.zo=was.z;
     }
+    // Shared by the animated shoulders and the multipart head hit box.
+    public static double stompRise(double t){
+        return Math.max(0,Math.min(1,Math.min(t/11,(STOMP_IMPACT-t)/4)));
+    }
+    public static double stompImpact(double t){
+        return Math.max(0,Math.min((t-STOMP_IMPACT+2)/2,1-(t-STOMP_IMPACT)/10));
+    }
     public static double tailAngle(Move m,double t){
         if(m!=Move.TAIL)return .09*Math.sin(t*.13);
         if(t<27)return -1.34*t/27;
@@ -191,6 +200,7 @@ public final class RedDragon extends Monster {
         double head=move()==Move.LOCKED||move()==Move.STUN?.12:1.98;
         if(move()==Move.AIR_BREATH)head-=1.65*airLift(clock());
         if(move()==Move.RETREAT)head+=.72*retreatLift(clock());
+        if(move()==Move.STOMP)head+=1.88*stompRise(clock())-.8*stompImpact(clock());
         segment(0,position().add(f.scale(1.89)).add(neck.scale(2.1)).add(0,head,0));
         var hip=position().subtract(f.scale(1.94));
         segment(1,hip.subtract(tail.scale(1.65)).add(0,1,0));
@@ -204,6 +214,7 @@ public final class RedDragon extends Monster {
         if(flightCD>0)flightCD--;
         if(novaCD>0)novaCD--;
         if(spellCD>0)spellCD--;
+        if(stompCD>0)stompCD--;
         if(wait>0)wait--;
         var center=Vec3.atBottomCenterOf(home().above());
         if(position().distanceToSqr(center)>43*43 || getY()<home().getY()-9){
@@ -244,6 +255,16 @@ public final class RedDragon extends Monster {
         if(phase()==3 && novaCD==0 && levelStrike && dist<23 && QiManager.consumeQi(this,60)){
             face(victim);
             novaCD=720;combo=0;change(Move.NOVA);return;
+        }
+        if(stompCD==0 && combo==0 && visible && Math.abs(diff.y)<1.25
+                && dist<=(meleeCount==0?3.5:STOMP_RADIUS)){
+            face(victim);
+            stompCD=120;
+            meleeCount++;
+            lunge=0;
+            change(Move.STOMP);
+            playSound(SoundEvents.RAVAGER_AMBIENT,1.2f,.65f);
+            return;
         }
         if(phase()>=2 && levelStrike && diff.y<.86 && dist<8 && diff.normalize().dot(forward())<-.35){
             bearing=getYRot();
@@ -453,6 +474,13 @@ public final class RedDragon extends Monster {
             if(t%12==0)SkillEffectEntity.at(l,Art.CINDER,position(),3+t%5,0);
             if(t==m.length-12)playSound(SoundEvents.ENDER_DRAGON_GROWL,1,.63f);
         }
+        if(m==Move.STOMP){
+            if(t<STOMP_IMPACT && t%5==1)SkillEffectEntity.at(l,Art.EMBER_MARK,position(),STOMP_RADIUS,0);
+            if(t==STOMP_IMPACT){
+                SkillEffectEntity.at(l,Art.RED_SLAM,position(),STOMP_RADIUS,0);
+                playSound(SoundEvents.ANVIL_LAND,1.6f,.54f);
+            }
+        }
         if(m==Move.CLAW && t==13 || m==Move.BITE && t==17)
             SkillEffectEntity.beam(this,m==Move.BITE?Art.JAWS:Art.MAW,position().add(0,1.4,0),position().add(f.scale(6)).add(0,1.4,0));
         if(m==Move.TAIL && t<27 && t%6==0)SkillEffectEntity.at(l,Art.EMBER_MARK,position(),8,t);
@@ -476,6 +504,11 @@ public final class RedDragon extends Monster {
             Vec3 v=p.position().subtract(position());
             double d=v.horizontalDistance(),dot=f.dot(v.multiply(1,0,1).normalize());
             if(Math.abs(v.y)>4.5||!hasLineOfSight(p))continue;
+            // No lunge, forced knockback or ranged follow-up. Jumping clears the shock.
+            if(m==Move.STOMP){
+                if(t==STOMP_IMPACT && d<=STOMP_RADIUS && v.y>=-1.25 && v.y<.86)hit(p,14);
+                continue;
+            }
             boolean connected=switch(m){
                 case CLAW -> t==13 && d<=5.5 && dot>0 && hit(p,12);
                 case BITE -> t==17 && d<=6.8 && dot>.59 && hit(p,16);
@@ -537,6 +570,7 @@ public final class RedDragon extends Monster {
         super.addAdditionalSaveData(n);n.putLong("Nest",home().asLong());n.putBoolean("Wild",!summoned);
         n.putBoolean("LockedOnce",used);n.putInt("Stage",phase());n.putInt("Ward",ward);
         n.putInt("FlightCD",flightCD);n.putInt("NovaCD",novaCD);n.putFloat("Bearing",bearing);
+        n.putInt("StompCD",stompCD);n.putInt("MeleeCount",meleeCount);
         n.putInt("SpellCD",spellCD);n.putDouble("Lunge",lunge);
         if(focus!=null)n.putUUID("Focus",focus);
         n.putDouble("Lift",lift);n.putBoolean("QuillSpent",quillSpent);
@@ -550,6 +584,7 @@ public final class RedDragon extends Monster {
         initialized=true;summoned=!n.getBoolean("Wild");entityData.set(HOME,BlockPos.of(n.getLong("Nest")));
         used=n.getBoolean("LockedOnce");entityData.set(STAGE,Math.max(1,n.getInt("Stage")));
         ward=n.getInt("Ward");flightCD=n.getInt("FlightCD");novaCD=n.getInt("NovaCD");
+        stompCD=n.getInt("StompCD");meleeCount=n.getInt("MeleeCount");
         spellCD=n.getInt("SpellCD");lunge=n.getDouble("Lunge");
         bearing=n.getFloat("Bearing");launch=loadPoint(n,"Launch");landing=loadPoint(n,"Land");
         lift=n.getDouble("Lift");quillSpent=n.getBoolean("QuillSpent");

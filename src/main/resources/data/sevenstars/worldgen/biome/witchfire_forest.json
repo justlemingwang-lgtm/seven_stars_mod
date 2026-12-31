@@ -1,0 +1,35 @@
+{
+  "has_precipitation": false,
+  "temperature": 1.5,
+  "downfall": 0,
+  "effects": {
+    "fog_color": 10376572,
+    "sky_color": 7878769,
+    "water_color": 10240644,
+    "water_fog_color": 1589339,
+    "grass_color": 7878478,
+    "foliage_color": 6238815,
+    "particle": {
+      "options": {
+        "type": "minecraft:crimson_spore"
+      },
+      "probability": 0.0008
+    }
+  },
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "spawners": {},
+  "spawn_costs": {}
+}

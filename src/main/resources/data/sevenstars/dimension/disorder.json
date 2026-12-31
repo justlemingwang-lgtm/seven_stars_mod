@@ -1,0 +1,15 @@
+{
+  "type": "sevenstars:disorder",
+  "generator": {
+    "type": "sevenstars:islands",
+    "biomes": {
+      "life": "sevenstars:isle_of_life",
+      "rain": "sevenstars:reverse_rain",
+      "shards": "sevenstars:shattered_isles",
+      "fire": "sevenstars:witchfire_forest",
+      "canyon": "sevenstars:inverted_canyon",
+      "waste": "sevenstars:desolate_isle",
+      "void": "sevenstars:disorder_void"
+    }
+  }
+}
