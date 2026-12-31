@@ -87,7 +87,7 @@ public final class ArmorInlayLayer<T extends LivingEntity>
         for (EquipmentSlot slot : SLOTS) {
             var stack = wearer.getItemBySlot(slot);
             if (!(stack.getItem() instanceof ArmorItem armor) || armor.getEquipmentSlot() != slot
-                    || !(armor.getMaterial() instanceof Metal metal)) continue;
+                    || !(armor.getMaterial() instanceof Metal metal) || metal == Metal.MAGE) continue;
             boolean leggings = slot == EquipmentSlot.LEGS;
             HumanoidModel<T> model = leggings ? inner : outer;
             getParentModel().copyPropertiesTo(model);

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "sevenstars:block/mana_fruit_0"
+    },
+    "age=1": {
+      "model": "sevenstars:block/mana_fruit_1"
+    },
+    "age=2": {
+      "model": "sevenstars:block/mana_fruit_2"
+    },
+    "age=3": {
+      "model": "sevenstars:block/mana_fruit_3"
+    }
+  }
+}

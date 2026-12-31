@@ -351,6 +351,8 @@ public class SkillManager {
         // The boss records contributors from the source. Keep the other spells' knockback unchanged.
         var source = target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.light.LightMob
                 ? caster.damageSources().indirectMagic(caster, caster) : caster.damageSources().magic();
+        // Unattributed magic cannot be traced to its caster in LivingHurtEvent.
+        if (source.getEntity() == null && com.example.examplemod.hunt.WanderingMage.fullSet(caster)) damage *= 1.2F;
         return hurtWithExplicitQi(target, source, AdvancedSkillStateManager.applyHoundMarkBonus(caster, target, damage));
     }
 

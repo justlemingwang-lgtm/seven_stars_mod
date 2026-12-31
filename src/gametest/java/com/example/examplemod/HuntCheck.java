@@ -4,6 +4,8 @@ import com.example.examplemod.block.SoulCalmingLampBlock;
 import com.example.examplemod.event.Stage2RaidEvents;
 import com.example.examplemod.hunt.*;
 import com.example.examplemod.registry.*;
+import com.example.examplemod.skill.SevenStarScrollHelper;
+import com.example.examplemod.qi.QiManager;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
@@ -25,6 +27,84 @@ public class HuntCheck {
         p.moveTo(t.absolutePos(new BlockPos(3,2,3)),0,0);
         return p;
     }
+    @GameTest(template="spellcheck")
+    public static void scrollPage(GameTestHelper t) {
+        var l=t.getLevel();
+        var scroll=new ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
+        int base=SevenStarScrollHelper.getSlotCount(scroll);
+        SevenStarScrollHelper.setSkill(scroll,0,"light_wave");
+        scroll.setHoverName(net.minecraft.network.chat.Component.literal("Preserve me"));
+        var grid=new net.minecraft.world.SimpleContainer(new ItemStack(Hunt.PAGE.get()),scroll,
+                new ItemStack(ModItems.QI_CRYSTAL_SHARD.get()));
+        var recipe=l.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMITHING,grid,l).orElseThrow();
+        var upgraded=recipe.assemble(grid,l.registryAccess());
+        t.assertTrue(SevenStarScrollHelper.getSlotCount(upgraded)==base+1
+                && !SevenStarScrollHelper.extended(scroll) && "light_wave".equals(SevenStarScrollHelper.getSkill(upgraded,0))
+                && upgraded.getHoverName().getString().equals("Preserve me"),"Smithing lost data");
+        SevenStarScrollHelper.setSkill(upgraded,base,"chop");
+        grid.setItem(1,upgraded);
+        t.assertTrue(!recipe.matches(grid,l) && "chop".equals(SevenStarScrollHelper.getSkill(upgraded,base)),"Extra slot");
+        t.succeed();
+    }
+
+    @GameTest(template="spellcheck")
+    public static void mageStock(GameTestHelper t) {
+        var mage=Hunt.MAGE.get().create(t.getLevel());
+        mage.setUUID(new UUID(0,1));
+        var customer=player(t);
+        var novice=player(t);
+        mage.prepareOffers(customer);
+        int stock=mage.getOffers().size();
+        t.assertTrue(stock==8,"Basic stock");
+        Stage2RaidEvents.unlock(customer);
+        customer.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG)
+                .putBoolean("sevenstars_azure_dragon_reward",true);
+        mage.prepareOffers(customer);
+        t.assertTrue(mage.getOffers().size()==stock+1,"Dragon reward");
+        mage.prepareOffers(novice);
+        t.assertTrue(mage.getOffers().size()==stock,"Novice saw armor");
+        mage.prepareOffers(customer);
+        mage.notifyTrade(mage.getOffers().get(stock));
+        mage.prepareOffers(customer);
+        t.assertTrue(mage.getOffers().size()==stock,"Infinite stock");
+        t.succeed();
+    }
+
+    @GameTest(template="spellcheck")
+    public static void mageSetAndFruit(GameTestHelper t) {
+        var p=player(t);
+        var l=t.getLevel();
+        QiManager.setMaxQi(p,100,true);
+        new ItemStack(Hunt.FRUIT.get()).finishUsingItem(l,p);
+        QiManager.syncGolden(p);
+        t.assertTrue(QiManager.getMaxQi(p)==120,"Magic Fruit");
+        p.removeEffect(ModEffects.MANA_FRUIT.get());
+        QiManager.syncGolden(p);
+        t.assertTrue(QiManager.getMaxQi(p)==100,"Fruit expiration");
+        for(var type:net.minecraft.world.item.ArmorItem.Type.values()) {
+            var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sevenstars","mage_"+type.getName()));
+            p.setItemSlot(type.getSlot(),new ItemStack(item));
+        }
+        var foe=Hunt.CULTIST.get().create(l);
+        var hit=new net.minecraftforge.event.entity.living.LivingHurtEvent(foe,p.damageSources().indirectMagic(p,p),10);
+        WanderingMage.magic(hit);
+        t.assertTrue(hit.getAmount()==12,"Mage damage");
+        var magic=new net.minecraftforge.event.entity.living.LivingHurtEvent(p,p.damageSources().magic(),10);
+        WanderingMage.magic(magic);
+        t.assertTrue(magic.getAmount()==7,"Mage resistance");
+        var normal=new net.minecraftforge.event.entity.living.LivingHurtEvent(p,p.damageSources().mobAttack(foe),10);
+        WanderingMage.magic(normal);
+        t.assertTrue(normal.getAmount()==10,"Physical damage");
+        var pos=t.absolutePos(new BlockPos(3,2,3));
+        var bush=Hunt.BUSH.get();
+        l.setBlockAndUpdate(pos.below(),net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        l.setBlockAndUpdate(pos,bush.defaultBlockState().setValue(ManaBush.AGE,3));
+        bush.use(l.getBlockState(pos),l,pos,p,InteractionHand.MAIN_HAND,null);
+        t.assertTrue(l.getBlockState(pos).getValue(ManaBush.AGE)==1,"Bush harvest");
+        t.succeed();
+    }
+
     @GameTest(template="spellcheck")
     public static void huntGate(GameTestHelper t) {
         var p=player(t);

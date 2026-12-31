@@ -53,7 +53,8 @@ public final class Workshop {
 
     public enum Metal implements ArmorMaterial {
         AZURE("azure_scale", 50, 4, 9, 7, 4, 4, .12F, SCALE),
-        STEEL_ARMOR("magic_steel", 42, 3, 9, 7, 3, 3, .08F, STEEL);
+        STEEL_ARMOR("magic_steel", 42, 3, 9, 7, 3, 3, .08F, STEEL),
+        MAGE("mage", 28, 2, 5, 4, 2, 1, 0, com.example.examplemod.registry.ModItems.ANCIENT_CLOTH);
 
         public final String id;
         final int durability, head, chest, legs, feet;
@@ -100,6 +101,10 @@ public final class Workshop {
 
     public static void register(IEventBus bus) {
         for (Metal metal : Metal.values()) for (ArmorItem.Type type : ArmorItem.Type.values()) {
+            if (metal == Metal.MAGE) {
+                ITEMS.register("mage_" + type.getName(), () -> new ArmorItem(metal,type,new Item.Properties()));
+                continue;
+            }
             ITEMS.register(metal.id + "_" + type.getName(), () ->
                     new TintedIronArmorItem(metal, type, new Item.Properties().fireResistant(),
                             metal == Metal.AZURE ? 0x58F3DC : 0xC4BCFF));

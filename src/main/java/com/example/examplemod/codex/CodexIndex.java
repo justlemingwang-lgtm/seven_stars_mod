@@ -29,7 +29,7 @@ public final class CodexIndex {
                     craft("qi_crystal_bricks"), craft("qi_crystal_lamp"))),
             new Chapter(0, "stage0.spellcasting", "seven_star_scroll", List.of(
                     topic("scrolls"), craft("writing_table"),
-                    topic("copy"), topic("controls"))),
+                    topic("copy"), topic("controls"), topic("wandering_mage"), craft("extend_scroll"), topic("mage_set"))),
             new Chapter(0, "stage0.basic_spells", "light_wave_scroll", List.of(
                     skill("light_wave"), write("light_wave"),
                     skill("seven_star"), write("seven_star"),

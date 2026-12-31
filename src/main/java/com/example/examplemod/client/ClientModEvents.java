@@ -56,6 +56,11 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.CHAIN_POST.get(), ChainPostRenderer::new);
         com.example.examplemod.light.LightRenderer.register(event);
         event.registerEntityRenderer(ModEntities.ARBITER.get(), com.example.examplemod.balance.ArbiterRenderer::new);
+        event.registerEntityRenderer(Hunt.MAGE.get(), c -> new net.minecraft.client.renderer.entity.WanderingTraderRenderer(c) {
+            @Override public net.minecraft.resources.ResourceLocation getTextureLocation(net.minecraft.world.entity.npc.WanderingTrader entity) {
+                return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sevenstars","textures/entity/wandering_mage.png");
+            }
+        });
         event.registerEntityRenderer(Hunt.GOLEM.get(), com.example.examplemod.client.renderer.SpellGolemRenderer::new);
         event.registerEntityRenderer(Hunt.WARLOCK.get(), c->new SimpleMobRenderers<>(c,Rig.WARLOCK));
         event.registerEntityRenderer(Hunt.APPRENTICE.get(), c->new SimpleMobRenderers<>(c,Rig.APPRENTICE));

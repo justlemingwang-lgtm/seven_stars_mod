@@ -137,6 +137,9 @@ final class CodexPages {
         }
         if (recipe instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe smith) {
             var slots = switch (smith.getId().getPath()) {
+                case "extend_scroll" -> List.of(new ItemStack(com.example.examplemod.hunt.Hunt.PAGE.get()),
+                        new ItemStack(com.example.examplemod.registry.ModItems.SEVEN_STAR_SCROLL.get()),
+                        new ItemStack(com.example.examplemod.registry.ModItems.QI_CRYSTAL_SHARD.get()));
                 case "winch_crossbow" -> List.of(new ItemStack(com.example.examplemod.balance.Road.HOOK.get()),
                         new ItemStack(Items.CROSSBOW),new ItemStack(com.example.examplemod.workshop.Workshop.COIL.get()));
                 case "ferry_boots" -> List.of(new ItemStack(com.example.examplemod.balance.Road.SHORE.get()),

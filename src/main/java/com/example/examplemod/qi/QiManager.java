@@ -91,6 +91,7 @@ public class QiManager {
             boolean steel = com.example.examplemod.workshop.Workshop.steelSet(player)
                     && !com.example.examplemod.stage3.ArmorDisableManager.isArmorDisabled(player);
             boolean changed = data.setSteel(steel);
+            changed |= data.setFruit(player.hasEffect(com.example.examplemod.registry.ModEffects.MANA_FRUIT.get()));
             if (data.setGolden(active) || changed) syncChanged(player);
         });
     }

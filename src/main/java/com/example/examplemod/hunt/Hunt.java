@@ -15,6 +15,17 @@ public final class Hunt {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS,"sevenstars");
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS,"sevenstars");
 
+    private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPES =
+            DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS,"sevenstars");
+    public static final RegistryObject<ScrollUpgrade.Codec> UPGRADE = RECIPES.register("extend_scroll",ScrollUpgrade.Codec::new);
+    public static final RegistryObject<EntityType<WanderingMage>> MAGE = TYPES.register("wandering_mage",()->
+            EntityType.Builder.of(WanderingMage::new,MobCategory.CREATURE).sized(.6F,1.95F).clientTrackingRange(10).build("wandering_mage"));
+    public static final RegistryObject<ManaBush> BUSH = BLOCKS.register("mana_fruit_bush",ManaBush::new);
+    public static final RegistryObject<Item> FRUIT = ITEMS.register("mana_fruit",()->new ItemNameBlockItem(BUSH.get(),
+            new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationMod(.35F)
+            .alwaysEat().effect(()->new net.minecraft.world.effect.MobEffectInstance(ModEffects.MANA_FRUIT.get(),3600),1).build())));
+    public static final RegistryObject<Item> PAGE = ITEMS.register("scroll_page_1",()->new Item(new Item.Properties().rarity(Rarity.RARE)));
+
     public static final RegistryObject<EntityType<Hunter>> WARLOCK = hunter("hunt_warlock",0x752425,0xe3b552);
     public static final RegistryObject<EntityType<Hunter>> APPRENTICE = hunter("spell_apprentice",0x234765,0x85deee);
     public static final RegistryObject<EntityType<Hunter>> CULTIST = hunter("demon_cultist",0x30242b,0xff6134);
@@ -44,6 +55,8 @@ public final class Hunt {
 
     public static void init(IEventBus bus) {
         ITEMS.register("spell_golem_spawn_egg",()->new ForgeSpawnEggItem(GOLEM,0x587480,0x5ff2e2,new Item.Properties()));
+        ITEMS.register("wandering_mage_spawn_egg",()->new ForgeSpawnEggItem(MAGE,0x3e326d,0x61ebdc,new Item.Properties()));
+        RECIPES.register(bus);
         TYPES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
@@ -52,6 +65,7 @@ public final class Hunt {
     private static void attributes(EntityAttributeCreationEvent e) {
         for(var type:java.util.List.of(WARLOCK,APPRENTICE,CULTIST,MIRAGE,DOG))
             e.put(type.get(),Hunter.attributes(type.get()).build());
+        e.put(MAGE.get(),net.minecraft.world.entity.npc.AbstractVillager.createMobAttributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED,.5).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,36).build());
         e.put(GOLEM.get(),SpellGolem.attributes().build());
     }
     public static void tab(CreativeModeTab.Output out) {

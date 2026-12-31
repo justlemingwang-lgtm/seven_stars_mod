@@ -6,7 +6,7 @@ import net.minecraft.util.Mth;
 
 public class QiData implements IQiData {
     private int currentQi = Config.getMaxQiDefaultInt();
-    private boolean golden, steel;
+    private boolean golden, steel, fruit;
     private int maxQi = Config.getMaxQiDefaultInt();
 
     @Override
@@ -17,7 +17,15 @@ public class QiData implements IQiData {
     @Override
     public int getMaxQi() {
         long equipped = steel ? maxQi * 6L / 5 : maxQi;
+        if (fruit) equipped = equipped * 6L / 5;
         return (int) Math.min(Integer.MAX_VALUE, golden ? equipped + equipped / 2 : equipped);
+    }
+
+    @Override public boolean setFruit(boolean active) {
+        if (fruit == active) return false;
+        fruit = active;
+        setQi(currentQi);
+        return true;
     }
 
     @Override public boolean setSteel(boolean active) {
@@ -79,6 +87,7 @@ public class QiData implements IQiData {
         tag.putInt("maxQi", maxQi);
         tag.putBoolean("golden", golden);
         tag.putBoolean("steel", steel);
+        tag.putBoolean("fruit", fruit);
         return tag;
     }
 
@@ -90,6 +99,7 @@ public class QiData implements IQiData {
         }
         golden = tag.getBoolean("golden");
         steel = tag.getBoolean("steel");
+        fruit = tag.getBoolean("fruit");
         setQi(tag.contains("currentQi") ? tag.getInt("currentQi") : maxQi);
     }
 }

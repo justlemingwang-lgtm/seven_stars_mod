@@ -45,8 +45,14 @@ public class SevenStarScrollHelper {
 
     private static final String SKILLS_TAG = "SevenStarSkills";
 
+    public static final String EXTENDED = "SevenStarsExtraSlot";
+
+    public static boolean extended(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getBoolean(EXTENDED);
+    }
+
     public static int getSlotCount(ItemStack stack) {
-        return stack.is(ModItems.SEVEN_STAR_SCROLL.get()) ? Config.sevenStarScrollBaseSlots : 0;
+        return stack.is(ModItems.SEVEN_STAR_SCROLL.get()) ? Config.sevenStarScrollBaseSlots + (extended(stack) ? 1 : 0) : 0;
     }
 
     public static List<String> getSkills(ItemStack stack) {
