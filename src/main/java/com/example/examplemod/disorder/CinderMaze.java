@@ -79,7 +79,10 @@ public final class CinderMaze {
             if(this!=RETURN.get()&&this!=TRIAL.get())return InteractionResult.PASS;
             if(player instanceof ServerPlayer sp){
                 var h=at(sp);
-                if(h!=null)h.leave(sp);
+                if(h!=null){
+                    if(this==TRIAL.get())h.trial.start(sp);
+                    else h.leave(sp);
+                }
             }
             return InteractionResult.SUCCESS;
         }
@@ -116,6 +119,7 @@ public final class CinderMaze {
         }
     }
     static final class Heart extends BlockEntity {
+        final FlameTrial trial=new FlameTrial(this);
         private static final TicketType<BlockPos> ACTIVE=TicketType.create("sevenstars:mirage",Vec3i::compareTo,140);
         private boolean active;
         private long lastSeen,lastChange;
@@ -123,14 +127,18 @@ public final class CinderMaze {
         Heart(BlockPos p,BlockState s){super(heart.get(),p,s);}
         @Override protected void saveAdditional(CompoundTag t){
             super.saveAdditional(t);t.putBoolean("On",active);t.putLong("Seen",lastSeen);t.putInt("Phase",phases);
+            trial.save(t);
         }
         @Override public void load(CompoundTag t){
             super.load(t);active=t.getBoolean("On");lastSeen=t.getLong("Seen");phases=t.getInt("Phase");
+            trial.load(t);
         }
+        @Override public void setRemoved(){trial.closeBar();super.setRemoved();}
+        @Override public void onChunkUnloaded(){trial.closeBar();super.onChunkUnloaded();}
         boolean active(){return active;}
         private BlockPos base(){return worldPosition.offset(-HALF,RISE,-HALF);}
         private long salt(){return ((ServerLevel)level).getSeed()^worldPosition.asLong();}
-        private AABB bounds(){return new AABB(base(),base().offset(WIDTH+1,HEIGHT+7,WIDTH+1)).inflate(1,2,1);}
+        private AABB bounds(){return new AABB(base(),base().offset(WIDTH+1,HEIGHT+19,WIDTH+1)).inflate(1,2,1);}
         private void sound(BlockPos at,SoundEvent sound){
             level.playSound(null,at,sound,SoundSource.BLOCKS,1.8f,.85f);
         }
@@ -198,11 +206,8 @@ public final class CinderMaze {
             int k=q.getY()/STEP;
             if(!active||k<0||k>LAYERS||q.getY()!=k*STEP||!bounds().contains(p.position()))return;
             if(tile==TRIAL.get()){
-                if(!p.getPersistentData().getBoolean("SevenStarsFoundPhantomTrial")){
-                    p.getPersistentData().putBoolean("SevenStarsFoundPhantomTrial",true);
-                    sound(pos,SoundEvents.BEACON_ACTIVATE);
-                }
-                return; // Encounter deliberately left open for the next design pass.
+                trial.start(p);
+                return;
             }
             if(k==LAYERS)return;
             if(tile==ASCENT.get()){teleport(p,pos.above(STEP));return;}
@@ -228,13 +233,16 @@ public final class CinderMaze {
             sound(pos,SoundEvents.RESPAWN_ANCHOR_CHARGE);
         }
         void hide(){
+            trial.reset();
             for(var p:BlockPos.betweenClosed(base(),base().offset(WIDTH,HEIGHT+5,WIDTH)))
                 if(level.getBlockState(p).getBlock() instanceof Flame)place(p.immutable(),Blocks.AIR);
             ((ServerLevel)level).getChunkSource().removeRegionTicket(ACTIVE,new ChunkPos(worldPosition),2,worldPosition);
             active=false;setChanged();
         }
         static void tick(Level w,BlockPos pos,BlockState s,Heart h){
-            if(!h.active||w.getGameTime()%20!=0)return;
+            if(!h.active)return;
+            if(h.trial.running())h.trial.tick();
+            if(w.getGameTime()%20!=0)return;
             if(w.getGameTime()%100==0)h.keepLoaded();
             if(!w.getEntitiesOfClass(Player.class,h.bounds(),Player::isAlive).isEmpty()){
                 h.lastSeen=w.getGameTime();h.setChanged();

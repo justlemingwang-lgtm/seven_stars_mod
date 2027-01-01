@@ -138,7 +138,8 @@ public final class IslandSiteCheck {
         var level=t.getLevel();
         var p=t.absolutePos(new BlockPos(3,2,3));
         level.setBlockAndUpdate(p,IslandGoods.RACK.get().defaultBlockState());
-        var player=FakePlayerFactory.getMinecraft(level);
+        var player=FoundryCheck.player(level);
+        player.moveTo(p.south(2),0,0);
         var old=player.getMainHandItem();
         player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
         var prior=player.getItemBySlot(EquipmentSlot.CHEST);
@@ -147,9 +148,34 @@ public final class IslandSiteCheck {
         var rack=level.getBlockState(p);
         var hit=new BlockHitResult(Vec3.atCenterOf(p),net.minecraft.core.Direction.SOUTH,p,false);
         rack.use(level,player,InteractionHand.MAIN_HAND,hit);
+        t.assertTrue(player.containerMenu instanceof WardrobeMenu,"rack did not open");
+        var menu=(WardrobeMenu)player.containerMenu;
+        t.assertTrue(menu.slots.size()==80&&menu.clickMenuButton(player,0),"first row");
         t.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),"rack did not take armor");
-        rack.use(level,player,InteractionHand.MAIN_HAND,hit);
+        var data=(IslandGoods.Gear)level.getBlockEntity(p);
+        var legacy=data.saveWithoutMetadata();
+        for(int i=1;i<10;i++){
+            var added=new ItemStack(Items.IRON_CHESTPLATE);added.setDamageValue(i);
+            added.enchant(net.minecraft.world.item.enchantment.Enchantments.ALL_DAMAGE_PROTECTION,3);
+            player.setItemSlot(EquipmentSlot.CHEST,added);
+            t.assertTrue(menu.clickMenuButton(player,i),"row "+i);
+        }
+        var all=data.saveWithoutMetadata();
+        data.load(legacy);
+        t.assertTrue(data.armor.getItem(38).isEmpty()&&data.armor.getItem(2).getDamageValue()==37,"four-slot legacy rack");
+        data.load(all);
+        t.assertTrue(!menu.clickMenuButton(player,10)&&!menu.clickMenuButton(player,-1),"invalid row accepted");
+        t.assertTrue(menu.clickMenuButton(player,9)&&player.getItemBySlot(EquipmentSlot.CHEST).getDamageValue()==9
+                &&player.getItemBySlot(EquipmentSlot.CHEST).isEnchanted(),"last set lost tags");
+        var cursed=new ItemStack(Items.IRON_BOOTS);
+        cursed.enchant(net.minecraft.world.item.enchantment.Enchantments.BINDING_CURSE,1);
+        player.setItemSlot(EquipmentSlot.FEET,cursed);
+        t.assertTrue(!menu.clickMenuButton(player,0)&&data.armor.getItem(2).getDamageValue()==37,"partial swap on binding");
+        player.setItemSlot(EquipmentSlot.FEET,ItemStack.EMPTY);
+        t.assertTrue(menu.clickMenuButton(player,0)&&data.armor.getItem(2).getDamageValue()==9,"old armor not stowed");
         t.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).getDamageValue()==37,"lost durability");
+        player.closeContainer();
+        data.armor.clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND,old);
         player.setItemSlot(EquipmentSlot.CHEST,prior);
         level.setBlockAndUpdate(p,IslandGoods.HOPPER.get().defaultBlockState());

@@ -62,22 +62,30 @@ public final class WanderingMage extends WanderingTrader {
         super.notifyTrade(offer);
     }
     public static boolean fullSet(Player player) {
-        if(ArmorDisableManager.isArmorDisabled(player))return false;
+        return grade(player)>0;
+    }
+    // Upgrading a single piece must not switch off the original four-piece bonus.
+    public static int grade(Player player) {
+        if(ArmorDisableManager.isArmorDisabled(player))return 0;
+        int grade=2;
         for(ArmorItem.Type type:ArmorItem.Type.values()) {
             ItemStack piece=player.getItemBySlot(type.getSlot());
-            if(!robe(piece) || ((ArmorItem)piece.getItem()).getType()!=type)return false;
+            if(!(piece.getItem() instanceof ArmorItem armor)||armor.getType()!=type)return 0;
+            if(armor.getMaterial()==Workshop.Metal.MAGE)grade=1;
+            else if(armor.getMaterial()!=Workshop.Metal.ARCHMAGE)return 0;
         }
-        return true;
+        return grade;
     }
+    public static float power(Player p){return switch(grade(p)){case 2->1.35F;case 1->1.2F;default->1F;};}
     @SubscribeEvent public static void magic(LivingHurtEvent e) {
         var source=e.getSource();
         if(!source.is(DamageTypes.MAGIC) && !source.is(DamageTypes.INDIRECT_MAGIC)) return;
-        if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity caster) {
+        if (!com.example.examplemod.disorder.DisorderCombat.reflecting() && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity caster) {
             var power = caster.getEffect(com.example.examplemod.registry.ModEffects.ARCANE_POWER.get());
             if (power != null) e.setAmount(e.getAmount() * (1 + .1F * (power.getAmplifier() + 1)));
+            if(caster instanceof Player p)e.setAmount(e.getAmount()*power(p));
         }
-        if(source.getEntity() instanceof Player p && fullSet(p))e.setAmount(e.getAmount()*1.2F);
-        if(e.getEntity() instanceof Player p && fullSet(p))e.setAmount(e.getAmount()*.7F);
+        if(e.getEntity() instanceof Player p)e.setAmount(e.getAmount()*switch(grade(p)){case 2->.55F;case 1->.7F;default->1F;});
     }
 
     @SubscribeEvent public static void visit(TickEvent.LevelTickEvent e) {

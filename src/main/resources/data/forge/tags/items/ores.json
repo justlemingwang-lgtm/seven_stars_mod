@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "#forge:ores/qi_crystal",
-    "#forge:ores/echo"
+    "#forge:ores/echo",
+    "#forge:ores/mithril",
+    "#forge:ores/disorder"
   ]
 }

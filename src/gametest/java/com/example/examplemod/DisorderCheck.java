@@ -45,7 +45,9 @@ public class DisorderCheck {
             int x=0,z=0;
             // The canyon can pass diagonally through the centre. Check the whole
             // neighbourhood sampled by vanilla biome zoom, including diagonals.
-            for (int i=0;i<island.radius && c==null;i+=4) {
+            // Sample the original terrain beyond the terraced apron of a foundry.
+            int start=region.kind()==Archipelago.Kind.RAIN?82:0;
+            for (int i=start;i<island.radius && c==null;i+=4) {
                 for (Direction dir:Direction.Plane.HORIZONTAL) {
                     x=quartCenter(island.x+i*dir.getStepX());
                     z=quartCenter(island.z+i*dir.getStepZ());

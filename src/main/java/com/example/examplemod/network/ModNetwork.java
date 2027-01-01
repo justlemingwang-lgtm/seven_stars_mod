@@ -98,7 +98,8 @@ public class ModNetwork {
                 .encoder((packet,buf)->buf.writeVarInt(packet.slot()))
                 .decoder(buf->new Balance.ToggleLevel(buf.readVarInt()))
                 .consumerMainThread((packet,ctx)->{
-                    Balance.toggleLevel(ctx.get().getSender(),packet.slot());
+                    if(packet.slot()==-2)com.example.examplemod.disorder.FourfoldArmor.cycle(ctx.get().getSender());
+                    else Balance.toggleLevel(ctx.get().getSender(),packet.slot());
                     ctx.get().setPacketHandled(true);
                 }).add();
         CHANNEL.messageBuilder(Balance.Miss.class,nextId(),NetworkDirection.PLAY_TO_SERVER)

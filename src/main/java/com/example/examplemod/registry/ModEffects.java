@@ -16,6 +16,8 @@ public class ModEffects {
 
     public static final RegistryObject<MobEffect> INVERTED = EFFECTS.register("inverted_sight",
             () -> new SimpleQiEffect(MobEffectCategory.HARMFUL, 0x9299B6));
+    public static final RegistryObject<MobEffect> FRAGILE = EFFECTS.register("fragile",
+            () -> new SimpleQiEffect(MobEffectCategory.HARMFUL, 0xAA6879));
     public static final RegistryObject<MobEffect> ARCANE_POWER = EFFECTS.register("arcane_power",
             () -> new SimpleQiEffect(MobEffectCategory.BENEFICIAL, 0xAA68F7));
     public static final RegistryObject<MobEffect> MANA_FRUIT = EFFECTS.register("mana_fruit",

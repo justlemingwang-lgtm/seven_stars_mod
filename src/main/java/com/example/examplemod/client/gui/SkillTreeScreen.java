@@ -175,6 +175,8 @@ public class SkillTreeScreen extends Screen {
             }
             if (unlocked(selectedSkill)) {
                 g.drawString(font, Component.translatable("screen.sevenstars.mastered"), x, top + 120, 0x99ebaa);
+            } else if (selectedSkill == com.example.examplemod.disorder.Witchfire.ART) {
+                g.drawString(font,fit(Component.translatable("message.sevenstars.fire_trial"),available),x,top+120,0xffda8a);
             } else if (selectedSkill.series() == SkillSeries.RED_DRAGON) {
                 g.drawString(font,fit(Component.translatable("message.sevenstars.red_trial"), available),x,top+120,0xffda8a);
             } else if (selectedSkill.series() == SkillSeries.IRON_CHAIN) {

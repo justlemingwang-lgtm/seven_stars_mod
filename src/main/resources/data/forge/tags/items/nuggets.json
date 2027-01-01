@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "#forge:nuggets/solar_alloy",
-    "#forge:nuggets/magic_steel"
+    "#forge:nuggets/magic_steel",
+    "#forge:nuggets/mithril"
   ]
 }

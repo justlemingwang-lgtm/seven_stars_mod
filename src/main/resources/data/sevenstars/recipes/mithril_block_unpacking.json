@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:mithril_block"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:mithril_ingot",
+    "count": 9
+  }
+}

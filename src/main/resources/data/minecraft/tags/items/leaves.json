@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "sevenstars:holy_leaves"
+    "sevenstars:holy_leaves",
+    "sevenstars:disorder_leaves"
   ]
 }

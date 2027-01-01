@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "sevenstars:disorder_debris"
+  },
+  "result": "sevenstars:disorder_scrap",
+  "experience": 2,
+  "cookingtime": 100
+}

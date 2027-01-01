@@ -72,6 +72,9 @@ public final class IslandGenerator extends ChunkGenerator {
     }
 
     private static Block block(Column c,int x,int y,int z) {
+        return IslandMaterials.deposit(c,x,y,z,substrate(c,x,y,z));
+    }
+    private static Block substrate(Column c,int x,int y,int z) {
         if (y>c.top()) return Blocks.WATER;
         Kind kind=c.biome();
         int d=c.top()-y;

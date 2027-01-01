@@ -1,6 +1,7 @@
 package com.example.examplemod.stage2;
 
 import com.example.examplemod.registry.ModItems;
+import com.example.examplemod.disorder.FourfoldArmor;
 import com.example.examplemod.stage3.ArmorDisableManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -26,6 +27,9 @@ public final class QiDamageRules {
     public static boolean blocksRegularQiDrain(Player player) {
         if (ArmorDisableManager.isArmorDisabled(player)) return false;
         ItemStack stack = equipped(player);
+        if(stack.is(com.example.examplemod.disorder.DisorderCombat.ARMOR.get()))
+            return !SkillDisableManager.isSkillDisabled(player,FourfoldArmor.ID)
+                    && !FourfoldArmor.active(player,FourfoldArmor.Form.BELL);
         if (stack.is(com.example.examplemod.balance.Road.LEVEL.get())) return com.example.examplemod.balance.Balance.canGuard(player);
         if (stack.is(ModItems.GOAT_HORN_ARMOR.get()))
             return !SkillDisableManager.isSkillDisabled(player, SkillIds.GOAT_HORN);

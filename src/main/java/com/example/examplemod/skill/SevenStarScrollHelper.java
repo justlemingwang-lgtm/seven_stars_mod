@@ -47,12 +47,17 @@ public class SevenStarScrollHelper {
 
     public static final String EXTENDED = "SevenStarsExtraSlot";
 
+    public static int extensions(ItemStack stack) {
+        // The original boolean is stored as an NBT byte with value 0 or 1.
+        return stack.hasTag() ? Math.max(0, Math.min(2, stack.getTag().getInt(EXTENDED))) : 0;
+    }
+
     public static boolean extended(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().getBoolean(EXTENDED);
+        return extensions(stack) > 0;
     }
 
     public static int getSlotCount(ItemStack stack) {
-        return stack.is(ModItems.SEVEN_STAR_SCROLL.get()) ? Config.sevenStarScrollBaseSlots + (extended(stack) ? 1 : 0) : 0;
+        return stack.is(ModItems.SEVEN_STAR_SCROLL.get()) ? Config.sevenStarScrollBaseSlots + extensions(stack) : 0;
     }
 
     public static List<String> getSkills(ItemStack stack) {

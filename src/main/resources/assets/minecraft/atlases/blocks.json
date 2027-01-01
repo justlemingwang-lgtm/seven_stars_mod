@@ -248,6 +248,70 @@
       "permutations": {
         "sevenstars_garden": "sevenstars:palettes/garden_solar"
       }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/iron_sword",
+        "minecraft:item/iron_pickaxe",
+        "minecraft:item/iron_axe",
+        "minecraft:item/iron_shovel",
+        "minecraft:item/iron_hoe",
+        "minecraft:item/iron_helmet",
+        "minecraft:item/iron_chestplate",
+        "minecraft:item/iron_leggings",
+        "minecraft:item/iron_boots",
+        "minecraft:item/iron_ingot",
+        "minecraft:item/iron_nugget"
+      ],
+      "palette_key": "sevenstars:palettes/isles_tools_key",
+      "permutations": {
+        "sevenstars_mithril": "sevenstars:palettes/isles_tools"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/iron_block"
+      ],
+      "palette_key": "sevenstars:palettes/isles_metal_key",
+      "permutations": {
+        "sevenstars_mithril": "sevenstars:palettes/isles_metal"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/iron_ore",
+        "minecraft:block/deepslate_iron_ore"
+      ],
+      "palette_key": "sevenstars:palettes/isles_ore_key",
+      "permutations": {
+        "sevenstars_mithril": "sevenstars:palettes/isles_ore"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/raw_iron",
+        "minecraft:block/raw_iron_block"
+      ],
+      "palette_key": "sevenstars:palettes/isles_raw_key",
+      "permutations": {
+        "sevenstars_mithril": "sevenstars:palettes/isles_raw"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/ancient_debris_top",
+        "minecraft:block/ancient_debris_side",
+        "minecraft:item/netherite_scrap"
+      ],
+      "palette_key": "sevenstars:palettes/isles_relic_key",
+      "permutations": {
+        "sevenstars_mithril": "sevenstars:palettes/isles_relic"
+      }
     }
   ]
 }

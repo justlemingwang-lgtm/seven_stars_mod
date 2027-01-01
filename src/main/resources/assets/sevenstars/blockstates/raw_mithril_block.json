@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "sevenstars:block/raw_mithril_block"
+    }
+  }
+}

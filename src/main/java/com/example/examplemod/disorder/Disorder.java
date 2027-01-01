@@ -46,8 +46,10 @@ public final class Disorder {
         IslandSite.register();
         WildSite.register();
         CinderMaze.register(bus,BLOCKS,ITEMS);
+        DisorderCombat.register(bus,BLOCKS,ITEMS);
         IslandLife.register(bus,ITEMS);
         IslandGoods.register(bus,BLOCKS,ITEMS);
+        IslandMaterials.register(BLOCKS,ITEMS);
         InvertedMerchant.register(bus);
         GENERATORS.register("islands",()->IslandGenerator.CODEC);
         SOURCES.register("islands",()->IslandBiomes.CODEC);

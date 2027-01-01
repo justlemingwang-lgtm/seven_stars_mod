@@ -25,6 +25,8 @@ public final class Hunt {
             new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationMod(.35F)
             .alwaysEat().effect(()->new net.minecraft.world.effect.MobEffectInstance(ModEffects.MANA_FRUIT.get(),3600),1).build())));
     public static final RegistryObject<Item> PAGE = ITEMS.register("scroll_page_1",()->new Item(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> PAGE_II = ITEMS.register("scroll_page_2",()->new Item(new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> CORE = ITEMS.register("resistance_core",()->new Item(new Item.Properties().rarity(Rarity.RARE)));
 
     public static final RegistryObject<EntityType<Hunter>> WARLOCK = hunter("hunt_warlock",0x752425,0xe3b552);
     public static final RegistryObject<EntityType<Hunter>> APPRENTICE = hunter("spell_apprentice",0x234765,0x85deee);

@@ -60,6 +60,11 @@
     "sevenstars:flame_maw",
     "sevenstars:hammer_trap",
     "sevenstars:ember_grate",
-    "sevenstars:ember_valve"
+    "sevenstars:ember_valve",
+    "sevenstars:mithril_ore",
+    "sevenstars:deepslate_mithril_ore",
+    "sevenstars:raw_mithril_block",
+    "sevenstars:mithril_block",
+    "sevenstars:disorder_debris"
   ]
 }

@@ -220,6 +220,20 @@ public class BalanceCheck {
         s.getTag().putBoolean("Pour",true);
         Gourd.transfer(s,dest);Gourd.transfer(s,tank);
         t.assertTrue(dest.getFluidAmount()==5000&&tank.getFluidAmount()==3700,"mass conservation");
+        s.getTag().putBoolean("Pour",false);
+        Gourd.transfer(s,tank);
+        var water=new FluidTank(1_000_000);water.setFluid(new FluidStack(Fluids.WATER,900_000));
+        Gourd.transfer(s,water);Gourd.transfer(s,water);
+        t.assertTrue(Gourd.stored(s)==512000&&water.getFluidAmount()==391700,"mixed-fluid limit or partial drain");
+        var old=new ItemStack(Road.GOURD.get());
+        old.getOrCreateTagElement("Fluids").putInt("minecraft:water",530000);
+        old.getTag().putString("Selected","minecraft:water");
+        Gourd.transfer(old,water);
+        t.assertTrue(Gourd.stored(old)==530000&&water.getFluidAmount()==391700,"legacy overflow");
+        old.getTag().putBoolean("Pour",true);Gourd.transfer(old,water);
+        var infinite=new ItemStack(Road.CREATIVE_GOURD.get());
+        Gourd.transfer(infinite,water);
+        t.assertTrue(water.isEmpty()&&Gourd.stored(old)==0&&Gourd.stored(infinite)==921700,"creative drain");
         t.succeed();
     }
     @GameTest(template="spellcheck")

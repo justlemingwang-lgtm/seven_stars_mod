@@ -5,7 +5,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.npc.WanderingTrader;
+import net.minecraft.world.entity.npc.*;
+import net.minecraft.network.syncher.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
@@ -14,7 +15,21 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.*;
 
 /** Feet are attached to the underside of the market street. Never change player gravity. */
-public final class InvertedMerchant extends WanderingTrader {
+public final class InvertedMerchant extends WanderingTrader implements VillagerDataHolder {
+    private static final EntityDataAccessor<VillagerData> APPEARANCE=SynchedEntityData.defineId(
+            InvertedMerchant.class,EntityDataSerializers.VILLAGER_DATA);
+    private static VillagerData outfit(int stall){
+        return new VillagerData(VillagerType.PLAINS,switch(stall){
+            case 1->VillagerProfession.TOOLSMITH;
+            case 2->VillagerProfession.LIBRARIAN;
+            default->VillagerProfession.FARMER;
+        },3);
+    }
+    @Override protected void defineSynchedData(){
+        super.defineSynchedData();entityData.define(APPEARANCE,outfit(0));
+    }
+    @Override public VillagerData getVillagerData(){return entityData.get(APPEARANCE);}
+    @Override public void setVillagerData(VillagerData data){entityData.set(APPEARANCE,data);}
     private static final DeferredRegister<EntityType<?>> TYPES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,"sevenstars");
     public static final RegistryObject<EntityType<InvertedMerchant>> TYPE=TYPES.register("inverted_merchant",()->
             EntityType.Builder.of(InvertedMerchant::new,MobCategory.MISC).sized(.6F,1.95F).clientTrackingRange(10).build("sevenstars:inverted_merchant"));
@@ -33,6 +48,7 @@ public final class InvertedMerchant extends WanderingTrader {
     @Override public boolean isPushable(){return false;}
     @Override public boolean removeWhenFarAway(double distance){return false;}
     void setMarket(BlockPos p,Direction axis,int i){
+        setVillagerData(outfit(i));
         home=p;along=axis;stall=i;pause=20+i*35;target=i%2==0?2:-2;
         moveTo(p.getX()+.5,feetY(),p.getZ()+.5,axis.getClockWise().toYRot(),0);
     }
@@ -47,6 +63,34 @@ public final class InvertedMerchant extends WanderingTrader {
                 stall==0?Items.GLOW_BERRIES:stall==1?Items.CHERRY_SAPLING:Items.SPORE_BLOSSOM,4),10,4,.04F));
         offers.add(new MerchantOffer(new ItemStack(Items.EMERALD,10),new ItemStack(Workshop.STEEL.get(),2),6,5,.05F));
         if(stall==0)offers.add(new MerchantOffer(new ItemStack(Items.EMERALD,9),new ItemStack(IslandGoods.HOPPER.get()),8,6,.05F));
+        addIslandStock();
+    }
+    private void offer(Item input,int cost,net.minecraft.world.level.ItemLike result,int count,int stock) {
+        getOffers().add(new MerchantOffer(new ItemStack(input,cost),new ItemStack(result,count),stock,4,.03F));
+    }
+    private void addIslandStock(){
+        var emerald=Items.EMERALD;
+        var magicSteel=Workshop.STEEL.get();
+        var core=com.example.examplemod.hunt.Hunt.CORE.get();
+        if(stall==0){
+            offer(Items.GLOW_BERRIES,16,emerald,2,12);
+            offer(emerald,5,com.example.examplemod.hunt.Hunt.FRUIT.get(),2,5);
+            offer(emerald,7,Items.BEE_NEST,1,3);
+            offer(emerald,5,Items.MOSS_BLOCK,8,6);
+        }else if(stall==1){
+            offer(Items.COPPER_INGOT,12,emerald,3,8);
+            offer(emerald,7,Items.POWERED_RAIL,8,6);
+            offer(emerald,9,Items.PHANTOM_MEMBRANE,3,5);
+            offer(emerald,9,IslandGoods.HOPPER.get(),1,6);
+        }else{
+            offer(com.example.examplemod.registry.ModItems.STAR_RUNE_SHARD.get(),2,emerald,5,8);
+            offer(emerald,6,Items.AMETHYST_SHARD,12,8);
+            offer(emerald,9,Items.EXPERIENCE_BOTTLE,6,6);
+            offer(emerald,18,Items.ECHO_SHARD,1,4);
+        }
+        if(stall!=0)getOffers().add(new MerchantOffer(new ItemStack(emerald,24),new ItemStack(magicSteel,2),new ItemStack(core),4,8,0));
+        if(stall!=1)getOffers().add(new MerchantOffer(new ItemStack(emerald,40),new ItemStack(Items.ECHO_SHARD,2),
+                new ItemStack(com.example.examplemod.hunt.Hunt.PAGE_II.get()),2,10,0));
     }
     @Override public void aiStep(){
         super.aiStep();
@@ -95,6 +139,10 @@ public final class InvertedMerchant extends WanderingTrader {
         super.readAdditionalSaveData(tag);
         if(tag.contains("Market"))home=BlockPos.of(tag.getLong("Market"));
         along=Direction.from2DDataValue(tag.getInt("Aisle"));stall=Math.max(0,Math.min(2,tag.getInt("Stall")));
+        setVillagerData(outfit(stall));
         stocked=tag.getLong("StockTime");setNoGravity(home!=null);
+        if(!level().isClientSide&&tag.contains("Offers")&&getOffers().stream().noneMatch(o->
+                o.getResult().is(com.example.examplemod.hunt.Hunt.PAGE_II.get())||o.getResult().is(com.example.examplemod.hunt.Hunt.CORE.get())))
+            addIslandStock();
     }
 }

@@ -46,7 +46,9 @@ public final class Road {
     static RegistryObject<Item> material(String id){return ITEMS.register(id,()->new Item(new Item.Properties().fireResistant()));}
     public static final RegistryObject<Item> SHUTTLE=ITEMS.register("cloud_shuttle",Shuttle::new),
             STAMP=ITEMS.register("moving_stamp",Stamp::new), PIXIU=ITEMS.register("pixiu",Pixiu::new),
-            GOURD=ITEMS.register("river_gourd",Gourd::new), BOW=ITEMS.register("winch_crossbow",Winch::new),
+            GOURD=ITEMS.register("river_gourd",Gourd::new),
+            CREATIVE_GOURD=ITEMS.register("creative_river_gourd",()->new Gourd(true)),
+            BOW=ITEMS.register("winch_crossbow",Winch::new),
             BOOTS=ITEMS.register("ferry_boots",()->new ArmorItem(ArmorMaterials.GOLD,ArmorItem.Type.BOOTS,new Item.Properties()){
                 public boolean makesPiglinsNeutral(ItemStack stack,LivingEntity wearer){return true;}
             });

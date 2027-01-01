@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "sevenstars:raw_mithril"
+    }
+  },
+  "result": {
+    "item": "sevenstars:raw_mithril_block",
+    "count": 1
+  }
+}

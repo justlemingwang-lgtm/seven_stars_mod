@@ -1,0 +1,8 @@
+{
+  "type": "sevenstars:sealed_foundry",
+  "biomes": [
+    "sevenstars:reverse_rain"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

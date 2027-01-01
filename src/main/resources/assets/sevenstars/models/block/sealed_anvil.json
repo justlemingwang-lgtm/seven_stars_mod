@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "minecraft:block/polished_deepslate",
+    "top": "sevenstars:block/sealed_anvil_top",
+    "side": "sevenstars:block/sealed_anvil_side"
+  }
+}

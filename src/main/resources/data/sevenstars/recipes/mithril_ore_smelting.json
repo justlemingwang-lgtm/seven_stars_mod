@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "sevenstars:mithril_ore"
+  },
+  "result": "sevenstars:mithril_ingot",
+  "experience": 0.7,
+  "cookingtime": 200
+}

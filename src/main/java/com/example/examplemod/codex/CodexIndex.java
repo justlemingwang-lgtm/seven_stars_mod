@@ -164,6 +164,23 @@ public final class CodexIndex {
             new Chapter(5, "stage5.smith", "ferry_boots", List.of(
                     craft("winch_plan"), craft("winch_crossbow"), topic("hook"), craft("ferry_plan"),
                     craft("ferry_boots"), topic("ferry"), craft("copy_balance_trim"), topic("trim"))),
+            new Chapter(6, "stage6.fire", "blazing_stone", List.of(topic("fire_route"),topic("fire_barrage"),
+                    skill("witchfire"),topic("witchfire_use"))),
+            new Chapter(6, "stage6.foundry", "fourfold_armor", List.of(topic("armor_trial"),topic("armor_moves"),
+                    topic("armor_storm"),topic("armor_forms"))),
+            new Chapter(6, "stage6.grove", "disorder_sapling", List.of(topic("grove"),craft("planks_from_disorder_log"),
+                    craft("planks_from_stripped_disorder_log"),topic("wardrobe"),topic("debris"),
+                    craft("disorder_debris_smelting"),craft("disorder_debris_blasting"))),
+            new Chapter(6, "stage6.mithril", "mithril_ingot", List.of(topic("mithril"),
+                    craft("raw_mithril_smelting"),craft("raw_mithril_blasting"),craft("mithril_ore_smelting"),
+                    craft("mithril_ore_blasting"),craft("deepslate_mithril_ore_smelting"),craft("deepslate_mithril_ore_blasting"),
+                    craft("raw_mithril_block_packing"),craft("raw_mithril_block_unpacking"),craft("mithril_ingot_packing"),
+                    craft("mithril_ingot_unpacking"),craft("mithril_block_packing"),craft("mithril_block_unpacking"))),
+            new Chapter(6, "stage6.equipment", "mithril_chestplate", List.of(topic("mithril_gear"),
+                    craft("mithril_sword"),craft("mithril_pickaxe"),craft("mithril_axe"),craft("mithril_shovel"),
+                    craft("mithril_hoe"),craft("mithril_helmet"),craft("mithril_chestplate"),craft("mithril_leggings"),craft("mithril_boots"))),
+            new Chapter(6, "stage6.market", "resistance_core", List.of(topic("upside_market"),craft("extend_scroll_2"),
+                    topic("archmage"),craft("archmage_helmet"),craft("archmage_chestplate"),craft("archmage_leggings"),craft("archmage_boots"))),
             new Chapter(0, "stage0.tools", "qi_helmet", List.of(topic("test"))),
             new Chapter(0, "stage0.collection", "star_rune_tiles", List.of(
                     topic("decor"), topic("technical")))

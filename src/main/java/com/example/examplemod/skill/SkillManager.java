@@ -31,6 +31,7 @@ import net.minecraftforge.common.ToolActions;
 import net.minecraftforge.network.PacketDistributor;
 
 import com.example.examplemod.light.SunArt;
+import com.example.examplemod.disorder.*;
 import java.util.Optional;
 import java.util.Set;
 
@@ -55,6 +56,11 @@ public class SkillManager {
             return;
         }
         Skill skill = skillOptional.get();
+        if(skill==Witchfire.ART) {
+            if(player.isCreative()||Witchfire.completed(player)) grantSkillDirect(player,skillId);
+            else player.displayClientMessage(Component.translatable("message.sevenstars.fire_trial"),true);
+            return;
+        }
         getData(player).ifPresent(data -> {
             if (data.isUnlocked(skillId)) {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_already_unlocked"), true);
@@ -111,6 +117,7 @@ public class SkillManager {
     }
 
     public static void unlockWithScroll(ServerPlayer player, String skillId, ItemStack scrollStack) {
+        if(Witchfire.ART.id().equals(skillId))return;
         if (SkillRegistry.get(skillId).orElse(null) instanceof SunArt || SkillRegistry.get(skillId).orElse(null) instanceof EarlyArt) return;
         SkillRegistry.get(skillId).ifPresent(skill -> getData(player).ifPresent(data -> {
             if (data.isUnlocked(skillId) || (skill.unlocksSeries() && data.isSeriesUnlocked(skill.series()))) {
@@ -198,6 +205,12 @@ public class SkillManager {
     public static void castDefense(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator()) return;
         ItemStack stack = QiDamageRules.equipped(player);
+        if(stack.is(DisorderCombat.ARMOR.get())){
+            try(var attack=com.example.examplemod.relic.TrialAttack.begin()){
+                getData(player).ifPresent(data->performCast(player,data,FourfoldArmor.form(player)));
+            }
+            return;
+        }
         String id;
         if (stack.is(Road.LEVEL.get())) { Balance.learn(player); id = "level_guard"; }
         else if (stack.is(ModItems.POTTERY_BOWL.get())) id = RelicSkill.BOWL.id();
@@ -270,13 +283,13 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.skill_cooldown"), true);
             return;
         }
-        if (com.example.examplemod.ember.RedArt.busy(player) || EarlyArt.busy(player) || SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
+        if (Witchfire.busy(player) || com.example.examplemod.ember.RedArt.busy(player) || EarlyArt.busy(player) || SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
             return;
         }
         if (skill instanceof BalanceArt art) { Balance.cast(player, data, art, hasCooldownOverride(player)); return; }
         // Aimed casts charge the condenser instead of creating damaging spell entities.
-        var condenser = skill.qiCost() > 0 && skill != RelicSkill.BOND && skill != EarlyArt.MINE
+        var condenser = skill.qiCost() > 0 && !(skill instanceof FourfoldArmor.Form) && skill != RelicSkill.BOND && skill != EarlyArt.MINE
                 ? com.example.examplemod.workshop.Reservoir.aimed(player) : null;
         if (condenser != null && !condenser.canConvert(skill.qiCost())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.tank_full"), true);
@@ -339,6 +352,10 @@ public class SkillManager {
         if (result.qi() <= 0) return result;
         int after = QiManager.getQi(target) - result.qi();
         if (Config.enableNegativeQiPenalty && after <= 0) {
+            if(target instanceof Warform form && !form.collapse()){
+                QiManager.setQi(target,1);
+                return result;
+            }
             if (target instanceof com.example.examplemod.ember.RedDragon dragon && !dragon.collapse()) {
                 QiManager.setQi(target, 1);
                 return result;
@@ -364,12 +381,13 @@ public class SkillManager {
 
     public static boolean applySkillDamage(ServerPlayer caster, LivingEntity target, float damage) {
         if (caster.hasEffect(ModEffects.TREMBLING.get())) return false;
-        // The boss records contributors from the source. Keep the other spells' knockback unchanged.
-        var source = target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.ember.RedDragon || target instanceof com.example.examplemod.light.LightMob
+        // The source identifies both boss contributors and the recipient of reflected damage.
+        var source = target instanceof Warform || target instanceof Player player && FourfoldArmor.wears(player)
+                || target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.ember.RedDragon || target instanceof com.example.examplemod.light.LightMob
                 ? caster.damageSources().indirectMagic(caster, caster) : caster.damageSources().magic();
         // Unattributed magic cannot be traced to its caster in LivingHurtEvent.
         if (source.getEntity() == null) {
-            if (com.example.examplemod.hunt.WanderingMage.fullSet(caster)) damage *= 1.2F;
+            damage *= com.example.examplemod.hunt.WanderingMage.power(caster);
             var power = caster.getEffect(ModEffects.ARCANE_POWER.get());
             if (power != null) damage *= 1 + .1F * (power.getAmplifier() + 1);
         }

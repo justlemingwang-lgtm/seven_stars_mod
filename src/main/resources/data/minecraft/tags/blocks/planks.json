@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "sevenstars:holy_planks"
+    "sevenstars:holy_planks",
+    "sevenstars:disorder_planks"
   ]
 }

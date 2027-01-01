@@ -17,6 +17,10 @@
     "sevenstars:qi_condenser",
     "sevenstars:magic_steel_block",
     "sevenstars:solar_block",
-    "sevenstars:echo_ore"
+    "sevenstars:echo_ore",
+    "sevenstars:mithril_ore",
+    "sevenstars:deepslate_mithril_ore",
+    "sevenstars:raw_mithril_block",
+    "sevenstars:mithril_block"
   ]
 }

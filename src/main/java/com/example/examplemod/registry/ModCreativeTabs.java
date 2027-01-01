@@ -28,16 +28,19 @@ public class ModCreativeTabs {
     // Keep the first five rows for things players carry, independent of registration order.
     public static void populate(CreativeModeTab.Output output) {
         add(output, """
-                seven_stars_codex seven_star_scroll writing_table scroll_page_1 spell_fragment light_wave_scroll seven_star_skill_scroll six_meridian_sword_scroll golden_finger_scroll
+                seven_stars_codex seven_star_scroll writing_table scroll_page_1 scroll_page_2 spell_fragment light_wave_scroll seven_star_skill_scroll six_meridian_sword_scroll golden_finger_scroll
                 pegasus_step_scroll ice_dipper_shot_scroll hound_claw_scroll goat_horn_scroll triangle_scroll chop_scroll azure_dragon_scroll balance_scroll lost_star_magic_token
-                goat_horn_armor triangle_armor pottery_bowl level_guard qi_jetpack ferry_boots wraith_heart star_rein_bell azure_dragon_eye
+                goat_horn_armor triangle_armor pottery_bowl level_guard fourfold_armor qi_jetpack ferry_boots wraith_heart star_rein_bell azure_dragon_eye
                 star_hoof_spear frost_marrow_wand cracked_claw_dagger bloody_cleaver guard_spear sun_spear dawn_sword morning_bow vesper_shield
-                magic_steel_sword magic_steel_pickaxe magic_steel_axe magic_steel_shovel magic_steel_hoe winch_crossbow binding_chain cloud_shuttle river_gourd
+                magic_steel_sword magic_steel_pickaxe magic_steel_axe magic_steel_shovel magic_steel_hoe winch_crossbow binding_chain cloud_shuttle river_gourd creative_river_gourd
                 """);
         add(output, """
+                mithril_sword mithril_pickaxe mithril_axe mithril_shovel mithril_hoe
+                mithril_helmet mithril_chestplate mithril_leggings mithril_boots
                 magic_steel_helmet magic_steel_chestplate magic_steel_leggings magic_steel_boots
                 azure_scale_helmet azure_scale_chestplate azure_scale_leggings azure_scale_boots
                 mage_helmet mage_chestplate mage_leggings mage_boots
+                resistance_core archmage_helmet archmage_chestplate archmage_leggings archmage_boots
                 solar_visor triangle_support moving_stamp pixiu magma_boat magma_chest_boat magic_rail
                 magic_kiln qi_condenser fluid_tank liquid_qi_bucket growth_engine rapid_growth_engine magic_soil spell_pumpkin magic_scarecrow
                 qi_crystal_candy star_mane_apple frost_crystal_cake_slice hound_jerky mana_fruit
@@ -59,6 +62,8 @@ public class ModCreativeTabs {
                 triangle_fragment triangle_core soul_lamp_wick
                 azure_dragon_scale reinforced_scale azure_flame magic_clay magic_pottery_sherd bowl_core
                 magic_steel_nugget magic_steel magic_steel_block qi_coil
+                mithril_ore deepslate_mithril_ore raw_mithril raw_mithril_block mithril_nugget mithril_ingot mithril_block
+                disorder_debris disorder_scrap disorder_log stripped_disorder_log disorder_planks disorder_leaves disorder_sapling
                 water_copper level_core balance_seal winch_plan ferry_plan
                 holy_nether_brick dawn_shard clear_oil solar_blank solar_nugget solar_ingot solar_block sun_lens corona_core
                 azure_upgrade_smithing_template balance_armor_trim_smithing_template corona_armor_trim_smithing_template
@@ -84,6 +89,7 @@ public class ModCreativeTabs {
                 red_scale red_fang red_reverse_scale blazing_stone dragon_clasp dragon_fetter red_cleaver charred_netherrack ash_soul_sand
                 dragon_altar flame_maw hammer_trap ember_grate ember_valve field_wardrobe reverse_hopper
                 old_headstone reverse_rain_fish_bucket sky_whale_spawn_egg reverse_rain_fish_spawn_egg hanging_ape_spawn_egg
+                fourfold_armor_spawn_egg flame_incarnate_spawn_egg
                 ghost_spawn_egg ancient_ghost_spawn_egg burning_ghost_spawn_egg grave_robber_spawn_egg handwalker_spawn_egg hanging_mage_spawn_egg
                 wandering_mage_spawn_egg spell_golem_spawn_egg star_mane_pegasus_spawn_egg frost_shell_silverfish_spawn_egg black_mane_hound_spawn_egg
                 red_dragon_spawn_egg dragon_sentinel_spawn_egg plated_sentry_spawn_egg red_whelp_spawn_egg flame_magus_spawn_egg flame_novice_spawn_egg
@@ -95,7 +101,7 @@ public class ModCreativeTabs {
         // Structure generators, encounter controls and testing equipment go last.
         add(output, """
                 abandoned_stable frozen_observatory abandoned_kennel azure_seal_chain azure_soul_container azure_butcher_spawn_rune
-                absorber consumer qi_helmet cooldown_chestplate
+                creative_seven_stars_codex absorber consumer qi_helmet cooldown_chestplate
                 """);
     }
 

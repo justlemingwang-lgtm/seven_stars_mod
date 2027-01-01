@@ -66,7 +66,7 @@ public class QiHudOverlay {
             graphics.drawString(minecraft.font, label, x, y - 36, 0x87E6C8, true);
         }
 
-        if (state != 0 || defense.is(com.example.examplemod.balance.Road.LEVEL.get())) {
+        if ((state & 65535) != 0 || defense.is(com.example.examplemod.balance.Road.LEVEL.get())) {
             var status = Component.translatable("hud.sevenstars.level",state & 63,(state >> 6)&3);
             if ((state & 1024)!=0) status.append(" ◇");
             int sealed = (state >> 11) & 15;
@@ -105,6 +105,15 @@ public class QiHudOverlay {
 
     private static void renderSkillStates(GuiGraphics graphics, Minecraft minecraft, int screenWidth, int screenHeight, boolean wearingBowl) {
         int y = screenHeight - 72;
+        if(com.example.examplemod.disorder.FourfoldArmor.wears(minecraft.player)){
+            var form=com.example.examplemod.disorder.FourfoldArmor.Form.values()[(com.example.examplemod.balance.Balance.client>>16)&3];
+            int lock=ClientSkillStateData.getDisabledTicks("fourfold_armor");
+            var label=form.displayName().copy().append("  "+form.qiCost());
+            if(lock>0)label.append(" × "+formatSeconds(lock));
+            y=drawLine(graphics,minecraft,screenWidth,y,label);
+            y=drawCooldown(graphics,minecraft,screenWidth,y,"fourfold_armor",form.displayName());
+        }
+        y=drawCooldown(graphics,minecraft,screenWidth,y,"witchfire",Component.translatable("skill.sevenstars.witchfire"));
         y=drawCooldown(graphics,minecraft,screenWidth,y,"balance",Component.translatable("skill.sevenstars.balance"));
         y=drawCooldown(graphics,minecraft,screenWidth,y,"level_guard",Component.translatable("skill.sevenstars.level_guard"));
         if (ClientSkillStateData.getDisabledTicks(SkillIds.FULL_BOWL) > 0) {

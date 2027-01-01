@@ -71,9 +71,20 @@ public final class IslandLife {
                 (type,w,reason,p,r)->w.getFluidState(p).isSourceOfType(Fluids.WATER)&&w.getFluidState(p.below()).isSourceOfType(Fluids.WATER),SpawnPlacementRegisterEvent.Operation.REPLACE);
         for(var id:List.of(WALKER,MAGE)){
             e.register(id.get(),SpawnPlacements.Type.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type,w,reason,p,r)->Monster.checkAnyLightMonsterSpawnRules(type,w,reason,p,r)&&r.nextInt(7)==0,
+                (type,w,reason,p,r)->Monster.checkAnyLightMonsterSpawnRules(type,w,reason,p,r)&&r.nextInt(7)==0
+                        &&(id!=WALKER||reason!=MobSpawnType.NATURAL||!insideCrucible(w,p)||r.nextInt(10)==0),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         }
+    }
+    // Handwalkers can spawn in full light. The lit floor alone would only deter vanilla monsters.
+    static boolean insideCrucible(ServerLevelAccessor world,BlockPos pos){
+        var level=world.getLevel();
+        if(level.dimension()!=Disorder.DOMAIN||!(level.getChunkSource().getGenerator() instanceof IslandGenerator g))return false;
+        var land=g.map().region(pos.getX(),pos.getZ()).islands().get(0);
+        if(land.kind!=Kind.RAIN)return false;
+        var site=WildSite.survey(land).orElse(null);
+        if(site==null||!ForgeSeal.bounds(site.origin()).contains(pos.getCenter()))return false;
+        return level.hasChunkAt(site.origin())&&level.getBlockState(site.origin()).is(DisorderCombat.ANVIL.get());
     }
     // The vanilla surface-water predicate uses sea level. These streams span Y 40 to 260.
     static void populate(WorldGenRegion w,Archipelago map){
@@ -86,10 +97,13 @@ public final class IslandLife {
         net.minecraft.world.level.NaturalSpawner.spawnMobsForChunkGeneration(w,biome,chunk,r);
         boolean fish=false,ape=false,enemy=false,frog=false;
         boolean hostile=w.getLevel().getDifficulty()!=Difficulty.PEACEFUL;
+        var forge=region.kind()==Kind.RAIN&&w.getLevel().structureManager().shouldGenerateStructures()
+                ? WildSite.survey(region.islands().get(0)).orElse(null):null;
         for(int n=0;n<14;n++){
             int x=chunk.getBlockX(2+r.nextInt(12)),z=chunk.getBlockZ(2+r.nextInt(12));
             var c=region.column(x,z);
             if(c==null)continue;
+            if(forge!=null&&Math.max(Math.abs(x-forge.origin().getX()),Math.abs(z-forge.origin().getZ()))<=FoundryPlan.RADIUS)continue;
             if(c.biome()==Kind.RAIN&&!c.wet()&&!frog&&r.nextInt(5)==0){
                 // Frogs favour the bank, even when the bank is moss instead of grass.
                 var p=new BlockPos(x,c.top()+1,z);

@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "#forge:storage_blocks/solar_alloy",
-    "#forge:storage_blocks/magic_steel"
+    "#forge:storage_blocks/magic_steel",
+    "#forge:storage_blocks/mithril",
+    "#forge:storage_blocks/raw_mithril"
   ]
 }

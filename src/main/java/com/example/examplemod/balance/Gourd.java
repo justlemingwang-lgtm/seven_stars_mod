@@ -25,7 +25,24 @@ import static net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.*;
 
 @Mod.EventBusSubscriber(modid="sevenstars")
 public final class Gourd extends Item {
-    Gourd(){super(Road.single().fireResistant());}
+    public static final int CAPACITY=512_000;
+    private final boolean creative;
+    Gourd(){this(false);}
+    Gourd(boolean creative){super(Road.single().fireResistant().rarity(creative?Rarity.EPIC:Rarity.UNCOMMON));this.creative=creative;}
+    public static long stored(ItemStack s){
+        var amounts=s.getTagElement("Fluids");
+        if(amounts==null)return 0;
+        long total=0;
+        for(var k:amounts.getAllKeys())total+=Math.min(Long.MAX_VALUE-total,Math.max(0,amounts.getLong(k)));
+        return total;
+    }
+    private static long remaining(ItemStack s){
+        return Math.max(0,(s.getItem() instanceof Gourd g&&g.creative?Long.MAX_VALUE:CAPACITY)-stored(s));
+    }
+    @Override public void appendHoverText(ItemStack s,Level level,List<net.minecraft.network.chat.Component> lines,TooltipFlag flag){
+        lines.add(net.minecraft.network.chat.Component.translatable("tooltip.sevenstars.gourd_capacity",stored(s),creative?"∞":"512,000")
+                .withStyle(net.minecraft.ChatFormatting.AQUA));
+    }
     public int getUseDuration(ItemStack s){return 72000;}
     private static final Map<ServerPlayer,Pump> pumps=new WeakHashMap<>();
     private static final class Pump{
@@ -48,24 +65,25 @@ public final class Gourd extends Item {
     }
     private static void report(Player p,ItemStack s){
         Fluid f=selected(s);
-        Road.msg(p,s.getTag().getBoolean("Pour")?"pour":"pump",f==null?"-":f.getFluidType().getDescription(),f==null?0:contents(s).getInt(key(f)));
+        Road.msg(p,s.getTag().getBoolean("Pour")?"pour":"pump",f==null?"-":f.getFluidType().getDescription(),f==null?0:contents(s).getLong(key(f)));
     }
     public static void transfer(ItemStack s,IFluidHandler tank){
         var tag=contents(s);
         if(s.getTag().getBoolean("Pour")){
             var f=selected(s);
-            if(f==null || tag.getInt(key(f))<=0)return;
-            int n=tag.getInt(key(f));
-            tag.putInt(key(f),n-tank.fill(new FluidStack(f,n),EXECUTE));
+            if(f==null||f==Fluids.EMPTY||tag.getLong(key(f))<=0)return;
+            long n=tag.getLong(key(f));
+            tag.putLong(key(f),n-tank.fill(new FluidStack(f,(int)Math.min(Integer.MAX_VALUE,n)),EXECUTE));
         }else{
-            var sample=tank.drain(Integer.MAX_VALUE,SIMULATE);
+            int space=(int)Math.min(Integer.MAX_VALUE,remaining(s));
+            if(space<=0)return;
+            var sample=tank.drain(space,SIMULATE);
             if(sample.isEmpty() || sample.hasTag())return;
             String k=key(sample.getFluid());
-            int n=tag.getInt(k);
-            sample.setAmount(Math.min(sample.getAmount(),Integer.MAX_VALUE-n));
-            if(sample.isEmpty())return;
+            long n=tag.getLong(k);
+            sample.setAmount(Math.min(sample.getAmount(),space));
             var got=tank.drain(sample,EXECUTE);
-            tag.putInt(k,n+got.getAmount());
+            tag.putLong(k,n+got.getAmount());
             s.getTag().putString("Selected",k);
         }
     }
@@ -89,7 +107,7 @@ public final class Gourd extends Item {
                 boolean pour=!t.getBoolean("Pour");
                 t.putBoolean("Pour",pour);
                 if(!pour){
-                    var keys=contents(s).getAllKeys().stream().filter(k->contents(s).getInt(k)>0).sorted().toList();
+                    var keys=contents(s).getAllKeys().stream().filter(k->contents(s).getLong(k)>0).sorted().toList();
                     if(!keys.isEmpty())t.putString("Selected",keys.get((keys.indexOf(t.getString("Selected"))+1)%keys.size()));
                 }
                 report(p,s);
@@ -109,26 +127,32 @@ public final class Gourd extends Item {
         var t=contents(s);
         if(pour){
             Fluid f=selected(s);
-            if(!(f instanceof FlowingFluid flow) || t.getInt(key(f))<1000 || hit.getType()==HitResult.Type.MISS)return;
+            if(!(f instanceof FlowingFluid flow) || t.getLong(key(f))<1000 || hit.getType()==HitResult.Type.MISS)return;
             q=q.relative(hit.getDirection());
             if(!Road.allowed(p,level,q)||!l.getBlockState(q).canBeReplaced()||l.getFluidState(q).isSource())return;
             var state=flow.getSource(false).createLegacyBlock();
             if(!state.isAir() && !(l.dimensionType().ultraWarm()&&f==Fluids.WATER)&&l.setBlockAndUpdate(q,state))
-                t.putInt(key(f),t.getInt(key(f))-1000);
+                t.putLong(key(f),t.getLong(key(f))-1000);
         }else{
+            long space=remaining(s);
+            if(space<1000){
+                pumps.remove(p);
+                if(left%10==0)Road.msg(p,"gourd_full");
+                return;
+            }
             Pump a=pumps.get(p);
             if(a==null || a.next.isEmpty() || !p.position().closerThan(Vec3.atCenterOf(a.origin),40)){
                 if(!(l.getFluidState(q).getType() instanceof FlowingFluid f))return;
                 a=new Pump(q,f.getSource());pumps.put(p,a);
             }
             String k=key(a.fluid);
-            for(int n=0;n<384&&!a.next.isEmpty()&&t.getInt(k)<=Integer.MAX_VALUE-1000;n++){
+            for(int n=0;n<384&&!a.next.isEmpty()&&space>=1000;n++){
                 BlockPos b=a.next.removeFirst();
                 if(!Road.allowed(p,level,b)||!b.closerThan(a.origin,32))continue;
                 var fs=l.getFluidState(b);
                 if(!fs.getType().isSame(a.fluid)||!(l.getBlockState(b).getBlock() instanceof LiquidBlock))continue;
                 if(!l.setBlock(b,Blocks.AIR.defaultBlockState(),3))continue;
-                if(fs.isSource())t.putInt(k,t.getInt(k)+1000);
+                if(fs.isSource()){t.putLong(k,t.getLong(k)+1000);space-=1000;}
                 s.getTag().putString("Selected",k);
                 for(Direction d:Direction.values())if(a.visited.add(b.relative(d)))a.next.addLast(b.relative(d));
             }

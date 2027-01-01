@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "sevenstars:resistance_core"
+  },
+  "base": {
+    "item": "sevenstars:mage_boots"
+  },
+  "addition": {
+    "item": "sevenstars:solar_ingot"
+  },
+  "result": {
+    "item": "sevenstars:archmage_boots"
+  }
+}

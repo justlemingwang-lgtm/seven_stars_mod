@@ -18,7 +18,7 @@ public class CreativeTabCheck {
     @GameTest(template = "spellcheck")
     public static void creativeCatalog(GameTestHelper test) {
         // Internal spell icon, retired tools and the structure-only lamp are deliberately hidden.
-        var hidden = Set.of("iron_chain", "ice_dipper_gauge", "qi_hunter_collar", "sanctuary_lamp");
+        var hidden = Set.of("iron_chain", "witchfire_icon", "ice_dipper_gauge", "qi_hunter_collar", "sanctuary_lamp");
         var missing = new HashSet<String>();
         for (var id : ForgeRegistries.ITEMS.getKeys()) {
             if (id.getNamespace().equals(ExampleMod.MODID) && !hidden.contains(id.getPath())) missing.add(id.getPath());

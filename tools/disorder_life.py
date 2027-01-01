@@ -95,7 +95,7 @@ blocks={'old_headstone':('风化墓碑','Weathered Headstone'),'witchfire_sigil'
         'mirage_trim':('焰纹','Fire Tracery'),
         'mirage_floor':('幻火地面','Mirage Floor'),'mirage_wall':('幻火之墙','Mirage Wall'),
         'mirage_shift':('易位焰','Shifting Flame'),'mirage_ascent':('升腾焰','Rising Flame'),
-        'mirage_return':('归途焰','Returning Flame'),'phantom_trial':('幻火试炼','Phantom Trial')}
+        'mirage_return':('归途焰','Returning Flame'),'phantom_trial':('魔火试炼','Witchfire Trial')}
 for i,lang in enumerate(['zh_cn','en_us']):
     file=a/f'lang/{lang}.json'
     v=get(file)

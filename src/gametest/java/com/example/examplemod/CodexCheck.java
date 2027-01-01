@@ -22,6 +22,37 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class CodexCheck {
     @GameTest(template = "spellcheck")
+    public static void creativeBook(GameTestHelper test) {
+        var world=test.getLevel();
+        var book=new net.minecraft.world.item.ItemStack(com.example.examplemod.registry.ModItems.CREATIVE_SEVEN_STARS_CODEX.get());
+        var player=new net.minecraftforge.common.util.FakePlayer(world,new GameProfile(UUID.randomUUID(),"BookTest")){
+            boolean creative;
+            @Override public boolean isCreative(){return creative;}
+        };
+        var data=com.example.examplemod.skill.SkillManager.getData(player).orElseThrow();
+        var chapters=CodexProgress.getUnlocked(player);
+        var initial=data.getUnlockedSkills();
+        book.inventoryTick(world,player,4,false);
+        test.assertTrue(initial.equals(data.getUnlockedSkills()),"non-creative carrier learned spells");
+        player.creative=true;
+        data.setCooldown("light_wave",1234567);
+        book.inventoryTick(world,player,4,false);
+        var learned=data.serializeNBT();
+        for(var skill:SkillRegistry.all()){
+            if(skill instanceof UnimplementedSkill)continue;
+            test.assertTrue(data.isUnlocked(skill.id())&&(!skill.unlocksSeries()||data.isSeriesUnlocked(skill.series())),
+                    "book skipped "+skill.id());
+        }
+        book.inventoryTick(world,player,4,false);
+        player.creative=false;
+        test.assertTrue(learned.equals(data.serializeNBT())&&data.isOnCooldown("light_wave",0),"cooldown or skill data changed");
+        test.assertTrue(CodexProgress.getUnlocked(player).equals(chapters),"book advanced progression");
+        test.assertTrue(world.getRecipeManager().getRecipes().stream().noneMatch(r->r.getResultItem(world.registryAccess()).is(book.getItem())),
+                "creative book craftable");
+        test.succeed();
+    }
+
+    @GameTest(template = "spellcheck")
     public static void codexCoverage(GameTestHelper test) {
         var level = test.getLevel();
         var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "CodexCheck"));

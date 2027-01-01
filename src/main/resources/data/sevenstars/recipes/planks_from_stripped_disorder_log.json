@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:stripped_disorder_log"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:disorder_planks",
+    "count": 4
+  }
+}

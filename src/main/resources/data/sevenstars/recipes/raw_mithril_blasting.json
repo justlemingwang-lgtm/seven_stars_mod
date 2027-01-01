@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "sevenstars:raw_mithril"
+  },
+  "result": "sevenstars:mithril_ingot",
+  "experience": 0.7,
+  "cookingtime": 100
+}

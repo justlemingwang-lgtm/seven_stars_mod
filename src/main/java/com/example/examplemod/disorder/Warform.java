@@ -1,0 +1,339 @@
+package com.example.examplemod.disorder;
+
+import com.example.examplemod.qi.QiManager;
+import com.example.examplemod.skill.SkillManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.*;
+import net.minecraft.server.level.*;
+import net.minecraft.sounds.*;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.*;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.*;
+import java.util.*;
+import static com.example.examplemod.disorder.DisorderCombat.*;
+
+/** One health pool for the animated suit. Detached pieces only carry the corresponding hit. */
+public final class Warform extends Monster {
+    public enum Move {
+        REST(0),ASSEMBLE(44),HELM(36),BELL(64),SPIN(58),BOOT(42),SPLIT(52),OVERLOAD(40),
+        SLASH(24),DASH(29),BRAND(38),BURST(45),BROKEN(66),TEMPEST(54),BOLTS(60),CROSS(64);
+        public final int duration;
+        Move(int t){duration=t;}
+    }
+    private static final EntityDataAccessor<Integer> MOVE=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> START=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Boolean> STORM=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.BOOLEAN);
+    private final ServerBossEvent bar=new ServerBossEvent(getDisplayName(),BossEvent.BossBarColor.BLUE,BossEvent.BossBarOverlay.NOTCHED_10);
+    private BlockPos anchor;
+    private UUID parent;
+    private int next,idle,ward,cycle,age;
+    private long lastThunder=Long.MIN_VALUE;
+    boolean thunder(){
+        long now=level().getGameTime();
+        if(lastThunder==now)return false;
+        lastThunder=now;
+        return true;
+    }
+    private Vec3 aim=Vec3.ZERO;
+    private boolean won;
+    private final Set<UUID> dashed=new HashSet<>();
+    private static final Move[] ARMOR_PATTERN={Move.HELM,Move.SLASH,Move.BOOT,Move.BELL,Move.SPLIT,Move.DASH,Move.SPIN,Move.OVERLOAD,Move.SLASH,Move.SPLIT};
+    private static final Move[] FIRE_PATTERN={Move.BRAND,Move.DASH,Move.SLASH,Move.BURST,Move.SLASH};
+    private static final Move[] STORM_PATTERN={Move.BOLTS,Move.DASH,Move.SLASH,Move.CROSS,Move.SPIN,
+            Move.HELM,Move.OVERLOAD,Move.BOLTS,Move.SPLIT,Move.BELL,Move.BOOT,Move.DASH,Move.CROSS};
+    private static final double[] SPEED={.60,1.18,1.68,1.82,1.78,1.52,1.10,.82,.45};
+    public Warform(EntityType<? extends Warform> t,Level w){
+        super(t,w);xpReward=echo()?0:fire()?30:65;
+        if(fire())bar.setColor(BossEvent.BossBarColor.RED);
+    }
+    static AttributeSupplier stats(int hp,int attack){
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,hp).add(Attributes.ATTACK_DAMAGE,attack)
+                .add(Attributes.MOVEMENT_SPEED,.34).add(Attributes.FOLLOW_RANGE,48).add(Attributes.KNOCKBACK_RESISTANCE,.93).build();
+    }
+    @Override protected void defineSynchedData(){
+        super.defineSynchedData();entityData.define(MOVE,0);entityData.define(START,0L);
+        entityData.define(STORM,false);
+    }
+    @Override protected void registerGoals(){
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.8,54){
+            @Override public boolean canUse(){return anchor==null&&move()==Move.REST&&getTarget()==null&&super.canUse();}
+        });
+        targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(this,Player.class,true));
+    }
+    public boolean fire(){return getType()==FLAME.get();}
+    public boolean echo(){return getType()==ECHO.get();}
+    public boolean storm(){return entityData.get(STORM);}
+    public Move move(){return Move.values()[entityData.get(MOVE)];}
+    public int frame(){return Math.max(0,(int)(level().getGameTime()-entityData.get(START)));}
+    boolean bound(BlockPos p){return anchor!=null&&anchor.equals(p);}
+    void bind(BlockPos pos){
+        anchor=pos.immutable();setPersistenceRequired();
+        if(!fire()&&!echo())QiManager.setMaxQi(this,140,true);
+        begin(Move.ASSEMBLE);
+    }
+    void begin(Move action){
+        getNavigation().stop();
+        entityData.set(MOVE,action.ordinal());entityData.set(START,level().getGameTime());
+        dashed.clear();
+        if(getTarget()!=null)aim=getTarget().position();
+        if(action!=Move.REST)playSound(switch(action){
+            case ASSEMBLE,BELL->SoundEvents.BELL_RESONATE;
+            case BROKEN->SoundEvents.SHIELD_BREAK;
+            case OVERLOAD,SPLIT->SoundEvents.AMETHYST_BLOCK_CHIME;
+            case TEMPEST->SoundEvents.LIGHTNING_BOLT_THUNDER;
+            case CROSS,BOLTS->SoundEvents.TRIDENT_THUNDER;
+            case BRAND,BURST->SoundEvents.BLAZE_SHOOT;
+            default->fire()?SoundEvents.FIRECHARGE_USE:SoundEvents.ARMOR_EQUIP_NETHERITE;
+        },1.7f,action==Move.SPLIT?.55f:1.05f);
+    }
+    public boolean reflecting(){return move()==Move.SPIN&&frame()>=11&&frame()<50;}
+    public boolean collapse(){
+        if(ward>0)return false;
+        ward=180;
+        begin(Move.BROKEN);
+        if(!echo())clearEchoes();
+        return true;
+    }
+    @Override public boolean hurt(DamageSource source,float amount){
+        if(amount<=0||!isAlive())return false;
+        if(!fire()&&!echo()&&!unblockable(source)){
+            // A successful contact is needed by the spell code to apply its independent Qi drain.
+            if(move()==Move.BELL&&frame()>=9&&frame()<53)return true;
+            if(!source.is(DamageTypes.MAGIC)&&!source.is(DamageTypes.INDIRECT_MAGIC)
+                    &&!source.is(DamageTypes.SONIC_BOOM)&&!source.is(DamageTypeTags.IS_FIRE)
+                    &&!source.is(DamageTypes.WITHER)&&!source.is(DamageTypes.DRAGON_BREATH))amount*=.05f;
+        }
+        return super.hurt(source,amount);
+    }
+    @Override public boolean removeWhenFarAway(double d){return anchor==null;}
+    @Override protected boolean shouldDropLoot(){return !echo();}
+    @Override public void startSeenByPlayer(ServerPlayer p){super.startSeenByPlayer(p);if(!echo())bar.addPlayer(p);}
+    @Override public void stopSeenByPlayer(ServerPlayer p){super.stopSeenByPlayer(p);bar.removePlayer(p);}
+    @Override public void remove(RemovalReason r){bar.removeAllPlayers();super.remove(r);}
+    @Override public void die(DamageSource src){
+        super.die(src);bar.removeAllPlayers();
+        if(won||!isDeadOrDying()||echo()||!(level() instanceof ServerLevel l))return;
+        won=true;clearEchoes();
+        if(anchor==null)return;
+        if(fire()){
+            if(l.getBlockEntity(anchor) instanceof CinderMaze.Heart h)h.trial.victory(this);
+        }else if(l.getBlockState(anchor).is(ANVIL.get()))ForgeSeal.victory(l,anchor);
+    }
+    private void clearEchoes(){
+        for(var m:level().getEntitiesOfClass(Warform.class,getBoundingBox().inflate(64),m->getUUID().equals(m.parent)))m.discard();
+    }
+    private boolean inArena(Player p){
+        return !p.isCreative()&&!p.isSpectator()&&p.isAlive()&&(anchor==null||
+                (fire()?FlameTrial.arena(anchor).contains(p.position()):ForgeSeal.bounds(anchor).contains(p.position())));
+    }
+    @Override public void aiStep(){
+        super.aiStep();
+        if(!(level() instanceof ServerLevel l)||!isAlive()||isNoAi())return;
+        age++;
+        if(echo()&&(age>=200||parent==null||!(l.getEntity(parent) instanceof Warform leader)||!leader.isAlive())){
+            discard();return;
+        }
+        if(!echo())bar.setProgress(getHealth()/getMaxHealth());
+        if(ward>0)ward--;
+        if(anchor!=null){
+            if(fire()&&(!(l.getBlockEntity(anchor) instanceof CinderMaze.Heart h)||!h.trial.owns(this))){discard();return;}
+            if(!fire()&&!l.getBlockState(anchor).is(ANVIL.get())){discard();return;}
+            var center=anchor.above(fire()?CinderMaze.RISE+FireGrid.HEIGHT:0).getCenter();
+            if(Math.abs(getY()-center.y)>10||position().distanceToSqr(center)>(fire()?31*31:23*23))
+                teleportTo(center.x,center.y+.55,center.z);
+        }
+        if(!(getTarget() instanceof Player player)||!inArena(player)||tickCount%30==0){
+            setTarget(l.players().stream().filter(this::inArena).filter(p->distanceToSqr(p)<55*55)
+                    .min(Comparator.comparingDouble(p->distanceToSqr(p))).orElse(null));
+        }
+        var enemy=getTarget();
+        if(enemy==null){
+            if(anchor!=null&&++idle>=300){clearEchoes();discard();}
+            if(move()!=Move.REST&&frame()>=move().duration)begin(Move.REST);
+            return;
+        }
+        idle=0;
+        if(move()==Move.REST||frame()<6){
+            lookAt(enemy,48,34);getLookControl().setLookAt(enemy,48,34);yBodyRot=getYRot();
+        }
+        if(move()==Move.REST){
+            if(!fire()&&!echo()&&!storm()&&getHealth()<=getMaxHealth()*.5f){
+                entityData.set(STORM,true);cycle=0;
+                bar.setColor(BossEvent.BossBarColor.PURPLE);
+                begin(Move.TEMPEST);
+                return;
+            }
+            if(distanceToSqr(enemy)>8&&(getNavigation().isDone()||tickCount%8==0))getNavigation().moveTo(enemy,1.05);
+            if(--next>0)return;
+            var pattern=fire()?FIRE_PATTERN:storm()?STORM_PATTERN:ARMOR_PATTERN;
+            Move action=echo()?(distanceToSqr(enemy)>16?Move.DASH:Move.SLASH):pattern[cycle++%pattern.length];
+            if(action==Move.SLASH&&distanceToSqr(enemy)>25)action=Move.DASH;
+            if(action==Move.OVERLOAD&&!QiManager.consumeQi(this,24))action=Move.SPLIT;
+            begin(action);
+        }
+        // Keep the windup's heading while the victim strafes. Vanilla body control
+        // otherwise rotates back to the head's idle angle in the middle of a swing.
+        if(move()==Move.DASH||move()==Move.SLASH){
+            if(frame()<=(move()==Move.DASH?1:5))aim=enemy.position();
+            if(move()!=Move.DASH||frame()<=9){
+                double dx=aim.x-getX(),dz=aim.z-getZ();
+                if(dx*dx+dz*dz>.01){
+                    setYRot((float)Math.toDegrees(Math.atan2(-dx,dz)));yBodyRot=getYRot();setYHeadRot(yBodyRot);
+                }
+            }
+        }
+        act(enemy,frame());
+        if(frame()>=move().duration){
+            next=echo()?14:9+random.nextInt(8);
+            begin(Move.REST);
+        }
+    }
+    private void bolt(Vec3 spot,int warning){
+        if(anchor!=null&&!ForgeSeal.bounds(anchor).contains(spot))return;
+        // Strike the fixed target mark, drawing from the roof instead of spawning a fire-setting weather entity.
+        Vec3 base=spot.add(0,.06,0);
+        var ceiling=com.example.examplemod.entity.SkillEffectEntity.blockHit(this,base.add(0,1,0),base.add(0,24,0));
+        Rift.show(this,Rift.Kind.BOLT,base,ceiling.getLocation(),warning+7);
+    }
+    private void act(LivingEntity t,int f){
+        Vec3 dir=aim.subtract(position()).multiply(1,0,1).normalize();
+        switch(move()){
+            case TEMPEST -> {
+                if(f==5||f==21){
+                    for(int k=0;k<4;k++){
+                        var d=new Vec3(0,0,1).yRot((float)(k*Math.PI/2+(f==5?0:Math.PI/4)));
+                        bolt(position().add(d.scale(f==5?3.4:7.1)),21);
+                    }
+                }
+            }
+            case BOLTS -> {
+                if(f==5||f==18||f==31)bolt(t.position(),18);
+            }
+            case CROSS -> {
+                if(f==4){
+                    aim=t.position();
+                    bolt(aim,22);
+                }
+                if(f==4||f==12||f==20){
+                    for(int k=0;k<4;k++){
+                        double a=k*Math.PI/2+(cycle%2==0?0:Math.PI/4);
+                        bolt(aim.add(sinOffset(a,f),0,sinOffset(a+Math.PI/2,f)),22);
+                    }
+                }
+            }
+            case HELM -> {
+                if(f==8)Rift.show(this,Rift.Kind.HELM,getEyePosition(),t.getBoundingBox().getCenter()
+                        .add(t.getDeltaMovement().scale(4)),22);
+            }
+            case BOOT -> {
+                if(f==7)Rift.show(this,Rift.Kind.BOOT,t.position(),t.position(),29);
+            }
+            case SPLIT -> {
+                if(f==5){
+                    aim=t.position();
+                    for(int i=0;i<4;i++)Rift.show(this,Rift.Kind.values()[Rift.Kind.NORTH.ordinal()+i],
+                            position().add(0,1.55,0),aim,42);
+                }
+                if(f==46&&level().noCollision(this,getBoundingBox().move(aim.subtract(position()))))
+                    teleportTo(aim.x,aim.y,aim.z);
+            }
+            case SPIN -> {
+                if(f>=11&&f<=48&&f%4==0)getNavigation().moveTo(t,1.07);
+                if(f==17||f==32||f==47)melee(4.2,7,10,false);
+            }
+            case SLASH -> {
+                if(f==9||f==18&&!echo()){
+                    Rift.show(this,Rift.Kind.CUT,position().add(0,1.2,0),aim.add(0,1,0),7);
+                    melee(4.55,(float)getAttributeValue(Attributes.ATTACK_DAMAGE),9,true);
+                }
+            }
+            case DASH -> {
+                if(f==1)Rift.show(this,Rift.Kind.WARNING,position().add(0,.12,0),position().add(dir.scale(11)).add(0,.12,0),10);
+                if(f==9)aim=position().add(dir.scale(19));
+                if(f>=10&&f<=18){
+                    double speed=SPEED[f-10];
+                    setDeltaMovement(dir.x*speed,getDeltaMovement().y,dir.z*speed);
+                    if(f==10)playSound(SoundEvents.TRIDENT_RIPTIDE_1,1,.83f);
+                    if(!fire()&&(f&1)==0)Rift.show(this,Rift.Kind.WAKE,position(),position().add(dir),7);
+                    if(storm()&&(f==11||f==14||f==17))bolt(position(),20);
+                    melee(2.8,echo()?7:13,14,false);
+                }
+                if(f==19)setDeltaMovement(0,getDeltaMovement().y,0);
+            }
+            case OVERLOAD -> {
+                if(f==19)splitEchoes(t);
+            }
+            case BRAND -> {
+                if(f==9||f==15||f==21){
+                    Vec3 a=getEyePosition(),b=t.getBoundingBox().getCenter().subtract(a).normalize().yRot((f-15)*.025f);
+                    Rift.show(this,Rift.Kind.CURSE,a,a.add(b.scale(32)),41);
+                }
+            }
+            case BURST -> {
+                if(f==14||f==29){
+                    var p=position().add(0,1.1,0);
+                    for(int k=0;k<12;k++){
+                        Vec3 v=new Vec3(0,0,1).yRot((float)(k*Math.PI/6+(f==29?.26:0)));
+                        Rift.show(this,Rift.Kind.CURSE,p,p.add(v.scale(25)),45);
+                    }
+                }
+            }
+            default -> {}
+        }
+    }
+    private static double sinOffset(double angle,int f){return Math.sin(angle)*(3.5+(f-4)*.4375);}
+    private void melee(double reach,float damage,int drain,boolean arc){
+        var dir=aim.subtract(position()).multiply(1,0,1).normalize();
+        for(var p:level().getEntitiesOfClass(Player.class,getBoundingBox().inflate(reach),this::inArena)){
+            if(distanceToSqr(p)>reach*reach||!hasLineOfSight(p))continue;
+            if(arc&&p.position().subtract(position()).normalize().dot(dir)<-.08)continue;
+            if(move()==Move.DASH&&!dashed.add(p.getUUID()))continue;
+            var src=fire()?damageSources().indirectMagic(this,this):damageSources().mobAttack(this);
+            if(SkillManager.hurtWithExplicitQi(p,src,damage)){
+                if(fire()&&p instanceof ServerPlayer sp&&move()==Move.SLASH)DisorderCombat.seal(sp);
+                SkillManager.applyCombatQiDrain(p,drain);
+                p.knockback(.32,getX()-p.getX(),getZ()-p.getZ());
+            }
+        }
+    }
+    void splitEchoes(LivingEntity t){
+        clearEchoes();
+        for(int i:new int[]{-1,1}){
+            var m=ECHO.get().create(level());
+            if(m==null)continue;
+            m.parent=getUUID();m.anchor=anchor;
+            for(int k=0;k<8;k++){
+                var offset=new Vec3(i*3,0,0).yRot(k*.7854f);
+                m.moveTo(getX()+offset.x,getY(),getZ()+offset.z,getYRot(),0);
+                if(level().noCollision(m))break;
+            }
+            m.setTarget(t);level().addFreshEntity(m);
+        }
+    }
+    @Override public void addAdditionalSaveData(CompoundTag n){
+        super.addAdditionalSaveData(n);
+        if(anchor!=null)n.putLong("Anchor",anchor.asLong());
+        if(parent!=null)n.putUUID("Summoner",parent);
+        n.putInt("Lifetime",age);n.putInt("Cycle",cycle);n.putInt("Ward",ward);
+        n.putBoolean("Storm",storm());
+    }
+    @Override public void readAdditionalSaveData(CompoundTag n){
+        super.readAdditionalSaveData(n);
+        if(n.contains("Anchor"))anchor=BlockPos.of(n.getLong("Anchor"));
+        if(n.hasUUID("Summoner"))parent=n.getUUID("Summoner");
+        age=n.getInt("Lifetime");cycle=n.getInt("Cycle");ward=n.getInt("Ward");next=16;
+        if(!fire()&&!echo()&&n.getBoolean("Storm")){
+            entityData.set(STORM,true);bar.setColor(BossEvent.BossBarColor.PURPLE);
+        }
+    }
+}

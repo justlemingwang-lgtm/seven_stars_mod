@@ -29,7 +29,7 @@ public class ClientEvents {
     public static void scrollTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
         if (stack.is(com.example.examplemod.registry.ModItems.SEVEN_STAR_SCROLL.get()) && SevenStarScrollHelper.extended(stack)) {
-            event.getToolTip().add(Component.translatable("tooltip.sevenstars.extra_slot")
+            event.getToolTip().add(Component.translatable(SevenStarScrollHelper.extensions(stack)==2?"tooltip.sevenstars.extra_slot_2":"tooltip.sevenstars.extra_slot")
                     .withStyle(net.minecraft.ChatFormatting.AQUA));
         }
     }
@@ -144,6 +144,10 @@ public class ClientEvents {
             int slot = ClientSelectedSkillData.getSelectedSlot();
             SkillSeries series = ClientSelectedSkillData.currentSeries();
             boolean forceLevel = minecraft.player.isShiftKeyDown();
+            if(!forceLevel&&com.example.examplemod.disorder.FourfoldArmor.wears(minecraft.player)){
+                ModNetwork.CHANNEL.sendToServer(new Balance.ToggleLevel(-2));
+                continue;
+            }
             if (Balance.wears(minecraft.player) && (forceLevel || !ClientSelectedSkillData.rankTakesPriority(
                     series, ClientSelectedSkillData.getSelectedRank(), (Balance.client & 512) != 0))) {
                 int comboSlot = !forceLevel && series == SkillSeries.BALANCE ? slot : -1;

@@ -57,6 +57,7 @@ public class SkillRegistry {
         for (var relic : com.example.examplemod.relic.RelicSkill.values()) register(relic);
         for (SkillRank rank : SkillRank.values()) register(new AzureDragonSkill(rank));
         for (var red : com.example.examplemod.ember.RedArt.values()) register(red);
+        register(com.example.examplemod.disorder.Witchfire.ART);
     }
 
     private static void register(Skill skill) {

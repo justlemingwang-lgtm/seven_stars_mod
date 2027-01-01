@@ -206,10 +206,7 @@ final class SunHunt {
         return SunArt.clip(boss,from,to).distanceToSqr(to)<.001;
     }
     static void seal(ServerPlayer p){
-        // Seal the four Curios skills, even across swaps. Reserve mode rejects level_guard.
-        for(String id:new String[]{SkillIds.GOAT_HORN,SkillIds.TRIANGLE,BalanceArt.GUARD.id()})
-            if(SkillDisableManager.getDisabledTicks(p,id)<300)SkillDisableManager.disableSkill(p,id,300,false);
-        ChainLinks.seal(p);
+        com.example.examplemod.disorder.DisorderCombat.seal(p);
         p.displayClientMessage(net.minecraft.network.chat.Component.translatable(
             Balance.reserveMode(p)?"message.sevenstars.sun_reserve":"message.sevenstars.sun_seal"),true);
     }

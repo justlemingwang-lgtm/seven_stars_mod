@@ -15,12 +15,12 @@ import static net.minecraft.world.level.block.Blocks.*;
 final class SitePlan {
     // A neighboring support (notably the well shaft wall) may belong to the next chunk.
     static final int BUILD_FLAGS=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE;
-    private static final int N=97*61, OFFSET=16;
+    private static final int N=97*97, OFFSET=16;
     private final BlockState[][] columns=new BlockState[N][];
     private final int[] low=new int[N],high=new int[N];
     final Map<BlockPos,String> loot=new LinkedHashMap<>();
     SitePlan(){Arrays.fill(low,100);Arrays.fill(high,-100);}
-    private static int index(int x,int z){return x+48+97*(z+30);}
+    private static int index(int x,int z){return x+48+97*(z+48);}
     int low(int x,int z){return low[index(x,z)];}
     int high(int x,int z){return high[index(x,z)];}
     BlockState get(int x,int h,int z){return columns[index(x,z)][h+OFFSET];}

@@ -11,22 +11,27 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 
-/** The page itself fills the template slot. Only the one extension bit is written. */
+/** Each template extends exactly one rank. Upgrade the stack, including its written spells. */
 public final class ScrollUpgrade extends SmithingTransformRecipe {
+    private final int rank;
     public ScrollUpgrade(ResourceLocation id) {
-        super(id,Ingredient.of(Hunt.PAGE.get()),Ingredient.of(ModItems.SEVEN_STAR_SCROLL.get()),
-                Ingredient.of(ModItems.QI_CRYSTAL_SHARD.get()),extend(new ItemStack(ModItems.SEVEN_STAR_SCROLL.get())));
+        this(id,id.getPath().equals("extend_scroll_2") ? 2 : 1);
     }
-    private static ItemStack extend(ItemStack source) {
+    private ScrollUpgrade(ResourceLocation id,int rank) {
+        super(id,Ingredient.of(rank==2?Hunt.PAGE_II.get():Hunt.PAGE.get()),Ingredient.of(ModItems.SEVEN_STAR_SCROLL.get()),
+                Ingredient.of(ModItems.QI_CRYSTAL_SHARD.get()),extend(new ItemStack(ModItems.SEVEN_STAR_SCROLL.get()),rank));
+        this.rank=rank;
+    }
+    private static ItemStack extend(ItemStack source,int rank) {
         ItemStack copy=source.copyWithCount(1);
-        copy.getOrCreateTag().putBoolean(SevenStarScrollHelper.EXTENDED,true);
+        copy.getOrCreateTag().putByte(SevenStarScrollHelper.EXTENDED,(byte)rank);
         return copy;
     }
     @Override public boolean matches(Container grid,Level level) {
-        return super.matches(grid,level) && !SevenStarScrollHelper.extended(grid.getItem(1));
+        return super.matches(grid,level) && SevenStarScrollHelper.extensions(grid.getItem(1))==rank-1;
     }
     @Override public ItemStack assemble(Container grid,RegistryAccess access) {
-        return SevenStarScrollHelper.extended(grid.getItem(1))?ItemStack.EMPTY:extend(grid.getItem(1));
+        return SevenStarScrollHelper.extensions(grid.getItem(1))!=rank-1?ItemStack.EMPTY:extend(grid.getItem(1),rank);
     }
     @Override public RecipeSerializer<?> getSerializer(){return Hunt.UPGRADE.get();}
     public static final class Codec implements RecipeSerializer<ScrollUpgrade> {

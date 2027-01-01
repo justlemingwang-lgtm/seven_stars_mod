@@ -19,6 +19,7 @@ final class IslandFlora {
         var region=map.region(cp.getMiddleBlockX(),cp.getMiddleBlockZ());
         var town=structures&&region.kind()==Kind.CANYON?IslandSite.survey(region.islands().get(0)).orElse(null):null;
         var shrine=structures&&region.kind()==Kind.FIRE?WildSite.survey(region.islands().get(0)).orElse(null):null;
+        var foundry=structures&&region.kind()==Kind.RAIN?WildSite.survey(region.islands().get(0)).orElse(null):null;
         var p=new BlockPos.MutableBlockPos();
         for (int x=cp.getMinBlockX(); x<=cp.getMaxBlockX(); x++) {
             for (int z=cp.getMinBlockZ(); z<=cp.getMaxBlockZ(); z++) {
@@ -72,6 +73,7 @@ final class IslandFlora {
                     case WASTE, VOID -> 0;
                 };
                 if (!c.wet() && (h&127)<density && (town==null||!town.atWell(x,z))
+                        && (foundry==null||!FoundryPlan.clearForRoad(x-foundry.origin().getX(),z-foundry.origin().getZ()))
                         && (shrine==null||Math.hypot(x-shrine.origin().getX(),z-shrine.origin().getZ())>13)) tree(chunk,x,z,c,h,false);
             }
     }
@@ -171,6 +173,10 @@ final class IslandFlora {
     }
 
     private static void tree(ChunkAccess chunk,int x,int z,Column c,long h,boolean down) {
+        if(!down&&c.biome()!=Kind.FIRE&&((h>>>26)&7)==0){
+            IslandMaterials.growWild(chunk,x,c.top()+1,z,h);
+            return;
+        }
         Tree type=species(c,h,down);
         boolean fungus=type==Tree.CRIMSON || type==Tree.WARPED;
         int base=down?c.bottom():c.top(), sign=down?-1:1;

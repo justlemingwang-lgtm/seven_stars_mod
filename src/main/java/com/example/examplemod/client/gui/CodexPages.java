@@ -137,6 +137,16 @@ final class CodexPages {
         }
         if (recipe instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe smith) {
             var slots = switch (smith.getId().getPath()) {
+                case "extend_scroll_2" -> {
+                    var scroll=new ItemStack(com.example.examplemod.registry.ModItems.SEVEN_STAR_SCROLL.get());
+                    scroll.getOrCreateTag().putByte(com.example.examplemod.skill.SevenStarScrollHelper.EXTENDED,(byte)1);
+                    yield List.of(new ItemStack(com.example.examplemod.hunt.Hunt.PAGE_II.get()),scroll,
+                            new ItemStack(com.example.examplemod.registry.ModItems.QI_CRYSTAL_SHARD.get()));
+                }
+                case "archmage_helmet","archmage_chestplate","archmage_leggings","archmage_boots" ->
+                    List.of(new ItemStack(com.example.examplemod.hunt.Hunt.CORE.get()),
+                            new ItemStack(ForgeRegistries.ITEMS.getValue(key(smith.getId().getPath().substring(4)))),
+                            new ItemStack(ForgeRegistries.ITEMS.getValue(key("solar_ingot"))));
                 case "extend_scroll" -> List.of(new ItemStack(com.example.examplemod.hunt.Hunt.PAGE.get()),
                         new ItemStack(com.example.examplemod.registry.ModItems.SEVEN_STAR_SCROLL.get()),
                         new ItemStack(com.example.examplemod.registry.ModItems.QI_CRYSTAL_SHARD.get()));

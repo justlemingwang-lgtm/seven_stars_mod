@@ -22,9 +22,23 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientModEvents {
+    private static int leafPatch(int index) {
+        return switch(index) {case 0 -> 0x86ba56; case 1 -> 0x519572; case 2 -> 0xc9ad59; default -> -1;};
+    }
+    @SubscribeEvent
+    public static void canopy(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state,level,pos,i)->leafPatch(i),com.example.examplemod.disorder.IslandMaterials.LEAVES.get());
+    }
+    @SubscribeEvent
+    public static void foliage(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack,i)->leafPatch(i),com.example.examplemod.disorder.IslandMaterials.LEAVES.get());
+    }
+
     @SubscribeEvent
     public static void roadItems(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event){
         event.enqueueWork(()->{
+            net.minecraft.client.gui.screens.MenuScreens.register(
+                    com.example.examplemod.disorder.WardrobeMenu.TYPE.get(),com.example.examplemod.client.gui.WardrobeScreen::new);
             var bow = com.example.examplemod.light.Radiance.BOW.get();
             net.minecraft.client.renderer.item.ItemProperties.register(bow,net.minecraft.resources.ResourceLocation.withDefaultNamespace("pull"),
                     (stack,level,entity,seed)->entity!=null && entity.getUseItem()==stack?entity.getTicksUsingItem()/16f:0);
@@ -64,17 +78,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ANCIENT_CULTIST.get(), context -> new SimpleMobRenderers<>(context, Rig.ANCIENT));
         event.registerEntityRenderer(ModEntities.CHAIN_POST.get(), ChainPostRenderer::new);
         com.example.examplemod.light.LightRenderer.register(event);
-        event.registerEntityRenderer(com.example.examplemod.disorder.InvertedMerchant.TYPE.get(), c ->
-                new net.minecraft.client.renderer.entity.WanderingTraderRenderer(c) {
-                    @Override protected void setupRotations(net.minecraft.world.entity.npc.WanderingTrader trader,
-                            com.mojang.blaze3d.vertex.PoseStack pose,float age,float yaw,float partial) {
-                        super.setupRotations(trader,pose,age,yaw,partial);
-                        if (!isEntityUpsideDown(trader)) {
-                            pose.translate(0,trader.getBbHeight()+.05F,0);
-                            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
-                        }
-                    }
-                });
+        DisorderRenderers.register(event);
         event.registerEntityRenderer(ModEntities.ARBITER.get(), com.example.examplemod.balance.ArbiterRenderer::new);
         event.registerEntityRenderer(Hunt.MAGE.get(), c -> new net.minecraft.client.renderer.entity.WanderingTraderRenderer(c) {
             @Override public net.minecraft.resources.ResourceLocation getTextureLocation(net.minecraft.world.entity.npc.WanderingTrader entity) {

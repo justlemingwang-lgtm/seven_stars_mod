@@ -283,7 +283,8 @@ public final class Balance {
         int bits=s.getInt("shield") | s.getInt("charges")<<6 | (s.contains("ready")?256:0)
                 | (s.getBoolean("combo")?512:0) | (s.getLong("guard")>now(p)?1024:0)
                 | ((SkillDisableManager.getDisabledTicks(p,GUARD.id())+19)/20)<<11
-                | (s.getBoolean("reserveMode") ? RESERVE_MODE : 0);
+                | (s.getBoolean("reserveMode") ? RESERVE_MODE : 0)
+                | (com.example.examplemod.disorder.FourfoldArmor.form(p).ordinal()<<16);
         if(!Objects.equals(LAST.put(p,bits),bits))
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new State(bits));
     }
