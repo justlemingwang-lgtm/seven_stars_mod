@@ -196,13 +196,21 @@ public final class CinderMaze {
                 boolean ring=Math.round(Math.hypot(dx,dz))==9||dx+dz==14||dx==dz&&r>9&&r<18;
                 place(p,r<=1?TRIAL.get():exit(2,x,z)?RETURN.get():ring?TRIM.get():FLOOR.get());
                 if(r==HALF)place(p.above(),WALL.get());
-                if(pillar(dx,dz)){
-                    for(int i=1;i<=4;i++)level.setBlock(p.above(i),WALL.get().defaultBlockState()
-                            .setValue(Curtain.BAND,(dx==5?8:4)+i-1),SitePlan.BUILD_FLAGS);
-                }
             }
+            restorePillars();
             active=true;lastSeen=level.getGameTime();keepLoaded();setChanged();sound(worldPosition,SoundEvents.END_PORTAL_SPAWN);
             return true;
+        }
+        // Rebuild only the missing trial columns on a retry, never the rest of the roof.
+        void restorePillars(){
+            var roof=worldPosition.above(RISE+HEIGHT);
+            for(int r:new int[]{5,13})for(int x:new int[]{-r,r})for(int z:new int[]{-r,r}){
+                for(int i=0;i<4;i++){
+                    var p=roof.offset(x,i+1,z);
+                    if(level.isEmptyBlock(p))level.setBlock(p,WALL.get().defaultBlockState()
+                            .setValue(Curtain.BAND,(r==5?8:4)+i),SitePlan.BUILD_FLAGS);
+                }
+            }
         }
         void step(ServerPlayer p,BlockPos pos,Block tile){
             var q=pos.subtract(base());

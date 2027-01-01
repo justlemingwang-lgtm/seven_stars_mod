@@ -27,7 +27,7 @@ public final class Warform extends Monster {
     public enum Move {
         REST(0),ASSEMBLE(44),HELM(36),BELL(64),SPIN(58),BOOT(42),SPLIT(52),OVERLOAD(40),
         SLASH(24),DASH(29),BRAND(38),BURST(45),BROKEN(com.example.examplemod.qi.QiCollapse.TICKS),TEMPEST(54),BOLTS(60),CROSS(64),
-        RAM(51),CRASH(33);
+        RAM(51),CRASH(60);
         public final int duration;
         Move(int t){duration=t;}
     }
@@ -60,8 +60,8 @@ public final class Warform extends Monster {
     public Warform(EntityType<? extends Warform> t,Level w){
         super(t,w);xpReward=echo()?0:fire()?30:65;
         // The pillar trial communicates progress through health alone.
-        bar=fire()?new ServerBossEvent(Component.empty(),BossEvent.BossBarColor.RED,BossEvent.BossBarOverlay.PROGRESS)
-                :new com.example.examplemod.qi.QiBossEvent(this,getDisplayName(),BossEvent.BossBarColor.BLUE,BossEvent.BossBarOverlay.NOTCHED_10);
+        bar=fire()?new ServerBossEvent(Component.empty(),BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.PROGRESS)
+                :new com.example.examplemod.qi.QiBossEvent(this,getDisplayName(),BossEvent.BossBarColor.WHITE,BossEvent.BossBarOverlay.NOTCHED_10);
     }
     static AttributeSupplier stats(int hp,int attack){
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,hp).add(Attributes.ATTACK_DAMAGE,attack)
@@ -112,8 +112,12 @@ public final class Warform extends Monster {
         },1.7f,action==Move.SPLIT?.55f:1.05f);
     }
     public boolean reflecting(){return move()==Move.SPIN&&frame()>=11&&frame()<50;}
+    public boolean impactWard(){return fire()&&move()==Move.CRASH&&frame()<Move.CRASH.duration;}
+    @Override public boolean isInvulnerableTo(DamageSource source){
+        return (impactWard()&&!source.is(DamageTypes.GENERIC_KILL))||super.isInvulnerableTo(source);
+    }
     public boolean collapse(){
-        if(ward>0)return false;
+        if(ward>0||impactWard())return false;
         ward=180;
         begin(Move.BROKEN);
         if(!echo())clearEchoes();
@@ -190,7 +194,7 @@ public final class Warform extends Monster {
         if(move()==Move.REST){
             if(!fire()&&!echo()&&!storm()&&getHealth()<=getMaxHealth()*.5f){
                 entityData.set(STORM,true);cycle=0;
-                bar.setColor(BossEvent.BossBarColor.PURPLE);
+                bar.setColor(BossEvent.BossBarColor.YELLOW);
                 begin(Move.TEMPEST);
                 return;
             }
@@ -339,10 +343,10 @@ public final class Warform extends Monster {
         for(int i=0;i<4;i++){
             move(MoverType.SELF,step);
             if(horizontalCollision){
-                boolean impact=position().subtract(ramStart).horizontalDistanceSqr()>=1
-                        &&FlameTrial.hitPillar((ServerLevel)level(),anchor,getBoundingBox());
+                var impact=position().subtract(ramStart).horizontalDistanceSqr()>=1
+                        ?FlameTrial.breakPillar((ServerLevel)level(),anchor,getBoundingBox()):null;
                 setDeltaMovement(ramDirection.scale(-.58).add(0,.14,0));
-                if(impact)crash();
+                if(impact!=null)crash(impact);
                 else {next=16;begin(Move.REST);}
                 return;
             }
@@ -350,7 +354,7 @@ public final class Warform extends Monster {
         }
     }
 
-    private void crash(){
+    private void crash(BlockPos pillar){
         // End this dash before awarding a hit. Remaining in contact cannot score again.
         begin(Move.CRASH);
         crashes++;
@@ -358,6 +362,7 @@ public final class Warform extends Monster {
         bar.setProgress(getHealth()/getMaxHealth());
         playSound(SoundEvents.AMETHYST_BLOCK_BREAK,2,.75f+crashes*.08f);
         if(crashes==CRASHES_TO_WIN)die(damageSources().flyIntoWall());
+        else FlameTrial.scatter(this,anchor,pillar);
     }
 
     private static double sinOffset(double angle,int f){return Math.sin(angle)*(3.5+(f-4)*.4375);}
@@ -369,7 +374,7 @@ public final class Warform extends Monster {
             if((move()==Move.DASH||move()==Move.RAM)&&!dashed.add(p.getUUID()))continue;
             var src=fire()?damageSources().indirectMagic(this,this):damageSources().mobAttack(this);
             if(SkillManager.hurtWithExplicitQi(p,src,damage)){
-                if(fire()&&p instanceof ServerPlayer sp&&move()==Move.SLASH)DisorderCombat.seal(sp);
+                if(fire()&&p instanceof ServerPlayer sp&&move()==Move.SLASH)DisorderCombat.seal(sp,false);
                 SkillManager.applyCombatQiDrain(p,drain);
                 p.knockback(.32,getX()-p.getX(),getZ()-p.getZ());
             }
@@ -393,6 +398,7 @@ public final class Warform extends Monster {
         super.addAdditionalSaveData(n);
         if(anchor!=null)n.putLong("Anchor",anchor.asLong());
         if(trialCrashes()>=0)n.putInt("PillarCrashes",crashes);
+        if(impactWard())n.putInt("CrashRemaining",Move.CRASH.duration-frame());
         if(parent!=null)n.putUUID("Summoner",parent);
         n.putInt("Lifetime",age);n.putInt("Cycle",cycle);n.putInt("Ward",ward);
         n.putBoolean("Storm",storm());
@@ -403,6 +409,11 @@ public final class Warform extends Monster {
         if(trialCrashes()>=0){
             crashes=Math.min(CRASHES_TO_WIN-1,Math.max(0,n.getInt("PillarCrashes")));
             setHealth(getMaxHealth()*(CRASHES_TO_WIN-crashes)/CRASHES_TO_WIN);
+            int remaining=Math.min(Move.CRASH.duration,n.getInt("CrashRemaining"));
+            if(remaining>0){
+                entityData.set(MOVE,Move.CRASH.ordinal());
+                entityData.set(START,level().getGameTime()-Move.CRASH.duration+remaining);
+            }
         }
         if(n.hasUUID("Summoner"))parent=n.getUUID("Summoner");
         age=n.getInt("Lifetime");cycle=n.getInt("Cycle");ward=n.getInt("Ward");next=16;
@@ -411,7 +422,7 @@ public final class Warform extends Monster {
             entityData.set(START,level().getGameTime() - Move.BROKEN.duration + QiManager.collapseTicks(this));
         }
         if(!fire()&&!echo()&&n.getBoolean("Storm")){
-            entityData.set(STORM,true);bar.setColor(BossEvent.BossBarColor.PURPLE);
+            entityData.set(STORM,true);bar.setColor(BossEvent.BossBarColor.YELLOW);
         }
     }
 }

@@ -19,8 +19,7 @@ public final class QiBossEvent extends ServerBossEvent {
     }
 
     private SyncBossQiPacket snapshot() {
-        return new SyncBossQiPacket(getId(), QiManager.getQi(owner), QiManager.getMaxQi(owner),
-                QiManager.collapseTicks(owner), -1);
+        return new SyncBossQiPacket(getId(), QiManager.getQi(owner), QiManager.getMaxQi(owner));
     }
 
     private static void send(ServerPlayer player, SyncBossQiPacket value) {
@@ -36,7 +35,7 @@ public final class QiBossEvent extends ServerBossEvent {
     @Override public void removePlayer(ServerPlayer player) {
         if (!getPlayers().contains(player)) return;
         super.removePlayer(player);
-        send(player, new SyncBossQiPacket(getId(), 0, 0, 0, -1));
+        send(player, new SyncBossQiPacket(getId(), 0, 0));
     }
 
     @Override public void setProgress(float health) {

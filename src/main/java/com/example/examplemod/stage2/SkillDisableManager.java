@@ -12,6 +12,7 @@ import java.util.Map;
 public final class SkillDisableManager {
     private static final String DISABLED_SKILLS_TAG = "sevenstars_disabled_skills";
     private static final String SKILL_COOLDOWNS_TAG = "sevenstars_skill_cooldowns";
+    private static final String DURATION_TAG = "sevenstars_cooldown_durations";
 
     private SkillDisableManager() {
     }
@@ -58,6 +59,10 @@ public final class SkillDisableManager {
     public static void setCooldown(Player player, String skillId, int ticks) {
         if (!player.level().isClientSide() && ticks > 0) {
             cooldowns(player).putInt(skillId, ticks);
+            // Shared cooldowns (e.g. the four armor forms) must keep the casting form's duration.
+            childTag(player, DURATION_TAG).putInt(skillId, ticks);
+            if (player instanceof net.minecraft.server.level.ServerPlayer server)
+                com.example.examplemod.network.SyncSkillStatePacket.send(server);
         }
     }
 
@@ -73,7 +78,11 @@ public final class SkillDisableManager {
         if (player.level().isClientSide()) {
             return;
         }
-        tickMap(cooldowns(player));
+        var active = cooldowns(player);
+        tickMap(active);
+        var durations = childTag(player, DURATION_TAG);
+        if (durations.size() > active.size())
+            durations.getAllKeys().removeIf(key -> !active.contains(key));
     }
 
     public static Map<String, Integer> getDisabledSkillTicks(Player player) {
@@ -82,6 +91,10 @@ public final class SkillDisableManager {
 
     public static Map<String, Integer> getCooldownTicks(Player player) {
         return copyIntMap(cooldowns(player));
+    }
+
+    public static Map<String, Integer> getCooldownDurations(Player player) {
+        return copyIntMap(childTag(player, DURATION_TAG));
     }
 
     private static CompoundTag disabledSkills(Player player) {

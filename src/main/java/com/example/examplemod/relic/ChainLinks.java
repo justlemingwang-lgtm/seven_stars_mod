@@ -166,7 +166,7 @@ public final class ChainLinks {
     }
 
     public static void seal(LivingEntity target) {
-        if (target instanceof ServerPlayer player) BowlItem.disable(player);
+        if (target instanceof ServerPlayer player) BowlItem.disable(player, true);
     }
 
     static void draw(ServerLevel level, LivingEntity a, LivingEntity b) {

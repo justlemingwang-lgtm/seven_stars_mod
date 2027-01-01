@@ -89,7 +89,7 @@ public class ModCreativeTabs {
         add(output, """
                 red_scale red_fang red_reverse_scale blazing_stone dragon_clasp dragon_fetter red_cleaver charred_netherrack ash_soul_sand
                 dragon_altar flame_maw hammer_trap ember_grate ember_valve field_wardrobe reverse_hopper
-                old_headstone reverse_rain_fish_bucket sky_whale_spawn_egg reverse_rain_fish_spawn_egg hanging_ape_spawn_egg
+                old_headstone reverse_rain_fish_bucket lantern_killifish_bucket sky_whale_spawn_egg reverse_rain_fish_spawn_egg lantern_killifish_spawn_egg hanging_ape_spawn_egg
                 fourfold_armor_spawn_egg flame_incarnate_spawn_egg
                 ghost_spawn_egg ancient_ghost_spawn_egg burning_ghost_spawn_egg grave_robber_spawn_egg handwalker_spawn_egg hanging_mage_spawn_egg
                 wandering_mage_spawn_egg spell_golem_spawn_egg star_mane_pegasus_spawn_egg frost_shell_silverfish_spawn_egg black_mane_hound_spawn_egg

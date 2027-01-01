@@ -144,6 +144,26 @@ public final class FoundryCheck {
         t.succeed();
     }
     @GameTest(template="spellcheck",batch="foundry")
+    public static void silentFireSeal(GameTestHelper t){
+        var p=new FakePlayer(t.getLevel(),new GameProfile(UUID.randomUUID(),"FireSealTest")){
+            int messages;
+            @Override public void displayClientMessage(net.minecraft.network.chat.Component message,boolean overlay){
+                if(overlay)messages++;
+            }
+        };
+        CuriosApi.getCuriosInventory(p).resolve().orElseThrow().setEquippedCurio(QiDamageRules.SLOT,0,
+                new ItemStack(ModItems.POTTERY_BOWL.get()));
+        t.assertTrue(QiDamageRules.blocksRegularQiDrain(p),"bowl not equipped");
+        p.messages=0;
+        seal(p,false);
+        t.assertTrue(p.messages==0&&SkillDisableManager.getDisabledTicks(p,SkillIds.FULL_BOWL)==300,
+                "executioner should seal the bowl without a countdown message");
+        SkillDisableManager.clearDisabledSkill(p,SkillIds.FULL_BOWL);
+        com.example.examplemod.relic.ChainLinks.seal(p);
+        t.assertTrue(p.messages==1,"ordinary chain notification changed");
+        t.succeed();
+    }
+    @GameTest(template="spellcheck",batch="foundry")
     public static void formAndSeal(GameTestHelper t){
         var p=player(t.getLevel());
         var inv=CuriosApi.getCuriosInventory(p).resolve().orElseThrow();
@@ -328,7 +348,7 @@ public final class FoundryCheck {
         }finally{w.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);}
         t.succeed();
     }
-    @GameTest(template="spellcheck",batch="foundry",timeoutTicks=500)
+    @GameTest(template="spellcheck",batch="foundry",timeoutTicks=930)
     public static void trialEnd(GameTestHelper t){
         var w=t.getLevel().getServer().getLevel(Disorder.DOMAIN);
         var s=WildIslesCheck.build(w,true);var b=s.origin();
@@ -354,10 +374,12 @@ public final class FoundryCheck {
             t.assertTrue(!elite.hurt(w.damageSources().magic(),500)&&!elite.hurt(w.damageSources().playerAttack(p),500)
                     &&elite.getHealth()==elite.getMaxHealth(),"direct damage bypassed the trial");
             // Run real AI and movement against the rim first, then each of the eight roof pillars.
+            int interval=98;
             for(int pass=0;pass<=8;pass++){
                 int index=pass-1;
-                t.runAfterDelay(pass*43+1,()->{
+                t.runAfterDelay(pass*interval+1,()->{
                     t.assertTrue(elite.trialCrashes()==Math.max(0,index),"wall or repeated contact scored "+elite.trialCrashes());
+                    t.assertTrue(!elite.impactWard(),"post-impact protection failed to expire");
                     int r=index<4?5:13,sign=(index&1)==0?1:-1,z=(index&2)==0?r:-r;
                     BlockPos start=top.above().offset(0,0,index<0?16:z);
                     BlockPos bait=index<0?start.south(5):start.offset(sign*(r+3),0,0);
@@ -365,21 +387,29 @@ public final class FoundryCheck {
                     elite.moveTo(start,0,0);elite.setDeltaMovement(0,0,0);elite.setTarget(p);
                     elite.begin(Warform.Move.RAM);
                 });
-                if(pass<8)t.runAfterDelay(pass*43+41,()->{
+                if(pass<8)t.runAfterDelay(pass*interval+41,()->{
                     int count=index+1;
                     t.assertTrue(tile.active()&&elite.trialCrashes()==count&&elite.getHealth()==elite.getMaxHealth()*(8-count)/8,
                             "expected "+count+" impacts, got "+elite.trialCrashes()+" at "+elite.position()+" roof "+top+
                             " target "+p.position()+" move "+elite.move()+"/"+elite.frame()+" alive "+elite.isAlive());
+                    if(count>0){
+                        int r=index<4?5:13,x=(index&1)==0?r:-r,z=(index&2)==0?r:-r;
+                        for(int y=1;y<=4;y++)t.assertTrue(w.isEmptyBlock(top.offset(x,y,z)),"pillar remained");
+                        t.assertTrue(FlameTrial.breakPillar(w,b,new net.minecraft.world.phys.AABB(top.offset(x,1,z)))==null,"pillar counted twice");
+                        t.assertTrue(elite.impactWard()&&!elite.collapse()&&QiManager.drainQi(elite,100)==0,"impact ward");
+                        t.assertTrue(!w.getEntitiesOfClass(Rift.class,FlameTrial.arena(b),rft->
+                                rft.owner()==elite&&rft.kind.barrage()).isEmpty(),"missing impact volley");
+                    }
                     if(count==3){
                         elite.heal(100);
                         t.assertTrue(elite.getHealth()==elite.getMaxHealth()*5/8,"healing changed trial progress");
                         var restored=FLAME.get().create(w);
                         restored.load(elite.saveWithoutId(new CompoundTag()));
-                        t.assertTrue(restored.trialCrashes()==3&&restored.getHealth()==elite.getHealth(),"pillar count after reload");
+                        t.assertTrue(restored.trialCrashes()==3&&restored.impactWard()&&restored.getHealth()==elite.getHealth(),"pillar count after reload");
                     }
                 });
             }
-            t.runAfterDelay(386,()->{
+            t.runAfterDelay(8*interval+42,()->{
                 try{
                     t.assertTrue(elite.trialCrashes()==8&&elite.isDeadOrDying(),"eighth impact did not kill");
                     t.assertTrue(!tile.active()&&w.isEmptyBlock(top),"roof remained");

@@ -149,7 +149,7 @@ public final class Cathedral extends Structure {
         Block glass(int u,int v){
             double r=Math.hypot(u,v);
             if(r<1)return GLOWSTONE;
-            if(Math.abs(r-4)<.5||Math.abs(r-7)<.5)return GOLD_BLOCK;
+            if(Math.abs(r-4)<.5||Math.abs(r-7)<.5)return YELLOW_CONCRETE;
             double ray=Math.cos(8*Math.atan2(v,u));
             return WINDOWS.get(ray>.6?DyeColor.ORANGE:ray<-.55?DyeColor.LIGHT_BLUE:DyeColor.YELLOW).get();
         }
@@ -157,7 +157,7 @@ public final class Cathedral extends Structure {
             int a=Math.abs(x),b=Math.abs(z),t=Math.max(Math.abs(x+42),Math.abs(b-10));
             boolean tower=t<=5, crossing=a<=22&&b<=22, choir=x>22&&Math.hypot(x-30,z)<=13;
             boolean aisle=x>=-47&&x<=30&&b<=13,trans=a<=13&&b<=32;
-            Block stone=Radiance.STONE.get(),brick=Radiance.BRICKS.get(),rib=PILLAR.get(),gold=GOLD_BLOCK;
+            Block stone=Radiance.STONE.get(),brick=Radiance.BRICKS.get(),rib=PILLAR.get(),gold=YELLOW_CONCRETE;
             // The quay meets the lava sea at y=32. Keep its access tunnel sealed from overhead springs.
             if(x>=43&&x<=52&&b<=6){
                 fill(-14,-12,brick);set(-11,PLANKS.get());fill(-10,-4,AIR);

@@ -39,7 +39,7 @@ public enum Witchfire implements Skill {
     static void reward(ServerPlayer p){
         var n=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         n.putBoolean(LEARNED,true);p.getPersistentData().put(Player.PERSISTED_NBT_TAG,n);
-        if(SkillManager.grantSkillDirect(p,ART.id()))p.displayClientMessage(Component.translatable("message.sevenstars.witchfire_learned"),true);
+        SkillManager.grantSkillDirect(p,ART.id());
     }
     public static boolean busy(ServerPlayer p){return CHANNELS.containsKey(p);}
     public boolean cast(ServerPlayer p){

@@ -35,7 +35,7 @@ public final class RedDragon extends Monster {
             SINCE=SynchedEntityData.defineId(RedDragon.class,EntityDataSerializers.INT),
             STAGE=SynchedEntityData.defineId(RedDragon.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> HOME=SynchedEntityData.defineId(RedDragon.class,EntityDataSerializers.BLOCK_POS);
-    private final ServerBossEvent bar=new com.example.examplemod.qi.QiBossEvent(this,getDisplayName(),BossEvent.BossBarColor.RED,BossEvent.BossBarOverlay.NOTCHED_10);
+    private final ServerBossEvent bar=new com.example.examplemod.qi.QiBossEvent(this,getDisplayName(),BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.NOTCHED_10);
     final Set<UUID> fighters=new HashSet<>();
     private final Map<UUID,Integer> hits=new HashMap<>();
     private boolean summoned,used,initialized;

@@ -31,9 +31,9 @@ final class FlameTrial {
     }
     boolean owns(Warform m){return round==3&&m.getUUID().equals(elite);}
     // Only the eight real four-block pillars on this roof can break a charge.
-    static boolean hitPillar(ServerLevel level, BlockPos origin, AABB contact){
+    static BlockPos breakPillar(ServerLevel level, BlockPos origin, AABB contact){
         int floor=origin.getY()+RISE+HEIGHT;
-        if(contact.minY>=floor+5||contact.maxY<=floor+1)return false;
+        if(contact.minY>=floor+5||contact.maxY<=floor+1)return null;
         var area=contact.inflate(.002,0,.002);
         for(var pos:BlockPos.betweenClosed(BlockPos.containing(area.minX,floor,area.minZ),
                 BlockPos.containing(area.maxX,floor,area.maxZ))){
@@ -43,13 +43,32 @@ final class FlameTrial {
                 if(!level.getBlockState(new BlockPos(pos.getX(),floor+y,pos.getZ())).is(CinderMaze.WALL.get())){
                     intact=false;break;
                 }
-            if(intact)return true;
+            if(intact){
+                var foot=pos.above();
+                for(int i=0;i<4;i++)level.removeBlock(foot.above(i),false);
+                return foot;
+            }
         }
-        return false;
+        return null;
+    }
+    // One ring per shattered pillar. Four gaps rotate between impacts. Stop at the roof's edge.
+    static void scatter(Warform boss,BlockPos origin,BlockPos foot){
+        var source=foot.getCenter().add(0,.42,0);
+        int dx=foot.getX()-origin.getX(),dz=foot.getZ()-origin.getZ();
+        for(int i=0;i<28;i++){
+            if(i%7==0)continue;
+            double angle=(i+boss.trialCrashes()*.75)*Math.PI/14;
+            double x=Math.cos(angle),z=Math.sin(angle);
+            double length=Math.min((Math.copySign(HALF,x)-dx)/x,(Math.copySign(HALF,z)-dz)/z);
+            var dir=new Vec3(x,0,z);
+            Rift.launch(boss.level(),boss,i%7==1||i%7==6?Rift.Kind.GLASS:Rift.Kind.CINDER,
+                    source.add(dir.scale(.8)),source.add(dir.scale(length)),9+(int)Math.ceil(length/.85));
+        }
     }
     boolean running(){return round>0;}
     void start(ServerPlayer p){
         if(round!=0||p.isSpectator()||!p.isAlive()||level().getDifficulty()==net.minecraft.world.Difficulty.PEACEFUL)return;
+        heart.restorePillars();
         phase(1);
     }
     private void phase(int step){

@@ -35,7 +35,7 @@ final class WarformModel {
         int f=mob.frame();
         if(move==SPLIT&&f>=5&&f<46)return;
         double fall=move==BROKEN?arch(f,0,7,BROKEN.duration-12,BROKEN.duration):mix(mob.deathTime,0,16);
-        if(move==CRASH)fall=arch(f+partial,0,5,22,33);
+        if(move==CRASH)fall=arch(f+partial,0,5,CRASH.duration-13,CRASH.duration);
         double gather=move==ASSEMBLE?1-mix(f,6,39):0;
         if(move==SPLIT)gather=f<5?mix(f,0,5)*.13:(1-mix(f,46,52))*.13;
         double overload=move==OVERLOAD?arch(f,0,15,23,40):0;
@@ -67,6 +67,14 @@ final class WarformModel {
         if(fire)m.scale(.85);
         m.pitch(19*drive+11*crouch-7*brake-8*bow+4*abs(strike));m.roll(6*lift-6*strike-7*crouch+7*brake);
         if(fire){
+            if(move==CRASH){
+                double charge=arch(f+partial,0,6,CRASH.duration-10,CRASH.duration);
+                for(int i=0;i<14;i++){
+                    double a=(i*2*Math.PI/14)+time*.13;
+                    double height=1.36+.62*sin(2*a+time*.16);
+                    m.glow(i%3==0?core:edge,1.27*cos(a),height,1.27*sin(a),.13,.36,.13,.82*charge);
+                }
+            }
             if(move==CRASH&&f<13){
                 double k=(f+partial)/13.;
                 for(int i=0;i<14;i++){

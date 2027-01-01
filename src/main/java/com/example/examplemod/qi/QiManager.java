@@ -80,7 +80,8 @@ public class QiManager {
     }
 
     public static int drainQi(LivingEntity entity, int amount) {
-        if (entity.level().isClientSide() || collapsed(entity)) {
+        if (entity.level().isClientSide() || collapsed(entity)
+                || entity instanceof com.example.examplemod.disorder.Warform boss && boss.impactWard()) {
             return 0;
         }
         return getData(entity).map(data -> {

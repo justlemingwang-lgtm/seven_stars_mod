@@ -15,7 +15,7 @@ import static com.example.examplemod.disorder.IslandLife.*;
 
 final class IslandRenderers {
     static void register(EntityRenderersEvent.RegisterRenderers e){
-        add(e,WHALE,2.27f);add(e,FISH,.62f);add(e,APE,.82f);
+        add(e,WHALE,2.27f);add(e,FISH,.62f);add(e,LANTERN,.57f);add(e,APE,.82f);
         add(e,GHOST,.9f);add(e,ANCIENT,1.22f);add(e,BURNING,.94f);
         add(e,WALKER,.91f);add(e,MAGE,1f);add(e,ROBBER,.98f);
     }
@@ -25,7 +25,7 @@ final class IslandRenderers {
         e.registerEntityRenderer(id.get(),ctx->new MobRenderer<T,Shape<T>>(ctx,new Shape<>(name),scale*.36f){
             final ResourceLocation skin=ResourceLocation.fromNamespaceAndPath("sevenstars","textures/entity/"+name+".png");
             {
-                if(name.endsWith("ghost")||name.equals("hanging_mage")){
+                if(name.endsWith("ghost")||name.equals("hanging_mage")||name.equals("lantern_killifish")){
                     addLayer(new net.minecraft.client.renderer.entity.layers.EyesLayer<T,Shape<T>>(this){
                         final net.minecraft.client.renderer.RenderType eyes=net.minecraft.client.renderer.RenderType.eyes(
                             ResourceLocation.fromNamespaceAndPath("sevenstars","textures/entity/"+name+"_eyes.png"));
@@ -69,6 +69,7 @@ final class IslandRenderers {
             switch(name){
                 case "sky_whale" -> whale(b);
                 case "reverse_rain_fish" -> fish(b);
+                case "lantern_killifish" -> killifish(b);
                 case "hanging_ape" -> ape(b);
                 case "handwalker" -> walker(b);
                 case "grave_robber" -> robber(b);
@@ -118,6 +119,30 @@ final class IslandRenderers {
                 var fin=tilt(b,"fin"+i,i*1.85f,-3,-2,0,-i*.54f,0);
                 box(fin,"blade",4,i<0?-4:0,0,0,4,1,3);
                 box(fin,"ray",5,i<0?-5:3,0,3,2,1,2);
+            }
+        }
+        static void killifish(PartDefinition b){
+            box(b,"side",0,-2,-6,-5,4,5,10);
+            box(b,"snout",1,-1.5f,-5.7f,-8,3,4,3);
+            box(b,"belly",2,-1.5f,-1.5f,-5.6f,3,1,9);
+            var sail=tilt(b,"sail",0,-5.8f,0,-.24f,0,0);
+            box(sail,"fin",4,-.5f,-2,0,1,2,4);
+            box(sail,"tip",7,-.5f,-3,2,1,1,2);
+            var tail=joint(b,"tail",0,-3.5f,5);
+            box(tail,"stem",1,-1,-1.5f,0,2,3,2);
+            trim(tail,"beacon",5,-1,-1,.4f,2,2,2);
+            box(tail,"fan",4,-.5f,-2,2.4f,1,4,2);
+            for(int i:new int[]{-1,1}){
+                var fork=tilt(tail,"fork"+i,0,1.5f*i,3.6f,-i*.42f,0,0);
+                box(fork,"edge",7,-.5f,-1,0,1,2,3);
+                box(fork,"tip",5,-.5f,-.5f,3,1,1,1);
+                trim(b,"eye"+i,3,i<0?-1.62f:.62f,-5,-7,1,1,1);
+                box(b,"gill"+i,6,i<0?-2.1f:1.1f,-5,-5,1,3,1);
+                for(int k=0;k<3;k++)
+                    box(b,"fleck"+i+k,k==2?7:6,i<0?-2.06f:1.06f,-4,-2+3*k,1,1,1);
+                var fin=tilt(b,"fin"+i,i*1.82f,-2.5f,-3,0,-i*.55f,0);
+                box(fin,"blade",4,i<0?-3:0,0,0,3,1,3);
+                box(fin,"edge",7,i<0?-3:1,0,3,2,1,1);
             }
         }
         static void ape(PartDefinition b){
@@ -358,6 +383,15 @@ final class IslandRenderers {
             if(name.equals("sky_whale")){
                 body.y+=beat*.55f;body.getChild("tail").xRot=beat*.23f;
                 for(int i:new int[]{-1,1})body.getChild("arm"+i).zRot=i*(.21f+.24f*beat);
+                return;
+            }
+            if(name.equals("lantern_killifish")){
+                float kick=Mth.sin(age*.57f+m.getId());
+                body.yRot=.095f*kick;
+                body.getChild("tail").yRot=Mth.sin(age*.57f+m.getId()-.87f)*.49f;
+                for(int i:new int[]{-1,1})body.getChild("fin"+i).zRot=i*(.18f+.34f*beat);
+                body.xRot=Mth.clamp((float)m.getDeltaMovement().y*2,-.4f,.4f);
+                if(!m.isInWater()){body.zRot=Mth.HALF_PI;body.x-=3.5f;}
                 return;
             }
             if(name.equals("reverse_rain_fish")){

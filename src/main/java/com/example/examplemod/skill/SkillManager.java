@@ -198,6 +198,15 @@ public class SkillManager {
     }
 
     // The client never chooses an item or a skill id for the defense key.
+    public static String defenseSkillId(ItemStack stack) {
+        if (stack.is(DisorderCombat.ARMOR.get())) return FourfoldArmor.ID;
+        if (stack.is(Road.LEVEL.get())) return "level_guard";
+        if (stack.is(ModItems.POTTERY_BOWL.get())) return RelicSkill.BOWL.id();
+        if (stack.is(ModItems.GOAT_HORN_ARMOR.get())) return SkillRegistry.GOAT_HORN;
+        if (stack.is(ModItems.TRIANGLE_ARMOR.get())) return SkillRegistry.SEVEN_SCATTERED_STRIKES;
+        return "";
+    }
+
     public static void castDefense(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || QiManager.collapsed(player)) return;
         ItemStack stack = QiDamageRules.equipped(player);
@@ -207,12 +216,9 @@ public class SkillManager {
             }
             return;
         }
-        String id;
-        if (stack.is(Road.LEVEL.get())) { Balance.learn(player); id = "level_guard"; }
-        else if (stack.is(ModItems.POTTERY_BOWL.get())) id = RelicSkill.BOWL.id();
-        else if (stack.is(ModItems.GOAT_HORN_ARMOR.get())) id = SkillRegistry.GOAT_HORN;
-        else if (stack.is(ModItems.TRIANGLE_ARMOR.get())) id = SkillRegistry.SEVEN_SCATTERED_STRIKES;
-        else {
+        String id = defenseSkillId(stack);
+        if (stack.is(Road.LEVEL.get())) Balance.learn(player);
+        if (id.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.sevenstars.no_defense"), true);
             return;
         }

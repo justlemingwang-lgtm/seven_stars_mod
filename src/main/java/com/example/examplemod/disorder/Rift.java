@@ -76,7 +76,7 @@ public final class Rift extends Entity implements IEntityAdditionalSpawnData {
         if(kind.part()||kind==Kind.HELM)t.invulnerableTime=0;
         boolean hit=SkillManager.hurtWithExplicitQi(t,src,damage);
         if(!hit){if(kind.part()||kind==Kind.HELM)t.invulnerableTime=old;return false;}
-        if(seal&&t instanceof ServerPlayer victim)DisorderCombat.seal(victim);
+        if(seal&&t instanceof ServerPlayer victim)DisorderCombat.seal(victim,kind!=Kind.CURSE);
         if(drain>0)SkillManager.drain(owner instanceof ServerPlayer p?p:null,t,drain,0);
         return true;
     }

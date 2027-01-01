@@ -2,7 +2,7 @@ package com.example.examplemod.disorder;
 
 import com.example.examplemod.balance.BalanceArt;
 import com.example.examplemod.registry.ModEffects;
-import com.example.examplemod.relic.ChainLinks;
+import com.example.examplemod.relic.BowlItem;
 import com.example.examplemod.skill.SkillManager;
 import com.example.examplemod.stage2.*;
 import net.minecraft.resources.ResourceLocation;
@@ -47,11 +47,12 @@ public final class DisorderCombat {
         e.put(ECHO.get(),Warform.stats(28,7));
         e.put(FLAME.get(),Warform.stats(186,10));
     }
-    public static void seal(ServerPlayer p){
+    public static void seal(ServerPlayer p){seal(p,true);}
+    static void seal(ServerPlayer p,boolean notify){
         if(!p.isAlive()||p.isSpectator()||p.isCreative())return;
         for(String id:new String[]{SkillIds.GOAT_HORN,SkillIds.TRIANGLE,BalanceArt.GUARD.id(),FourfoldArmor.ID})
             if(SkillDisableManager.getDisabledTicks(p,id)<300)SkillDisableManager.disableSkill(p,id,300,false);
-        ChainLinks.seal(p);
+        BowlItem.disable(p,notify);
         FourfoldArmor.stop(p);
     }
     static boolean unblockable(DamageSource s){

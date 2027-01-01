@@ -24,7 +24,7 @@ public class QiHudOverlay {
         if (minecraft.player == null || minecraft.player.isSpectator() || minecraft.options.hideGui || SkillWheelOverlay.isActive()) {
             return;
         }
-        CombatMeters.player(graphics, screenWidth, screenHeight);
+        CombatMeters.player(graphics, screenWidth, screenHeight, partialTick);
         CombatMeters.target(graphics, minecraft, screenWidth, screenHeight);
     }
 }

@@ -25,8 +25,7 @@ public class Stage2PlayerEvents {
         SkillDisableManager.tickCooldowns(player);
         ArmorDisableManager.tick(player);
         if (player instanceof ServerPlayer serverPlayer && player.tickCount % 5 == 0) {
-            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> serverPlayer),
-                    new SyncSkillStatePacket(SkillDisableManager.getCooldownTicks(player), SkillDisableManager.getDisabledSkillTicks(player)));
+            SyncSkillStatePacket.send(serverPlayer);
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> serverPlayer),
                     new SyncArmorDisablePacket(ArmorDisableManager.getRemainingTicks(player)));
         }

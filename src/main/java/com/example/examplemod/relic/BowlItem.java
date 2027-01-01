@@ -43,10 +43,10 @@ public final class BowlItem extends Item implements ICurioItem {
     }
 
     // Keep the lock on the player across Curios swaps. Only announce an actual break, not refreshes.
-    static void disable(ServerPlayer p) {
+    public static void disable(ServerPlayer p, boolean notify) {
         if (!p.isAlive() || p.isSpectator() || p.isCreative()) return;
         boolean broken = active(p);
-        SkillDisableManager.disableSkill(p, SkillIds.FULL_BOWL, 15 * 20, broken);
+        SkillDisableManager.disableSkill(p, SkillIds.FULL_BOWL, 15 * 20, broken && notify);
         cancel(p);
         if (broken) p.level().playSound(null, p.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, .8F, 1.2F);
     }

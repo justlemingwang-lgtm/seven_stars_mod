@@ -76,7 +76,7 @@ public class AzureDragonEntity extends Monster {
     private static final EntityDataAccessor<Integer> TAIL_HIT_TICK = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent = new com.example.examplemod.qi.QiBossEvent(this, Component.translatable("entity.sevenstars.azure_dragon"),
-            BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
+            BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
     private final Set<UUID> participants = new HashSet<>();
     private final Set<UUID> illusionPlayers = new HashSet<>();
     private BlockPos arenaCenter = BlockPos.ZERO;
