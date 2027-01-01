@@ -11,7 +11,7 @@ import net.minecraft.world.level.ChunkPos;
 
 /** Shared by biome sampling, terrain, decoration and portal placement. No chunk-order RNG. */
 public final class Archipelago {
-    public enum Kind { LIFE, RAIN, SHARDS, FIRE, CANYON, WASTE, VOID }
+    public enum Kind { LIFE, RAIN, SHARDS, FIRE, CANYON, WASTE, VOID, WETLAND }
     public record Column(Island island, int bottom, int top, int water, double edge, double band,
                          double patch) {
         public Kind biome() { return island.kind; }
@@ -81,13 +81,14 @@ public final class Archipelago {
     private Region make(int a, int b) {
         var random = new SplittableRandom(hash(seed,a,b));
         Kind kind = Kind.values()[random.nextInt(6)];
-        // All six are within reach of the origin even in an unlucky seed.
+        // Keep the original six guaranteed islands and the RNG stream of unchanged regions.
         if (a == 0 && b == 0) kind = Kind.LIFE;
         else if (a == 1 && b == 0) kind = Kind.RAIN;
         else if (a == -1 && b == 0) kind = Kind.FIRE;
         else if (a == 0 && b == 1) kind = Kind.CANYON;
         else if (a == 0 && b == -1) kind = Kind.SHARDS;
         else if (a == 1 && b == 1) kind = Kind.WASTE;
+        else if (a == -1 && b == -1 || Math.floorMod(hash(seed+913,a,b),7)==0) kind = Kind.WETLAND;
         int x = cx(a,b), z = cz(a,b);
         int radius = switch(kind) {
             case LIFE -> random.nextInt(9)==0 ? 384 : random.nextInt(222,337);
@@ -97,6 +98,7 @@ public final class Archipelago {
             case FIRE -> random.nextInt(154,249);
             case CANYON -> random.nextInt(182,280);
             case WASTE -> random.nextInt(252,357);
+            case WETLAND -> random.nextInt(155,233);
         };
         var list = new ArrayList<Island>();
         Island main = new Island(random,kind,x,z,radius,null);
@@ -149,6 +151,8 @@ public final class Archipelago {
             }
         }
         int start=random.nextInt(SMALL_TYPES.length);
+        if(radius>=44 && avoid!=Kind.WETLAND && alsoAvoid!=Kind.WETLAND
+                && Math.floorMod(hash(land.get(0).salt+118,x,z),5)==0) return Kind.WETLAND;
         for (int i=0;i<SMALL_TYPES.length;i++) {
             Kind candidate=SMALL_TYPES[(start+i)%SMALL_TYPES.length];
             if (candidate!=avoid && candidate!=alsoAvoid) return candidate;
@@ -239,12 +243,8 @@ public final class Archipelago {
             return margin>0 ? new Fragment(id,margin) : null;
         }
 
-        public Column sample(int wx, int wz) {
-            int dx=wx-x, dz=wz-z;
-            double u=dx*cos+dz*sin, v=dz*cos-dx*sin;
-            double r2=u*u/(radius*radius)+v*v/(across*across);
-            if (r2>1) return null;
-            double edge=Math.sqrt(r2);
+        private boolean onIsland(int wx,int wz,double u,double v,double edge) {
+            if(edge>1)return false;
             // Cut coves at several scales. The large lobes are unique to the island,
             // and the shoreline detail remains continuous along chunk boundaries.
             if (edge>.53) {
@@ -252,8 +252,27 @@ public final class Archipelago {
                 double phase=(salt&1023)*.006136;
                 double inlet=Math.max(0,Math.cos(3*a+phase)+.62*Math.sin(5*a-phase));
                 double coast=.931-.128*inlet+.104*noise(salt,wx,wz,52)+.054*noise(~salt,wx,wz,13);
-                if (edge>Math.max(.55,coast)) return null;
+                if (edge>Math.max(.55,coast)) return false;
             }
+            return true;
+        }
+
+        // Level water in broad basins. A solid lip along every downhill step and at
+        // the true coast keeps a block update from draining the marsh into the void.
+        private int poolHeight(int wx,int wz,double u) {
+            return y+5*(int)Math.round((slope*u+2.8*noise(salt+151,wx,wz,28))/5);
+        }
+        private boolean bank(int wx,int wz,int line) {
+            int dx=wx-x,dz=wz-z;
+            double u=dx*cos+dz*sin,v=dz*cos-dx*sin;
+            return poolHeight(wx,wz,u)<line || !onIsland(wx,wz,u,v,Math.sqrt(u*u/(radius*radius)+v*v/(across*across)));
+        }
+
+        public Column sample(int wx, int wz) {
+            int dx=wx-x, dz=wz-z;
+            double u=dx*cos+dz*sin, v=dz*cos-dx*sin;
+            double edge=Math.sqrt(u*u/(radius*radius)+v*v/(across*across));
+            if (!onIsland(wx,wz,u,v,edge)) return null;
             double ridge = noise(salt+2,wx,wz,38), fine=noise(salt+3,wx,wz,11);
             if (kind==Kind.CANYON && radius>100) {
                 double gap = Math.abs(v - 17*Math.sin(u*.034) - 11*ridge);
@@ -263,6 +282,17 @@ public final class Archipelago {
             double base=y+slope*u;
             int top=(int)Math.round(base+4*ridge+1.8*fine+1.2*band);
             int water=Integer.MIN_VALUE;
+            if(kind==Kind.WETLAND){
+                int line=poolHeight(wx,wz,u);
+                double hummock=noise(salt+155,wx,wz,14)+.44*fine+.28*ridge;
+                if(hummock>.73||bank(wx-1,wz,line)||bank(wx+1,wz,line)
+                        ||bank(wx,wz-1,line)||bank(wx,wz+1,line)){
+                    top=line+(hummock>.91?1:0);
+                }else{
+                    water=line;
+                    top=line-Mth.clamp((int)Math.round(2.8-2.7*hummock),1,5);
+                }
+            }
             if ((kind==Kind.LIFE || kind==Kind.RAIN) && radius>=80) {
                 // Each pool has a level surface. The creek descends in short steps
                 // between pools, ending in a narrow waterfall on the lower shore.
@@ -295,6 +325,7 @@ public final class Archipelago {
                 }
             }
             int thickness=(int)(depth*(1-edge*edge*.76)*(.86+.19*band)+4*fine+3);
+            if(kind==Kind.WETLAND)thickness=Math.max(10,thickness);
             if (kind==Kind.SHARDS) {
                 Fragment plate=fragment(dx,dz);
                 if (plate==null) return null;

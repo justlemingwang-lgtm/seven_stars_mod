@@ -20,7 +20,7 @@ import java.util.UUID;
 /** A cast has a fixed path. The renderer and the server use the same clock and curve. */
 public final class Rift extends Entity implements IEntityAdditionalSpawnData {
     public enum Kind {
-        CINDER,GLASS,CURSE,HELM,BELL,SPIN,BOOT,RETURN,JET,CUT,WARNING,BOLT,WAKE,
+        CINDER,GLASS,CURSE,HELM,BELL,SPIN,BOOT,RETURN,JET,CUT,BOLT,TRAIL_BOLT,WAKE,
         NORTH,EAST,SOUTH,WEST;
         public boolean part(){return ordinal()>=NORTH.ordinal();}
         public int index(){return ordinal()-NORTH.ordinal();}
@@ -92,7 +92,7 @@ public final class Rift extends Entity implements IEntityAdditionalSpawnData {
         if((kind==Kind.BELL||kind==Kind.SPIN)&&caster instanceof Player p
                 &&!FourfoldArmor.active(p,kind==Kind.BELL?FourfoldArmor.Form.BELL:FourfoldArmor.Form.SPIN)){discard();return;}
         if(kind.part()&&caster instanceof Warform w&&w.move()!=Warform.Move.SPLIT){discard();return;}
-        if(kind==Kind.BOLT){
+        if(kind==Kind.BOLT||kind==Kind.TRAIL_BOLT){
             if(caster instanceof Warform boss&&boss.move()==Warform.Move.BROKEN){discard();return;}
             if(tickCount==life-7){
                 if(!(caster instanceof Warform boss)||boss.thunder())

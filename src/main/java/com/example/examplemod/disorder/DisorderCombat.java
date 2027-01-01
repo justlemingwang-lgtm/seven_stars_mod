@@ -54,11 +54,8 @@ public final class DisorderCombat {
         ChainLinks.seal(p);
         FourfoldArmor.stop(p);
     }
-    static boolean collapseDamage(DamageSource s){
-        return s.typeHolder().unwrapKey().map(k->k.location().equals(ResourceLocation.fromNamespaceAndPath("sevenstars","qi_collapse"))).orElse(false);
-    }
     static boolean unblockable(DamageSource s){
-        return s.is(DamageTypeTags.BYPASSES_INVULNERABILITY)||collapseDamage(s);
+        return s.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
     private static final ThreadLocal<Boolean> REFLECTING=ThreadLocal.withInitial(()->false);
     public static boolean reflecting(){return REFLECTING.get();}

@@ -1,5 +1,7 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.disorder.IslandMaterials;
+
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.ember.Embers;
 import com.example.examplemod.client.renderer.RedDragonRenderer;
@@ -25,13 +27,27 @@ public class ClientModEvents {
     private static int leafPatch(int index) {
         return switch(index) {case 0 -> 0x86ba56; case 1 -> 0x519572; case 2 -> 0xc9ad59; default -> -1;};
     }
+    private static int driftTint(net.minecraft.world.level.block.Block block,int index) {
+        if(index<0)return -1;
+        if(block==IslandMaterials.DRIFT_LEAVES.get())return index==0?0x69bda0:0xa1cf95;
+        if(block==IslandMaterials.DRIFT_SAPLING.get())return index==0?0x62b5a1:0xb9ffde;
+        if(block==IslandMaterials.DRIFT_LOG.get()&&index==0)return 0xa7dbd5;
+        return 0x9cdddc;
+    }
+    private static net.minecraft.world.level.block.Block[] driftwood(){
+        return new net.minecraft.world.level.block.Block[]{IslandMaterials.DRIFT_LEAVES.get(),
+                IslandMaterials.DRIFT_LOG.get(),IslandMaterials.DRIFT_STRIPPED.get(),
+                IslandMaterials.DRIFT_SAPLING.get(),IslandMaterials.DRIFT_PLANKS.get()};
+    }
     @SubscribeEvent
     public static void canopy(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state,level,pos,i)->leafPatch(i),com.example.examplemod.disorder.IslandMaterials.LEAVES.get());
+        event.register((state,level,pos,i)->driftTint(state.getBlock(),i),driftwood());
     }
     @SubscribeEvent
     public static void foliage(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack,i)->leafPatch(i),com.example.examplemod.disorder.IslandMaterials.LEAVES.get());
+        event.register((stack,i)->driftTint(((net.minecraft.world.item.BlockItem)stack.getItem()).getBlock(),i),driftwood());
     }
 
     @SubscribeEvent

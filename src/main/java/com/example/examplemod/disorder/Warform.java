@@ -4,6 +4,7 @@ import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.SkillManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.*;
@@ -25,14 +26,15 @@ import static com.example.examplemod.disorder.DisorderCombat.*;
 public final class Warform extends Monster {
     public enum Move {
         REST(0),ASSEMBLE(44),HELM(36),BELL(64),SPIN(58),BOOT(42),SPLIT(52),OVERLOAD(40),
-        SLASH(24),DASH(29),BRAND(38),BURST(45),BROKEN(66),TEMPEST(54),BOLTS(60),CROSS(64);
+        SLASH(24),DASH(29),BRAND(38),BURST(45),BROKEN(com.example.examplemod.qi.QiCollapse.TICKS),TEMPEST(54),BOLTS(60),CROSS(64),
+        RAM(51),CRASH(33);
         public final int duration;
         Move(int t){duration=t;}
     }
     private static final EntityDataAccessor<Integer> MOVE=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> START=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> STORM=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.BOOLEAN);
-    private final ServerBossEvent bar=new ServerBossEvent(getDisplayName(),BossEvent.BossBarColor.BLUE,BossEvent.BossBarOverlay.NOTCHED_10);
+    private final ServerBossEvent bar;
     private BlockPos anchor;
     private UUID parent;
     private int next,idle,ward,cycle,age;
@@ -46,6 +48,10 @@ public final class Warform extends Monster {
     private Vec3 aim=Vec3.ZERO;
     private boolean won;
     private final Set<UUID> dashed=new HashSet<>();
+    public static final int CRASHES_TO_WIN=8, RAM_LOCK=12, RAM_START=26, RAM_END=43;
+    private static final Move[] TRIAL_PATTERN={Move.RAM,Move.BRAND,Move.RAM,Move.SLASH,Move.RAM,Move.BURST};
+    private int crashes;
+    private Vec3 ramDirection=Vec3.ZERO, ramStart=Vec3.ZERO;
     private static final Move[] ARMOR_PATTERN={Move.HELM,Move.SLASH,Move.BOOT,Move.BELL,Move.SPLIT,Move.DASH,Move.SPIN,Move.OVERLOAD,Move.SLASH,Move.SPLIT};
     private static final Move[] FIRE_PATTERN={Move.BRAND,Move.DASH,Move.SLASH,Move.BURST,Move.SLASH};
     private static final Move[] STORM_PATTERN={Move.BOLTS,Move.DASH,Move.SLASH,Move.CROSS,Move.SPIN,
@@ -53,7 +59,9 @@ public final class Warform extends Monster {
     private static final double[] SPEED={.60,1.18,1.68,1.82,1.78,1.52,1.10,.82,.45};
     public Warform(EntityType<? extends Warform> t,Level w){
         super(t,w);xpReward=echo()?0:fire()?30:65;
-        if(fire())bar.setColor(BossEvent.BossBarColor.RED);
+        // The pillar trial communicates progress through health alone.
+        bar=fire()?new ServerBossEvent(Component.empty(),BossEvent.BossBarColor.RED,BossEvent.BossBarOverlay.PROGRESS)
+                :new com.example.examplemod.qi.QiBossEvent(this,getDisplayName(),BossEvent.BossBarColor.BLUE,BossEvent.BossBarOverlay.NOTCHED_10);
     }
     static AttributeSupplier stats(int hp,int attack){
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,hp).add(Attributes.ATTACK_DAMAGE,attack)
@@ -71,6 +79,7 @@ public final class Warform extends Monster {
         targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(this,Player.class,true));
     }
     public boolean fire(){return getType()==FLAME.get();}
+    public int trialCrashes(){return fire()&&anchor!=null?crashes:-1;}
     public boolean echo(){return getType()==ECHO.get();}
     public boolean storm(){return entityData.get(STORM);}
     public Move move(){return Move.values()[entityData.get(MOVE)];}
@@ -83,11 +92,17 @@ public final class Warform extends Monster {
     }
     void begin(Move action){
         getNavigation().stop();
+        if(action==Move.RAM){
+            setDeltaMovement(0,getDeltaMovement().y,0);
+            ramDirection=Vec3.ZERO;
+        }
         entityData.set(MOVE,action.ordinal());entityData.set(START,level().getGameTime());
         dashed.clear();
         if(getTarget()!=null)aim=getTarget().position();
         if(action!=Move.REST)playSound(switch(action){
             case ASSEMBLE,BELL->SoundEvents.BELL_RESONATE;
+            case RAM->SoundEvents.RAVAGER_ROAR;
+            case CRASH->SoundEvents.ANVIL_LAND;
             case BROKEN->SoundEvents.SHIELD_BREAK;
             case OVERLOAD,SPLIT->SoundEvents.AMETHYST_BLOCK_CHIME;
             case TEMPEST->SoundEvents.LIGHTNING_BOLT_THUNDER;
@@ -104,8 +119,13 @@ public final class Warform extends Monster {
         if(!echo())clearEchoes();
         return true;
     }
+    @Override public void heal(float amount){
+        // During the trial the health bar is the remaining pillar count.
+        if(trialCrashes()<0)super.heal(amount);
+    }
     @Override public boolean hurt(DamageSource source,float amount){
         if(amount<=0||!isAlive())return false;
+        if(trialCrashes()>=0&&!source.is(DamageTypes.GENERIC_KILL))return false;
         if(!fire()&&!echo()&&!unblockable(source)){
             // A successful contact is needed by the spell code to apply its independent Qi drain.
             if(move()==Move.BELL&&frame()>=9&&frame()<53)return true;
@@ -159,11 +179,12 @@ public final class Warform extends Monster {
         var enemy=getTarget();
         if(enemy==null){
             if(anchor!=null&&++idle>=300){clearEchoes();discard();}
-            if(move()!=Move.REST&&frame()>=move().duration)begin(Move.REST);
+            // Never resume a half-wound charge when the last player re-enters the arena.
+            if(move()==Move.RAM||move()!=Move.REST&&frame()>=move().duration)begin(Move.REST);
             return;
         }
         idle=0;
-        if(move()==Move.REST||frame()<6){
+        if(move()==Move.REST||move()!=Move.CRASH&&frame()<6){
             lookAt(enemy,48,34);getLookControl().setLookAt(enemy,48,34);yBodyRot=getYRot();
         }
         if(move()==Move.REST){
@@ -175,9 +196,9 @@ public final class Warform extends Monster {
             }
             if(distanceToSqr(enemy)>8&&(getNavigation().isDone()||tickCount%8==0))getNavigation().moveTo(enemy,1.05);
             if(--next>0)return;
-            var pattern=fire()?FIRE_PATTERN:storm()?STORM_PATTERN:ARMOR_PATTERN;
+            var pattern=trialCrashes()>=0?TRIAL_PATTERN:fire()?FIRE_PATTERN:storm()?STORM_PATTERN:ARMOR_PATTERN;
             Move action=echo()?(distanceToSqr(enemy)>16?Move.DASH:Move.SLASH):pattern[cycle++%pattern.length];
-            if(action==Move.SLASH&&distanceToSqr(enemy)>25)action=Move.DASH;
+            if(action==Move.SLASH&&distanceToSqr(enemy)>25)action=trialCrashes()>=0?Move.RAM:Move.DASH;
             if(action==Move.OVERLOAD&&!QiManager.consumeQi(this,24))action=Move.SPLIT;
             begin(action);
         }
@@ -201,13 +222,17 @@ public final class Warform extends Monster {
     private void bolt(Vec3 spot,int warning){
         if(anchor!=null&&!ForgeSeal.bounds(anchor).contains(spot))return;
         // Strike the fixed target mark, drawing from the roof instead of spawning a fire-setting weather entity.
-        Vec3 base=spot.add(0,.06,0);
+        // A jump must not leave a target ring suspended above the floor after the player lands.
+        var below=com.example.examplemod.entity.SkillEffectEntity.blockHit(this,spot.add(0,.6,0),spot.add(0,-7,0));
+        Vec3 base=(below.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK?below.getLocation():spot).add(0,.06,0);
         var ceiling=com.example.examplemod.entity.SkillEffectEntity.blockHit(this,base.add(0,1,0),base.add(0,24,0));
-        Rift.show(this,Rift.Kind.BOLT,base,ceiling.getLocation(),warning+7);
+        var type=move()==Move.DASH?Rift.Kind.TRAIL_BOLT:Rift.Kind.BOLT;
+        Rift.show(this,type,base,ceiling.getLocation(),warning+7);
     }
     private void act(LivingEntity t,int f){
         Vec3 dir=aim.subtract(position()).multiply(1,0,1).normalize();
         switch(move()){
+            case RAM -> ram(t,f);
             case TEMPEST -> {
                 if(f==5||f==21){
                     for(int k=0;k<4;k++){
@@ -258,7 +283,6 @@ public final class Warform extends Monster {
                 }
             }
             case DASH -> {
-                if(f==1)Rift.show(this,Rift.Kind.WARNING,position().add(0,.12,0),position().add(dir.scale(11)).add(0,.12,0),10);
                 if(f==9)aim=position().add(dir.scale(19));
                 if(f>=10&&f<=18){
                     double speed=SPEED[f-10];
@@ -291,13 +315,58 @@ public final class Warform extends Monster {
             default -> {}
         }
     }
+    /** Track during the crouch, then commit to the direction indicated by the shoulders. */
+    private void ram(LivingEntity target,int f){
+        // If the chunk was not ticking during the windup, give players a fresh tell.
+        if(f>RAM_LOCK&&ramDirection.lengthSqr()==0){begin(Move.RAM);return;}
+        if(f<=RAM_LOCK){
+            Vec3 heading=target.position().subtract(position()).multiply(1,0,1);
+            if(heading.lengthSqr()>.001)ramDirection=heading.normalize();
+            else if(ramDirection.lengthSqr()==0)ramDirection=Vec3.directionFromRotation(0,getYRot());
+        }
+        float yaw=(float)Math.toDegrees(Math.atan2(-ramDirection.x,ramDirection.z));
+        setYRot(yaw);yBodyRot=yaw;setYHeadRot(yaw);
+        setDeltaMovement(0,getDeltaMovement().y,0);
+        if(f==RAM_LOCK)playSound(SoundEvents.BLAZE_SHOOT,1.5f,.62f);
+        if(f<RAM_START||f>=RAM_END)return;
+        if(f==RAM_START){
+            ramStart=position();
+            playSound(SoundEvents.TRIDENT_RIPTIDE_1,1.6f,.8f);
+        }
+        // Substeps use normal block collisions even when crossing a whole block per tick.
+        double speed=f==RAM_START?.85:f==RAM_END-1?1.05:1.55;
+        Vec3 step=ramDirection.scale(speed/4);
+        for(int i=0;i<4;i++){
+            move(MoverType.SELF,step);
+            if(horizontalCollision){
+                boolean impact=position().subtract(ramStart).horizontalDistanceSqr()>=1
+                        &&FlameTrial.hitPillar((ServerLevel)level(),anchor,getBoundingBox());
+                setDeltaMovement(ramDirection.scale(-.58).add(0,.14,0));
+                if(impact)crash();
+                else {next=16;begin(Move.REST);}
+                return;
+            }
+            melee(1.8,11,14,false);
+        }
+    }
+
+    private void crash(){
+        // End this dash before awarding a hit. Remaining in contact cannot score again.
+        begin(Move.CRASH);
+        crashes++;
+        setHealth(getMaxHealth()*(CRASHES_TO_WIN-crashes)/CRASHES_TO_WIN);
+        bar.setProgress(getHealth()/getMaxHealth());
+        playSound(SoundEvents.AMETHYST_BLOCK_BREAK,2,.75f+crashes*.08f);
+        if(crashes==CRASHES_TO_WIN)die(damageSources().flyIntoWall());
+    }
+
     private static double sinOffset(double angle,int f){return Math.sin(angle)*(3.5+(f-4)*.4375);}
     private void melee(double reach,float damage,int drain,boolean arc){
         var dir=aim.subtract(position()).multiply(1,0,1).normalize();
         for(var p:level().getEntitiesOfClass(Player.class,getBoundingBox().inflate(reach),this::inArena)){
             if(distanceToSqr(p)>reach*reach||!hasLineOfSight(p))continue;
             if(arc&&p.position().subtract(position()).normalize().dot(dir)<-.08)continue;
-            if(move()==Move.DASH&&!dashed.add(p.getUUID()))continue;
+            if((move()==Move.DASH||move()==Move.RAM)&&!dashed.add(p.getUUID()))continue;
             var src=fire()?damageSources().indirectMagic(this,this):damageSources().mobAttack(this);
             if(SkillManager.hurtWithExplicitQi(p,src,damage)){
                 if(fire()&&p instanceof ServerPlayer sp&&move()==Move.SLASH)DisorderCombat.seal(sp);
@@ -323,6 +392,7 @@ public final class Warform extends Monster {
     @Override public void addAdditionalSaveData(CompoundTag n){
         super.addAdditionalSaveData(n);
         if(anchor!=null)n.putLong("Anchor",anchor.asLong());
+        if(trialCrashes()>=0)n.putInt("PillarCrashes",crashes);
         if(parent!=null)n.putUUID("Summoner",parent);
         n.putInt("Lifetime",age);n.putInt("Cycle",cycle);n.putInt("Ward",ward);
         n.putBoolean("Storm",storm());
@@ -330,8 +400,16 @@ public final class Warform extends Monster {
     @Override public void readAdditionalSaveData(CompoundTag n){
         super.readAdditionalSaveData(n);
         if(n.contains("Anchor"))anchor=BlockPos.of(n.getLong("Anchor"));
+        if(trialCrashes()>=0){
+            crashes=Math.min(CRASHES_TO_WIN-1,Math.max(0,n.getInt("PillarCrashes")));
+            setHealth(getMaxHealth()*(CRASHES_TO_WIN-crashes)/CRASHES_TO_WIN);
+        }
         if(n.hasUUID("Summoner"))parent=n.getUUID("Summoner");
         age=n.getInt("Lifetime");cycle=n.getInt("Cycle");ward=n.getInt("Ward");next=16;
+        if (QiManager.collapsed(this)) {
+            entityData.set(MOVE,Move.BROKEN.ordinal());
+            entityData.set(START,level().getGameTime() - Move.BROKEN.duration + QiManager.collapseTicks(this));
+        }
         if(!fire()&&!echo()&&n.getBoolean("Storm")){
             entityData.set(STORM,true);bar.setColor(BossEvent.BossBarColor.PURPLE);
         }

@@ -75,7 +75,7 @@ public class AzureDragonEntity extends Monster {
     private static final DustParticleOptions AZURE_DUST = new DustParticleOptions(new Vector3f(0.05F, 0.85F, 1.0F), 1.25F);
     private static final EntityDataAccessor<Integer> TAIL_HIT_TICK = SynchedEntityData.defineId(AzureDragonEntity.class, EntityDataSerializers.INT);
 
-    private final ServerBossEvent bossEvent = new ServerBossEvent(Component.translatable("entity.sevenstars.azure_dragon"),
+    private final ServerBossEvent bossEvent = new com.example.examplemod.qi.QiBossEvent(this, Component.translatable("entity.sevenstars.azure_dragon"),
             BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
     private final Set<UUID> participants = new HashSet<>();
     private final Set<UUID> illusionPlayers = new HashSet<>();
@@ -298,6 +298,10 @@ public class AzureDragonEntity extends Monster {
             arenaCenter = blockPosition();
         }
         bossEvent.setProgress(getHealth() / getMaxHealth());
+        if (QiManager.collapsed(this) && !isTransitioning() && !isDefeated()) {
+            getNavigation().stop();
+            return;
+        }
         if (tickCount % 10 == 0 || !isValidCombatTarget(getTarget())) {
             refreshCombatTarget();
         }
@@ -856,6 +860,15 @@ public class AzureDragonEntity extends Monster {
         }
         nextComboTick = tickCount + 240;
         attackCooldown = 5;
+    }
+
+    public boolean collapse() {
+        if (isTransitioning() || isDefeated()) return false;
+        finishAttack();
+        cancelCombo();
+        attackCooldown = 0;
+        fallDistance = 0;
+        return true;
     }
 
     public void finishAttack() {

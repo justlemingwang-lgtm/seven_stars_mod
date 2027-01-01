@@ -9,6 +9,10 @@ public interface IQiData {
 
     int getMaxQi();
 
+    int collapseTicks();
+
+    void setCollapseTicks(int ticks);
+
     boolean setFruit(boolean active);
 
     boolean setSteel(boolean active);

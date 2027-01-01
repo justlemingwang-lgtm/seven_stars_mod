@@ -84,6 +84,7 @@ public final class IslandGenerator extends ChunkGenerator {
                 case VOID -> throw new IllegalStateException("Void cannot have a surface");
                 case LIFE -> c.edge()>.88 && c.band()<-.3 ? Blocks.ANDESITE : Blocks.GRASS_BLOCK;
                 case RAIN -> c.band()<.25 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
+                case WETLAND -> c.patch()<-.23?Blocks.MUD:c.band()>.2?Blocks.GRASS_BLOCK:Blocks.MOSS_BLOCK;
                 case SHARDS -> c.band()>-.12 ? Blocks.GRASS_BLOCK : c.patch()>.35?Blocks.CALCITE:Blocks.TUFF;
                 case CANYON -> c.edge()>.85 && c.patch()<-.4 ? Blocks.CALCITE :
                         c.patch()<-.14 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
@@ -94,6 +95,7 @@ public final class IslandGenerator extends ChunkGenerator {
             };
         }
         if (d<4) return switch(kind) {
+            case WETLAND -> c.wet()&&d==0?(c.patch()>.35?Blocks.CLAY:Blocks.MUD):Blocks.DIRT;
             case LIFE, RAIN, CANYON -> c.wet() ? Blocks.CLAY : Blocks.DIRT;
             case WASTE -> Blocks.TERRACOTTA;
             case FIRE -> Blocks.NETHERRACK;
@@ -130,7 +132,7 @@ public final class IslandGenerator extends ChunkGenerator {
                 for (int y=c.bottom(); y<=top; y++) {
                     BlockState state=block(c,x,y,z).defaultBlockState();
                     chunk.setBlockState(pos.set(x,y,z),state,false);
-                    if (y==c.water() && c.edge()>.53) chunk.markPosForPostprocessing(pos);
+                    if (y==c.water() && c.edge()>.53 && c.biome()!=Kind.WETLAND) chunk.markPosForPostprocessing(pos);
                     if (y==c.top() || y==top) {
                         ocean.update(x&15,y,z&15,state);
                         sky.update(x&15,y,z&15,state);

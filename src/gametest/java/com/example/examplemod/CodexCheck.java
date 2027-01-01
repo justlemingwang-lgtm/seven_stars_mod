@@ -24,7 +24,8 @@ public class CodexCheck {
     @GameTest(template = "spellcheck")
     public static void creativeBook(GameTestHelper test) {
         var world=test.getLevel();
-        var book=new net.minecraft.world.item.ItemStack(com.example.examplemod.registry.ModItems.CREATIVE_SEVEN_STARS_CODEX.get());
+        var book=new net.minecraft.world.item.ItemStack(com.example.examplemod.registry.ModItems.CREATIVE_SEVEN_STARS_TOME.get());
+        test.assertTrue(key("creative_seven_stars_tome").equals(ForgeRegistries.ITEMS.getKey(book.getItem())), "Creative tome registry id");
         var player=new net.minecraftforge.common.util.FakePlayer(world,new GameProfile(UUID.randomUUID(),"BookTest")){
             boolean creative;
             @Override public boolean isCreative(){return creative;}

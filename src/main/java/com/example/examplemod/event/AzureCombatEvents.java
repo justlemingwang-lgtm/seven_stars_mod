@@ -31,12 +31,12 @@ public final class AzureCombatEvents {
     private static final String SUPPRESSED = "sevenstars_suppressed_qi_helmet";
 
     public static boolean cannotAttack(LivingEntity entity) {
-        return entity.hasEffect(ModEffects.TREMBLING.get())
+        return QiManager.collapsed(entity) || entity.hasEffect(ModEffects.TREMBLING.get())
                 || entity instanceof Player player && AzureEchoEntity.locked(player);
     }
 
     private static boolean cannotUse(LivingEntity entity, ItemStack stack) {
-        if (entity instanceof Player player && AzureEchoEntity.locked(player)) return true;
+        if (QiManager.collapsed(entity) || entity instanceof Player player && AzureEchoEntity.locked(player)) return true;
         if (entity.hasEffect(ModEffects.ARMOR_BREAK.get())
                 && (stack.canPerformAction(ToolActions.SHIELD_BLOCK) || stack.getItem() instanceof ArmorItem)) return true;
         return entity.hasEffect(ModEffects.TREMBLING.get())
@@ -50,14 +50,15 @@ public final class AzureCombatEvents {
     @SubscribeEvent public static void attack(LivingAttackEvent event) {
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
         // Breath is attributed to its caster on the dragon. Rooting must not suppress that spell itself.
-        if (attacker.hasEffect(ModEffects.TREMBLING.get()) || attacker instanceof Player player
+        if (QiManager.collapsed(attacker) || attacker.hasEffect(ModEffects.TREMBLING.get()) || attacker instanceof Player player
                 && AzureEchoEntity.locked(player) && !event.getSource().is(DamageTypes.INDIRECT_MAGIC)) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent public static void acquire(LivingChangeTargetEvent event) {
-        if (event.getNewTarget() != null && event.getEntity().hasEffect(ModEffects.TREMBLING.get())) event.setCanceled(true);
+        if (event.getNewTarget() != null && (QiManager.collapsed(event.getEntity())
+                || event.getEntity().hasEffect(ModEffects.TREMBLING.get()))) event.setCanceled(true);
     }
 
     @SubscribeEvent public static void launch(EntityJoinLevelEvent event) {
@@ -74,7 +75,7 @@ public final class AzureCombatEvents {
     }
 
     @SubscribeEvent public static void interact(PlayerInteractEvent event) {
-        if (event.isCancelable() && (AzureEchoEntity.locked(event.getEntity())
+        if (event.isCancelable() && (QiManager.collapsed(event.getEntity()) || AzureEchoEntity.locked(event.getEntity())
                 || event instanceof PlayerInteractEvent.RightClickItem && cannotUse(event.getEntity(), event.getItemStack()))) {
             event.setCanceled(true);
         }

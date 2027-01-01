@@ -199,14 +199,16 @@ public class SpellCheck {
             Mob partial = target(test, 9, 9);
             SkillRegistry.getBySeriesRank(SkillSeries.AZURE_DRAGON, SkillRank.ULTIMATE).orElseThrow().cast(caster);
             test.runAfterDelay(32, () -> {
-                test.assertTrue(full.getHealth() == 52 && !full.hasEffect(ModEffects.ARMOR_BREAK.get()),
+                test.assertTrue(full.getHealth() == 64 && !full.hasEffect(ModEffects.ARMOR_BREAK.get()),
                         "Six strikes should not break armor");
                 partial.setPos(test.absoluteVec(new Vec3(9, 1, 2)));
             });
+            test.runAfterDelay(37, () -> test.assertTrue(full.getHealth() == 58
+                    && full.hasEffect(ModEffects.ARMOR_BREAK.get()), "Seventh strike should break armor"));
             test.runAfterDelay(47, () -> {
                 test.assertTrue(QiManager.getQi(full) >= 10 && QiManager.getQi(full) < 25, "Eightfold drain once");
-                test.assertTrue(full.getHealth() == 36 && full.hasEffect(ModEffects.ARMOR_BREAK.get()), "Expected eight strikes");
-                test.assertTrue(partial.getHealth() == 52 && !partial.hasEffect(ModEffects.ARMOR_BREAK.get()),
+                test.assertTrue(full.getHealth() == 52 && full.hasEffect(ModEffects.ARMOR_BREAK.get()), "Expected eight strikes");
+                test.assertTrue(partial.getHealth() == 64 && !partial.hasEffect(ModEffects.ARMOR_BREAK.get()),
                         "The two targets' hit counts must not combine");
                 full.discard();
                 partial.discard();

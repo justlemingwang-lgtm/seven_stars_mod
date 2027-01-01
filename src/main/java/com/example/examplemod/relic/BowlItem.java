@@ -101,7 +101,7 @@ public final class BowlItem extends Item implements ICurioItem {
                 : "message.sevenstars.bowl_charge", n), true);
     }
 
-    static void cancel(ServerPlayer p) {
+    public static void cancel(ServerPlayer p) {
         var tag = p.getPersistentData();
         tag.remove(GUARD);
         tag.remove(CHARGED);

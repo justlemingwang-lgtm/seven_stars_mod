@@ -58,11 +58,19 @@ public class Config
 
     private static final ForgeConfigSpec.DoubleValue QI_SURGE_ONE_PERCENT_PER_SECOND = BUILDER
             .comment("Percent of max Qi regenerated every second with Qi Surge I.")
-            .defineInRange("qi.qiSurgeOnePercentPerSecond", 0.08D, 0.0D, 1.0D);
+            .defineInRange("qi.qiSurgeOnePercentPerSecond", 0.05D, 0.0D, 1.0D);
 
     private static final ForgeConfigSpec.DoubleValue QI_SURGE_TWO_PERCENT_PER_SECOND = BUILDER
             .comment("Percent of max Qi regenerated every second with Qi Surge II.")
-            .defineInRange("qi.qiSurgeTwoPercentPerSecond", 0.1D, 0.0D, 1.0D);
+            .defineInRange("qi.qiSurgeTwoPercentPerSecond", 0.06D, 0.0D, 1.0D);
+
+    private static final ForgeConfigSpec.DoubleValue ARCANE_POWER_BONUS_PER_LEVEL = BUILDER
+            .comment("Magic damage bonus per level of Arcane Power. 0.05 means +5% per level.")
+            .defineInRange("combat.arcanePowerBonusPerLevel", 0.05D, 0.0D, 10.0D);
+
+    private static final ForgeConfigSpec.DoubleValue AZURE_EIGHTFOLD_DAMAGE_PER_HIT = BUILDER
+            .comment("Base damage of each of the player's eight slashes. The Azure Dragon boss has its own damage.")
+            .defineInRange("skill.azureEightfoldDamagePerHit", 6.0D, 0.0D, 10000.0D);
 
     private static final ForgeConfigSpec.DoubleValue QI_EXHAUSTION_PERCENT_PER_SECOND = BUILDER
             .comment("Percent of max Qi regenerated every second with Qi Exhaustion.")
@@ -93,16 +101,8 @@ public class Config
             .define("skill.castSelectedSkillKeyDefault", "R");
 
     private static final ForgeConfigSpec.BooleanValue ENABLE_NEGATIVE_QI_PENALTY = BUILDER
-            .comment("Whether skills trigger a backlash when they drive target Qi below zero.")
+            .comment("Stagger the target and refill Qi over six seconds when combat drains Qi to zero.")
             .define("skill.enableNegativeQiPenalty", true);
-
-    private static final ForgeConfigSpec.DoubleValue NEGATIVE_QI_HEALTH_PERCENT_DAMAGE = BUILDER
-            .comment("Percent of target max health dealt when negative Qi backlash triggers.")
-            .defineInRange("skill.negativeQiHealthPercentDamage", 0.33D, 0.0D, 1.0D);
-
-    private static final ForgeConfigSpec.DoubleValue NEGATIVE_QI_PROTECTION_RECOVER_PERCENT = BUILDER
-            .comment("Percent of max Qi restored after negative Qi backlash triggers.")
-            .defineInRange("skill.negativeQiProtectionRecoverPercent", 0.50D, 0.0D, 1.0D);
 
     private static final ForgeConfigSpec.BooleanValue TOOLS_TRIGGER_NEGATIVE_QI_PENALTY = BUILDER
             .comment("Whether test tools can trigger negative Qi backlash.")
@@ -227,8 +227,10 @@ public class Config
     public static double maxQiDefault = 100.0D;
     public static double qiRegenPercentPerSecond = 0.04D;
     public static double qiRegenBasePercentPerSecond = 0.04D;
-    public static double qiSurgeOnePercentPerSecond = 0.08D;
-    public static double qiSurgeTwoPercentPerSecond = 0.1D;
+    public static double qiSurgeOnePercentPerSecond = QI_SURGE_ONE_PERCENT_PER_SECOND.getDefault();
+    public static double qiSurgeTwoPercentPerSecond = QI_SURGE_TWO_PERCENT_PER_SECOND.getDefault();
+    public static float arcanePowerBonusPerLevel = ARCANE_POWER_BONUS_PER_LEVEL.getDefault().floatValue();
+    public static float azureEightfoldDamagePerHit = AZURE_EIGHTFOLD_DAMAGE_PER_HIT.getDefault().floatValue();
     public static double qiExhaustionPercentPerSecond = 0.02D;
     public static double toolDrainAmount = 10.0D;
     public static double toolConsumeAmount = 10.0D;
@@ -237,8 +239,6 @@ public class Config
     public static String skillWheelKeyDefault = "Z";
     public static String castSelectedSkillKeyDefault = "R";
     public static boolean enableNegativeQiPenalty = true;
-    public static double negativeQiHealthPercentDamage = 0.33D;
-    public static double negativeQiProtectionRecoverPercent = 0.50D;
     public static boolean toolsTriggerNegativeQiPenalty = false;
     public static int playerHurtQiLossMin = 6;
     public static int playerHurtQiLossMax = 10;
@@ -310,11 +310,14 @@ public class Config
         if (previous.equals(config.get(field.getPath()))) config.set(field.getPath(), field.getDefault());
     }
 
-    // Run before Forge starts watching the TOML. The independent light-wave drain identifies the new schema.
-    static void migrateQiCosts(Path file) throws IOException {
-        if (!Files.isRegularFile(file)) return;
-        CommentedConfig config = new TomlParser().parse(Files.readString(file));
-        if (config.contains(LIGHT_WAVE_DRAIN_QI.getPath())) return;
+    private static void addDefault(CommentedConfig config, ForgeConfigSpec.ConfigValue<?> field) {
+        var path = field.getPath();
+        ForgeConfigSpec.ValueSpec spec = SPEC.getSpec().get(path);
+        config.set(path, field.getDefault());
+        config.setComment(path, spec.getComment());
+    }
+
+    private static void migrateLegacyCosts(CommentedConfig config) {
         updateDefault(config, LIGHT_WAVE_QI_COST, 8);
         updateDefault(config, SIX_MERIDIAN_SWORD_QI_COST, 22);
         updateDefault(config, SIX_MERIDIAN_SWORD_DRAIN_QI, 20);
@@ -329,12 +332,28 @@ public class Config
         updateDefault(config, HOUND_CLAW_QI_COST, 20);
         updateDefault(config, HOUND_CLAW_DRAIN_QI, 18);
         updateDefault(config, HOUND_LOW_QI_BONUS_DRAIN, 8);
-        updateDefault(config, NEGATIVE_QI_PROTECTION_RECOVER_PERCENT, 0.33D);
-        var drainKey = LIGHT_WAVE_DRAIN_QI.getPath();
-        ForgeConfigSpec.ValueSpec drainSpec = SPEC.getSpec().get(drainKey);
-        config.set(drainKey, LIGHT_WAVE_DRAIN_QI.getDefault());
-        config.setComment(drainKey, drainSpec.getComment());
-        Path backup = file.resolveSibling(file.getFileName() + ".before-qi.bak");
+        addDefault(config, LIGHT_WAVE_DRAIN_QI);
+    }
+
+    // Run before Forge starts watching the TOML. Only migrate the old preset as a pair.
+    static void migrateQiCosts(Path file) throws IOException {
+        if (!Files.isRegularFile(file)) return;
+        CommentedConfig config = new TomlParser().parse(Files.readString(file));
+        boolean legacyCosts = !config.contains(LIGHT_WAVE_DRAIN_QI.getPath());
+        boolean legacySurge = !config.contains(ARCANE_POWER_BONUS_PER_LEVEL.getPath())
+                && Double.valueOf(0.08D).equals(config.get(QI_SURGE_ONE_PERCENT_PER_SECOND.getPath()))
+                && Double.valueOf(0.10D).equals(config.get(QI_SURGE_TWO_PERCENT_PER_SECOND.getPath()));
+        if (!legacyCosts && !legacySurge) return;
+        if (legacyCosts) migrateLegacyCosts(config);
+        if (legacySurge) {
+            config.set(QI_SURGE_ONE_PERCENT_PER_SECOND.getPath(), QI_SURGE_ONE_PERCENT_PER_SECOND.getDefault());
+            config.set(QI_SURGE_TWO_PERCENT_PER_SECOND.getPath(), QI_SURGE_TWO_PERCENT_PER_SECOND.getDefault());
+            addDefault(config, ARCANE_POWER_BONUS_PER_LEVEL);
+            if (!config.contains(AZURE_EIGHTFOLD_DAMAGE_PER_HIT.getPath())) {
+                addDefault(config, AZURE_EIGHTFOLD_DAMAGE_PER_HIT);
+            }
+        }
+        Path backup = file.resolveSibling(file.getFileName() + (legacySurge ? ".before-qi-surge.bak" : ".before-qi.bak"));
         if (!Files.exists(backup)) Files.copy(file, backup);
         Path temp = Files.createTempFile(file.getParent(), "sevenstars-qi-", ".tmp");
         try {
@@ -370,6 +389,8 @@ public class Config
         qiRegenBasePercentPerSecond = QI_REGEN_BASE_PERCENT_PER_SECOND.get();
         qiSurgeOnePercentPerSecond = QI_SURGE_ONE_PERCENT_PER_SECOND.get();
         qiSurgeTwoPercentPerSecond = QI_SURGE_TWO_PERCENT_PER_SECOND.get();
+        arcanePowerBonusPerLevel = ARCANE_POWER_BONUS_PER_LEVEL.get().floatValue();
+        azureEightfoldDamagePerHit = AZURE_EIGHTFOLD_DAMAGE_PER_HIT.get().floatValue();
         qiExhaustionPercentPerSecond = QI_EXHAUSTION_PERCENT_PER_SECOND.get();
         toolDrainAmount = TOOL_DRAIN_AMOUNT.get();
         toolConsumeAmount = TOOL_CONSUME_AMOUNT.get();
@@ -378,8 +399,6 @@ public class Config
         skillWheelKeyDefault = SKILL_WHEEL_KEY_DEFAULT.get();
         castSelectedSkillKeyDefault = CAST_SELECTED_SKILL_KEY_DEFAULT.get();
         enableNegativeQiPenalty = ENABLE_NEGATIVE_QI_PENALTY.get();
-        negativeQiHealthPercentDamage = NEGATIVE_QI_HEALTH_PERCENT_DAMAGE.get();
-        negativeQiProtectionRecoverPercent = NEGATIVE_QI_PROTECTION_RECOVER_PERCENT.get();
         toolsTriggerNegativeQiPenalty = TOOLS_TRIGGER_NEGATIVE_QI_PENALTY.get();
         playerHurtQiLossMin = PLAYER_HURT_QI_LOSS_MIN.get();
         playerHurtQiLossMax = PLAYER_HURT_QI_LOSS_MAX.get();

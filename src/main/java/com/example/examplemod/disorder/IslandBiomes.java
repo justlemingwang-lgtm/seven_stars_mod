@@ -21,15 +21,18 @@ public final class IslandBiomes extends BiomeSource {
             Biome.CODEC.fieldOf("waste").forGetter(s -> s.biomes.get(5)),
             // Worlds saved with six biomes have no "void" entry in level.dat.
             Biome.CODEC.optionalFieldOf("void").forGetter(s -> Optional.of(s.biomes.get(6))),
-            RegistryOps.retrieveElement(Disorder.VOID_BIOME)
-    ).apply(instance, (life,rain,shards,fire,canyon,waste,sky,fallback) ->
-            new IslandBiomes(life,rain,shards,fire,canyon,waste,sky.orElse(fallback))));
+            RegistryOps.retrieveElement(Disorder.VOID_BIOME),
+            Biome.CODEC.optionalFieldOf("wetland").forGetter(s -> Optional.of(s.biomes.get(7))),
+            RegistryOps.retrieveElement(Disorder.WETLAND)
+    ).apply(instance, (life,rain,shards,fire,canyon,waste,sky,fallback,wetland,marsh) ->
+            new IslandBiomes(life,rain,shards,fire,canyon,waste,sky.orElse(fallback),wetland.orElse(marsh))));
 
     private final List<Holder<Biome>> biomes;
     private volatile Archipelago map = new Archipelago(0);
     private IslandBiomes(Holder<Biome> life, Holder<Biome> rain, Holder<Biome> shards,
-                         Holder<Biome> fire, Holder<Biome> canyon, Holder<Biome> waste, Holder<Biome> sky) {
-        biomes = List.of(life,rain,shards,fire,canyon,waste,sky);
+                         Holder<Biome> fire, Holder<Biome> canyon, Holder<Biome> waste, Holder<Biome> sky,
+                         Holder<Biome> wetland) {
+        biomes = List.of(life,rain,shards,fire,canyon,waste,sky,wetland);
     }
     void seed(long seed) { map = new Archipelago(seed); }
     Archipelago map() { return map; }

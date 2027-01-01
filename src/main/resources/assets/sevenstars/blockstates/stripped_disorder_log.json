@@ -1,16 +1,46 @@
 {
   "variants": {
-    "axis=y": {
-      "model": "sevenstars:block/stripped_disorder_log"
-    },
-    "axis=x": {
-      "model": "sevenstars:block/stripped_disorder_log",
-      "x": 90,
-      "y": 90
-    },
-    "axis=z": {
-      "model": "sevenstars:block/stripped_disorder_log",
-      "x": 90
-    }
+    "axis=y": [
+      {
+        "model": "sevenstars:block/stripped_disorder_log"
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_1"
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_2"
+      }
+    ],
+    "axis=x": [
+      {
+        "model": "sevenstars:block/stripped_disorder_log",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_2",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "sevenstars:block/stripped_disorder_log",
+        "x": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_1",
+        "x": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_2",
+        "x": 90
+      }
+    ]
   }
 }

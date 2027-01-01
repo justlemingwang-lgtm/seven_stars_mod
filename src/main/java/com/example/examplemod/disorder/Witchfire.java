@@ -59,7 +59,7 @@ public enum Witchfire implements Skill {
         if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p))return;
         var ch=CHANNELS.get(p);
         if(ch==null)return;
-        if(!p.isAlive()||p.isSpectator()||p.isBlocking()||p.hasEffect(ModEffects.TREMBLING.get())){
+        if(!p.isAlive()||p.isSpectator()||p.isBlocking()||com.example.examplemod.qi.QiManager.collapsed(p) || p.hasEffect(ModEffects.TREMBLING.get())){
             CHANNELS.remove(p);return;
         }
         if(ch.ticks%5==0) pulse(p,ch);

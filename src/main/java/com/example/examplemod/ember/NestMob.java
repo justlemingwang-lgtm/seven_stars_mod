@@ -27,7 +27,7 @@ import static com.example.examplemod.ember.Embers.*;
 public final class NestMob extends Monster {
     private static final EntityDataAccessor<Integer> WIND=SynchedEntityData.defineId(NestMob.class,EntityDataSerializers.INT);
     private final NestMovement movement = new NestMovement(this);
-    private int rest, stunned;
+    private int rest;
     private BlockPos post;
     private boolean spawnChecked;
     private Vec3 mark;
@@ -53,7 +53,6 @@ public final class NestMob extends Monster {
         return super.hurt(source,amount);
     }
     public void stagger(){
-        stunned=60;
         entityData.set(WIND,0);
         movement.stop();
     }
@@ -86,7 +85,6 @@ public final class NestMob extends Monster {
             }
         }
         if(rest>0)rest--;
-        if(stunned>0){stunned--;return;}
         if(movement.returnToPost(post,18)){
             entityData.set(WIND,0);
             return;

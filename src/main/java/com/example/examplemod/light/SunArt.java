@@ -89,8 +89,7 @@ public enum SunArt implements Skill {
     @SubscribeEvent public static void protection(LivingHurtEvent event){
         var e=event.getEntity();
         if(!(e instanceof Player)&&e.getPersistentData().getLong("SevenStarsSun")>e.level().getGameTime()
-                &&!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_EFFECTS)
-                &&!event.getSource().getMsgId().contains("qi_collapse"))
+                &&!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_EFFECTS))
             event.setAmount(event.getAmount()*.8f);
     }
     static void ring(ServerLevel l, Vec3 center, double radius) {
@@ -120,7 +119,7 @@ public enum SunArt implements Skill {
         if(charge==null)return;
         var l=p.serverLevel();
         long left=charge.end-l.getGameTime();
-        boolean stop=p.hasEffect(ModEffects.TREMBLING.get())||!p.isAlive()||p.isShiftKeyDown()||charge.level!=l;
+        boolean stop=QiManager.collapsed(p) || p.hasEffect(ModEffects.TREMBLING.get())||!p.isAlive()||p.isShiftKeyDown()||charge.level!=l;
         if(!stop&&left>0){
             if(left>=5)WIND.put(p,new Charge(charge.end,l,p.getLookAngle()));
             else if (left==4) line(l,p.getEyePosition(),clip(p,p.getEyePosition(),p.getEyePosition().add(charge.aim.scale(18))),false);

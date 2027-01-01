@@ -1,5 +1,7 @@
 package com.example.examplemod.hunt;
 
+import com.example.examplemod.Config;
+import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage3.ArmorDisableManager;
 import com.example.examplemod.workshop.Workshop;
@@ -77,13 +79,17 @@ public final class WanderingMage extends WanderingTrader {
         return grade;
     }
     public static float power(Player p){return switch(grade(p)){case 2->1.35F;case 1->1.2F;default->1F;};}
+    public static float magicMultiplier(LivingEntity caster) {
+        var effect = caster.getEffect(ModEffects.ARCANE_POWER.get());
+        float potion = effect == null ? 1F : 1F + Config.arcanePowerBonusPerLevel * (effect.getAmplifier() + 1);
+        return caster instanceof Player player ? potion * power(player) : potion;
+    }
+
     @SubscribeEvent public static void magic(LivingHurtEvent e) {
         var source=e.getSource();
         if(!source.is(DamageTypes.MAGIC) && !source.is(DamageTypes.INDIRECT_MAGIC)) return;
-        if (!com.example.examplemod.disorder.DisorderCombat.reflecting() && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity caster) {
-            var power = caster.getEffect(com.example.examplemod.registry.ModEffects.ARCANE_POWER.get());
-            if (power != null) e.setAmount(e.getAmount() * (1 + .1F * (power.getAmplifier() + 1)));
-            if(caster instanceof Player p)e.setAmount(e.getAmount()*power(p));
+        if (!com.example.examplemod.disorder.DisorderCombat.reflecting() && source.getEntity() instanceof LivingEntity caster) {
+            e.setAmount(e.getAmount() * magicMultiplier(caster));
         }
         if(e.getEntity() instanceof Player p)e.setAmount(e.getAmount()*switch(grade(p)){case 2->.55F;case 1->.7F;default->1F;});
     }

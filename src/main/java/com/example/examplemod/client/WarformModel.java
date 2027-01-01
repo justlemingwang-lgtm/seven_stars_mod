@@ -34,7 +34,8 @@ final class WarformModel {
         Warform.Move move=mob.move();
         int f=mob.frame();
         if(move==SPLIT&&f>=5&&f<46)return;
-        double fall=move==BROKEN?arch(f,0,7,54,66):mix(mob.deathTime,0,16);
+        double fall=move==BROKEN?arch(f,0,7,BROKEN.duration-12,BROKEN.duration):mix(mob.deathTime,0,16);
+        if(move==CRASH)fall=arch(f+partial,0,5,22,33);
         double gather=move==ASSEMBLE?1-mix(f,6,39):0;
         if(move==SPLIT)gather=f<5?mix(f,0,5)*.13:(1-mix(f,46,52))*.13;
         double overload=move==OVERLOAD?arch(f,0,15,23,40):0;
@@ -42,7 +43,14 @@ final class WarformModel {
         double bow=move==HELM?arch(f,0,6,8,14):0;
         double lift=move==BOOT?arch(f,0,7,31,40):0;
         brace=move==BELL?arch(f,0,9,53,64):0;
-        if(move==DASH){
+        if(move==RAM){
+            double t=f+partial;
+            crouch=arch(t,0,Warform.RAM_LOCK,Warform.RAM_START-2,Warform.RAM_START+3);
+            drive=arch(t,Warform.RAM_START-3,Warform.RAM_START+2,Warform.RAM_END-2,Warform.RAM_END+3);
+            brake=arch(t,Warform.RAM_END-2,Warform.RAM_END+1,Warform.RAM_END+3,RAM.duration);
+            if(t>=Warform.RAM_LOCK&&t<Warform.RAM_START)
+                m.glow(core,0,1.42,.47,.16,.31+.13*cos(t),.18,1);
+        }else if(move==DASH){
             double t=f+partial;
             crouch=arch(t,0,7,8,12);
             drive=arch(t,7,12,17,23);
@@ -59,7 +67,17 @@ final class WarformModel {
         if(fire)m.scale(.85);
         m.pitch(19*drive+11*crouch-7*brake-8*bow+4*abs(strike));m.roll(6*lift-6*strike-7*crouch+7*brake);
         if(fire){
+            if(move==CRASH&&f<13){
+                double k=(f+partial)/13.;
+                for(int i=0;i<14;i++){
+                    double angle=i*2.4;
+                    m.glow((i&1)==0?edge:core,1.6*k*cos(angle),1.5+sin(angle)*k+1.7*k-2.8*k*k,
+                            .41-k*(i%4)*.4,.105,.17,.105,1-k);
+                }
+            }
+            m.at(0,-.26*crouch,0);
             incarnate(fall,move==ASSEMBLE?mix(f,0,30):1);
+            m.pop();
             return;
         }
         if(move==OVERLOAD){

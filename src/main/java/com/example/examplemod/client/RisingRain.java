@@ -51,7 +51,7 @@ public final class RisingRain {
                 if (distance<1.5f) continue;
                 if (!world.isEmptyBlock(pos.set(x,Mth.floor(eye.y+y),z))) continue;
                 // Stop rain under a nearby roof, without hiding it below the island.
-                int roof=world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+                int roof=world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,x,z);
                 if (roof>pos.getY()&&roof-pos.getY()<=42) continue;
                 float tail=y-.24f-(h>>36&7)*.052f;
                 int alpha=(int)((1-radius/225f)*Math.min(1,12-Math.abs(y))*Math.min(1,(distance-1.5f)/6)*195);

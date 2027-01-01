@@ -43,7 +43,7 @@ final class IslandFlora {
                     }
                 }
                 if (c.wet()) {
-                    if (c.biome()!=Kind.FIRE && (h&63)==0)
+                    if (c.biome()!=Kind.FIRE && (h&(c.biome()==Kind.WETLAND?15:63))==0)
                         chunk.setBlockState(p.set(x,c.water()+1,z),Blocks.LILY_PAD.defaultBlockState(),false);
                     continue;
                 }
@@ -62,6 +62,11 @@ final class IslandFlora {
                 if (c==null) continue;
                 boolean gorge=c.biome()==Kind.CANYON;
                 // Cull the whole tree by its root, also when reproducing its crown across a seam.
+                if(c.biome()==Kind.WETLAND){
+                    if(c.wet()&&(h&127)<(c.patch()<-.38?13:c.band()>.16?91:65))
+                        FloatingGrove.wild(chunk,x,c.water()+1,z,h);
+                    continue;
+                }
                 if (gorge && ((h>>>35)&127)<(c.patch()>.3?102:77) && (town==null||!town.inApproach(x,z)))
                     tree(chunk,x,z,c,hash(h,42,3),true);
                 int density=switch(c.biome()) {
@@ -70,7 +75,7 @@ final class IslandFlora {
                     case RAIN -> c.patch()>.3 ? 63 : 34;
                     case SHARDS -> c.band()>=-.12 ? 22 : 0;
                     case CANYON -> c.patch()>.4 ? 28 : 57;
-                    case WASTE, VOID -> 0;
+                    case WASTE, VOID, WETLAND -> 0;
                 };
                 if (!c.wet() && (h&127)<density && (town==null||!town.atWell(x,z))
                         && (foundry==null||!FoundryPlan.clearForRoad(x-foundry.origin().getX(),z-foundry.origin().getZ()))
@@ -129,6 +134,7 @@ final class IslandFlora {
         int flower=Math.min(FLOWERS.length-1,(int)((c.band()+1)*.5*FLOWERS.length));
         return switch(c.biome()) {
             case VOID -> null;
+            case WETLAND -> !soil||roll>86?null:roll<8?Blocks.BLUE_ORCHID:roll<49?Blocks.FERN:Blocks.GRASS;
             case FIRE -> {
                 if (!ground.is(Blocks.CRIMSON_NYLIUM) && !ground.is(Blocks.WARPED_NYLIUM)) yield null;
                 if (roll<32) yield Disorder.FLAME.get();

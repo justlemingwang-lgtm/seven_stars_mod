@@ -106,7 +106,7 @@ public enum RedArt implements Skill {
         if(cast==null)return;
         int t=(int)(p.level().getGameTime()-cast.start);
         if(!p.isAlive()||p.isSpectator()||p.isPassenger()||p.level().dimension()!=cast.dimension||t<0||t>65
-                ||p.hasEffect(ModEffects.TREMBLING.get())||p.isUsingItem()&&p.getUseItem().canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK)){
+                ||com.example.examplemod.qi.QiManager.collapsed(p) || p.hasEffect(ModEffects.TREMBLING.get())||p.isUsingItem()&&p.getUseItem().canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK)){
             ACTIVE.remove(p);return;
         }
         try(var attack=TrialAttack.resume(cast.attack)){

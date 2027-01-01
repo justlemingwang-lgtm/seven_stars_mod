@@ -92,9 +92,9 @@ public final class WildSite extends Structure {
                 int x=local.getX(),z=local.getZ();
                 int lane=Math.min(Math.abs(x),Math.abs(z));
                 boolean approach=foundry&&lane<=9;
-                var c=island.sample(point.getX(),point.getZ());
                 double dist=maze?Math.hypot(x,z):Math.max(Math.abs(x),Math.abs(z));
                 if(dist>(approach?FoundryPlan.ROAD:outer))continue;
+                var c=island.sample(wx,wz);
                 if(c==null){
                     // Keep the masonry itself continuous where the bank has eroded.
                     if(dist<=(foundry?FoundryPlan.EAVES:inner))paint(w,plan,x,z,point);

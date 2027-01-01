@@ -181,7 +181,7 @@ public class SolarAnimationCheck {
         t.assertTrue(boss.motion()==Action.SUN&&QiManager.getQi(boss)==0,"sun no longer free");
         boss.begin(Action.WHEEL,target);
         boss.collapse();
-        t.assertTrue(boss.motion()==Action.IDLE&&boss.stun()==60,"uncancelled wheel");
+        t.assertTrue(boss.motion()==Action.IDLE&&boss.stun()==120,"uncancelled wheel");
         boss.discard();target.discard();t.succeed();
     }
     @GameTest(batch="solarMotion",template="spellcheck")

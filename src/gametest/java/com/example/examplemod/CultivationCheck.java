@@ -1,6 +1,9 @@
 package com.example.examplemod;
 
+import com.example.examplemod.disorder.DisorderCombat;
 import com.example.examplemod.hunt.Hunt;
+import com.example.examplemod.qi.QiEvents;
+import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.light.Radiance;
 import com.example.examplemod.registry.*;
 import com.example.examplemod.skill.*;
@@ -10,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.alchemy.*;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -19,7 +23,9 @@ import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.gametest.*;
+import net.minecraftforge.registries.ForgeRegistries;
 import java.util.UUID;
 
 @GameTestHolder("sevenstars")
@@ -174,13 +180,14 @@ public class CultivationCheck {
         var p = FakePlayerFactory.get(l,new GameProfile(UUID.randomUUID(),"MagicDamage"));
         p.moveTo(t.absolutePos(new BlockPos(2,1,2)),0,0);
         var cow = t.spawn(net.minecraft.world.entity.EntityType.COW,3,1,2);
-        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(ModEffects.ARCANE_POWER.get(),200,1));
+        p.addEffect(new MobEffectInstance(ModPotions.ARCANE_POWER.get().getEffects().get(0)));
         SkillManager.applySkillDamage(p,cow,5);
-        t.assertTrue(Math.abs(cow.getHealth()-4)<.01,"magic boost missing or duplicated");
+        t.assertTrue(Math.abs(cow.getHealth()-4.75f)<.01,"Arcane Power I should grant 5%");
         cow.discard();
+        p.addEffect(new MobEffectInstance(ModPotions.STRONG_ARCANE_POWER.get().getEffects().get(0)));
         var target=t.spawn(net.minecraft.world.entity.EntityType.COW,4,1,2);
         target.hurt(p.damageSources().indirectMagic(p,p),5);
-        t.assertTrue(Math.abs(target.getHealth()-4)<.01,"indirect magic boost");
+        t.assertTrue(Math.abs(target.getHealth()-4.5f)<.01,"Arcane Power II should grant 10% once");
         target.discard();
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,new ItemStack(ModItems.COOLDOWN_CHESTPLATE.get()));
         t.assertTrue(!SkillManager.hasCooldownOverride(p),"survival test chestplate");
@@ -188,5 +195,53 @@ public class CultivationCheck {
         t.assertTrue(ModItems.CONSUMER.get().use(l,p,InteractionHand.MAIN_HAND).getResult()==net.minecraft.world.InteractionResult.FAIL,
                 "survival test tool");
         t.succeed();
+    }
+
+    @GameTest(template = "spellcheck", batch = "isolatedAzure")
+    public static void archmageEightfold(GameTestHelper t) {
+        var p = FakePlayerFactory.get(t.getLevel(), new GameProfile(UUID.randomUUID(), "AzurePower"));
+        var start = t.absoluteVec(new net.minecraft.world.phys.Vec3(7.5, 1, 5.5));
+        p.moveTo(start.x, start.y, start.z, 0, 0);
+        for (var type : ArmorItem.Type.values()) {
+            var id = ResourceLocation.fromNamespaceAndPath("sevenstars", "archmage_" + type.getName());
+            p.setItemSlot(type.getSlot(), new ItemStack(ForgeRegistries.ITEMS.getValue(id)));
+        }
+        new ItemStack(Hunt.FRUIT.get()).finishUsingItem(t.getLevel(), p);
+        QiManager.syncGolden(p);
+        t.assertTrue(QiManager.getMaxQi(p) == 120, "Mana Fruit cap");
+        // This fake player is not in the server tick list. Sample one regeneration pulse per tier.
+        QiManager.setQi(p, 0);
+        p.tickCount = 20;
+        QiEvents.onLivingTick(new LivingEvent.LivingTickEvent(p));
+        t.assertTrue(QiManager.getQi(p) == 4, "Natural regeneration changed");
+        p.addEffect(new MobEffectInstance(ModPotions.QI_SURGE.get().getEffects().get(0)));
+        p.tickCount = 40;
+        QiEvents.onLivingTick(new LivingEvent.LivingTickEvent(p));
+        t.assertTrue(QiManager.getQi(p) == 4 + 6, "Qi Surge I should recover six");
+        p.addEffect(new MobEffectInstance(ModPotions.STRONG_QI_SURGE.get().getEffects().get(0)));
+        p.tickCount = 60;
+        QiEvents.onLivingTick(new LivingEvent.LivingTickEvent(p));
+        t.assertTrue(QiManager.getQi(p) == 4 + 6 + 7, "Qi Surge II should recover seven");
+        p.addEffect(new MobEffectInstance(ModPotions.STRONG_ARCANE_POWER.get().getEffects().get(0)));
+        var boss = t.spawn(DisorderCombat.SENTINEL.get(), new net.minecraft.world.phys.Vec3(7.5, 1, 8.5));
+        boss.setNoAi(true);
+        // Keep the training target in the arc for the entire damage measurement.
+        boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        QiManager.setMaxQi(boss, 140, true);
+        var scroll = new ItemStack(ModItems.SEVEN_STAR_SCROLL.get());
+        SevenStarScrollHelper.setSkill(scroll, 0, SkillEntryHelper.seriesEntry(SkillSeries.AZURE_DRAGON));
+        p.getInventory().setItem(0, scroll);
+        SkillManager.grantSkillDirect(p, SkillRegistry.AZURE_CLEAVE);
+        QiManager.setQi(p, 120);
+        SkillManager.castSlot(p, 0, SkillRank.ULTIMATE);
+        t.assertTrue(QiManager.getQi(p) == 30, "Eightfold must still cost 90 Qi");
+        t.runAfterDelay(8, () -> t.assertTrue(QiManager.getQi(boss) == 50, "First hit drains 90 Qi"));
+        t.runAfterDelay(50, () -> {
+            float damage = boss.getMaxHealth() - boss.getHealth();
+            t.assertTrue(Math.abs(damage - 71.28f) < .01f, "Buffed Eightfold damage " + damage);
+            t.assertTrue(boss.hasEffect(ModEffects.ARMOR_BREAK.get()) && QiManager.getQi(boss) >= 50,
+                    "Eightfold should break armor and drain only once");
+            t.succeed();
+        });
     }
 }

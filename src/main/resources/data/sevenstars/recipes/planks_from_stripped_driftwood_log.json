@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "sevenstars:stripped_driftwood_log"
+    }
+  ],
+  "result": {
+    "item": "sevenstars:driftwood_planks",
+    "count": 4
+  }
+}

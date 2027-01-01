@@ -1,5 +1,6 @@
 package com.example.examplemod.entity;
 
+import com.example.examplemod.Config;
 import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.registry.ModEntities;
 import com.example.examplemod.skill.SkillManager;
@@ -229,7 +230,7 @@ public final class AzureEchoEntity extends Entity implements IEntityAdditionalSp
                 tremble(target);
                 continue;
             }
-            if (damage(target, ultimate ? BULL_SLASH_DAMAGE : 10) && ultimate && target.isAlive()
+            if (damage(target, ultimate ? Config.azureEightfoldDamagePerHit : 10) && ultimate && target.isAlive()
                     && hits.get(target.getUUID()) == 7) {
                 applyDebuff(target, ModEffects.ARMOR_BREAK.get(), BULL_SLASH_ARMOR_DISABLE_TICKS);
                 if (target.getUseItem().canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK)) target.stopUsingItem();

@@ -2,6 +2,9 @@ package com.example.examplemod.disorder;
 
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.*;
@@ -11,6 +14,35 @@ import java.util.*;
 @GameTestHolder("sevenstars")
 @PrefixGameTestTemplate(false)
 public class ExpeditionCheck {
+    @GameTest(template="spellcheck",batch="foundry")
+    public static void outdoorHandwalkers(GameTestHelper t){
+        var world=t.getLevel();
+        var feet=t.absolutePos(new BlockPos(2,0,2)).atY(world.getMaxBuildHeight()-18);
+        var roof=feet.above(8);
+        var walker=IslandLife.WALKER.get();
+        var random=RandomSource.create(2026L);
+        try{
+            for(var floor:List.of(Blocks.GRASS_BLOCK,Blocks.MOSS_BLOCK,Blocks.DIRT,Blocks.STONE)){
+                world.setBlock(feet.below(),floor.defaultBlockState(),2);
+                for(var cover:List.of(Blocks.AIR,Blocks.STONE,Blocks.GLASS,Blocks.OAK_LEAVES)){
+                    world.setBlock(roof,cover.defaultBlockState(),2);
+                    boolean allowed=cover==Blocks.AIR&&(floor==Blocks.GRASS_BLOCK||floor==Blocks.MOSS_BLOCK);
+                    t.assertTrue(IslandLife.outdoorWalkerSpot(world,feet)==allowed,"terrain check "+floor+" / "+cover);
+                    for(var reason:List.of(MobSpawnType.NATURAL,MobSpawnType.CHUNK_GENERATION)){
+                        boolean spawned=false;
+                        for(int i=0;i<128;i++)spawned|=SpawnPlacements.checkSpawnRules(walker,world,reason,feet,random);
+                        t.assertTrue(spawned==allowed,reason+" "+floor+" / "+cover);
+                    }
+                    t.assertTrue(SpawnPlacements.checkSpawnRules(walker,world,MobSpawnType.SPAWNER,feet,random),
+                            "spawner blocked "+floor+" / "+cover);
+                }
+            }
+        }finally{
+            world.removeBlock(roof,false);world.removeBlock(feet.below(),false);
+        }
+        t.succeed();
+    }
+
     private static BlockState tile(BlockPos p){
         var plan=ForgeSeal.plan();
         int x=p.getX(),y=p.getY(),z=p.getZ();
@@ -57,6 +89,27 @@ public class ExpeditionCheck {
             boolean roof=false;
             for(int y=21;y<=plan.high(x,z);y++)if(tile(new BlockPos(x,y,z)).isFaceSturdy(w,BlockPos.ZERO,Direction.UP)){roof=true;break;}
             t.assertTrue(roof,"roof gap "+x+","+z);
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="spellcheck",batch="foundry")
+    public static void foundryApproaches(GameTestHelper t){
+        var world=t.getLevel().getServer().getLevel(Disorder.DOMAIN);
+        var gen=(IslandGenerator)world.getChunkSource().getGenerator();
+        var land=gen.map().region(832,0).islands().get(0);
+        var center=WildSite.survey(land).orElseThrow().origin();
+        for(var dir:Direction.Plane.HORIZONTAL){
+            int previous=center.getY();
+            for(int distance=FoundryPlan.RADIUS;distance<=FoundryPlan.ROAD;distance++){
+                int dx=dir.getStepX()*distance,dz=dir.getStepZ()*distance;
+                int y=FoundryPlan.roadGrade(land,center,dx,dz);
+                var pos=center.offset(dx,0,dz).atY(y);
+                t.assertTrue(Math.abs(y-previous)<=1,"gradient "+pos);
+                previous=y;
+                t.assertTrue(world.getBlockState(pos).isFaceSturdy(world,pos,Direction.UP)
+                        &&world.isEmptyBlock(pos.above())&&world.isEmptyBlock(pos.above(2)),"blocked gate approach "+pos);
+            }
         }
         t.succeed();
     }

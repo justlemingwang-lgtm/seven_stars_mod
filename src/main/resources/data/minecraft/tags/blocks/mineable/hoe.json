@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "sevenstars:disorder_leaves"
+    "sevenstars:disorder_leaves",
+    "sevenstars:driftwood_leaves"
   ]
 }

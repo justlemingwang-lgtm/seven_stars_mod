@@ -21,6 +21,10 @@ public class CastStateManager {
         return CASTING.containsKey(player.getUUID());
     }
 
+    public static void interrupt(ServerPlayer player) {
+        CASTING.remove(player.getUUID());
+    }
+
     public static void startSevenStar(ServerPlayer player) {
         long now = player.serverLevel().getGameTime();
         SkillEffectEntity.spawn(player, SkillEffectEntity.Art.STARS, player.position(), 1.45);

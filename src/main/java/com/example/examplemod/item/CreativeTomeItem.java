@@ -19,8 +19,8 @@ import net.minecraftforge.network.PacketDistributor;
 import java.util.stream.Collectors;
 
 /** Creative testing aid. Spells are learned permanently. Reading the guide never changes encounter progress. */
-public final class CreativeCodexItem extends Item {
-    public CreativeCodexItem() {
+public final class CreativeTomeItem extends Item {
+    public CreativeTomeItem() {
         super(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
     }
     private void teach(ServerPlayer player) {

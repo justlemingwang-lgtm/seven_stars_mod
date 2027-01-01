@@ -6,12 +6,20 @@ import net.minecraft.util.Mth;
 
 public class QiData implements IQiData {
     private int currentQi = Config.getMaxQiDefaultInt();
+    private int collapseTicks;
     private boolean golden, steel, fruit;
     private int maxQi = Config.getMaxQiDefaultInt();
 
     @Override
     public int getQi() {
         return currentQi;
+    }
+
+    @Override public int collapseTicks() { return collapseTicks; }
+
+    @Override public void setCollapseTicks(int ticks) {
+        collapseTicks = Mth.clamp(ticks, 0, QiCollapse.TICKS);
+        setQi(getMaxQi());
     }
 
     @Override
@@ -45,7 +53,9 @@ public class QiData implements IQiData {
 
     @Override
     public void setQi(int value) {
-        currentQi = Mth.clamp(value, 0, getMaxQi());
+        // Use the current cap even if a fruit, armor bonus or Golden Bowl expires mid-stagger.
+        currentQi = collapseTicks == 0 ? Mth.clamp(value, 0, getMaxQi())
+                : (int) ((long) getMaxQi() * (QiCollapse.TICKS - collapseTicks) / QiCollapse.TICKS);
     }
 
     @Override
@@ -63,6 +73,7 @@ public class QiData implements IQiData {
 
     @Override
     public boolean consumeQi(int amount) {
+        if (collapseTicks > 0) return false;
         if (amount <= 0) {
             return true;
         }
@@ -84,6 +95,7 @@ public class QiData implements IQiData {
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("currentQi", currentQi);
+        if (collapseTicks > 0) tag.putInt("collapseTicks", collapseTicks);
         tag.putInt("maxQi", maxQi);
         tag.putBoolean("golden", golden);
         tag.putBoolean("steel", steel);
@@ -93,6 +105,7 @@ public class QiData implements IQiData {
 
     @Override
     public void deserializeNBT(CompoundTag tag) {
+        collapseTicks = Mth.clamp(tag.getInt("collapseTicks"), 0, QiCollapse.TICKS);
         maxQi = Math.max(1, tag.getInt("maxQi"));
         if (!tag.contains("maxQi")) {
             maxQi = Config.getMaxQiDefaultInt();

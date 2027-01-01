@@ -17,7 +17,7 @@ public class PlayerHurtQiLossEvents {
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0.0F || SkillManager.hasExplicitQiDamage(player, event.getSource())
-                || player.isCreative() || player.isSpectator()) {
+                || player.isCreative() || player.isSpectator() || QiManager.collapsed(player)) {
             return;
         }
 

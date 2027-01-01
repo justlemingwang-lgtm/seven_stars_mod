@@ -131,7 +131,7 @@ public final class Fieldwork {
         var level = p.serverLevel();
         long age = level.getGameTime() - cut.start;
         if (level.dimension() != cut.level || age < 0 || !p.isAlive() || p.isSpectator()
-                || p.hasEffect(ModEffects.TREMBLING.get()) || !allowed(p,cut.center)
+                || QiManager.collapsed(p) || p.hasEffect(ModEffects.TREMBLING.get()) || !allowed(p,cut.center)
                 || p.isUsingItem() && p.getUseItem().canPerformAction(ToolActions.SHIELD_BLOCK)
                 || !SevenStarScrollHelper.containsSkill(SkillManager.findUsableScroll(p), SkillRegistry.CHOP)
                 || !(p.pick(6, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK

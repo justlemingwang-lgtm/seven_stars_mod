@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 /** Wood and metals of the tilted islands. */
 public final class IslandMaterials {
     public static RegistryObject<Block> LOG,STRIPPED,LEAVES,SAPLING,PLANKS,ORE,DEEP,DEBRIS;
+    public static RegistryObject<Block> DRIFT_LOG,DRIFT_STRIPPED,DRIFT_LEAVES,DRIFT_SAPLING,DRIFT_PLANKS;
     public static RegistryObject<Item> INGOT;
     private static RegistryObject<Block> block(DeferredRegister<Block> blocks,DeferredRegister<Item> items,
                                                String id,Supplier<Block> factory){
@@ -29,18 +30,27 @@ public final class IslandMaterials {
         items.register(id,()->new BlockItem(entry.get(),id.equals("disorder_debris")?new Item.Properties().fireResistant():new Item.Properties()));
         return entry;
     }
-    static void register(DeferredRegister<Block> blocks,DeferredRegister<Item> items){
-        STRIPPED=block(blocks,items,"stripped_disorder_log",()->new RotatedPillarBlock(Block.Properties.copy(Blocks.STRIPPED_OAK_LOG)));
-        LOG=block(blocks,items,"disorder_log",()->new RotatedPillarBlock(Block.Properties.copy(Blocks.OAK_LOG)){
+    private static RotatedPillarBlock log(RegistryObject<Block> stripped){
+        return new RotatedPillarBlock(Block.Properties.copy(Blocks.OAK_LOG)){
             @Override public BlockState getToolModifiedState(BlockState state,UseOnContext context,ToolAction action,boolean simulate){
                 if(action==ToolActions.AXE_STRIP&&context.getItemInHand().canPerformAction(action))
-                    return STRIPPED.get().defaultBlockState().setValue(AXIS,state.getValue(AXIS));
+                    return stripped.get().defaultBlockState().setValue(AXIS,state.getValue(AXIS));
                 return super.getToolModifiedState(state,context,action,simulate);
             }
-        });
+        };
+    }
+    static void register(DeferredRegister<Block> blocks,DeferredRegister<Item> items){
+        STRIPPED=block(blocks,items,"stripped_disorder_log",()->new RotatedPillarBlock(Block.Properties.copy(Blocks.STRIPPED_OAK_LOG)));
+        LOG=block(blocks,items,"disorder_log",()->log(STRIPPED));
         PLANKS=block(blocks,items,"disorder_planks",()->new Block(Block.Properties.copy(Blocks.OAK_PLANKS)));
-        SAPLING=block(blocks,items,"disorder_sapling",PatchSapling::new);
+        SAPLING=block(blocks,items,"disorder_sapling",()->new PatchSapling(false));
         LEAVES=block(blocks,items,"disorder_leaves",()->new LeavesBlock(Block.Properties.copy(Blocks.OAK_LEAVES)));
+        DRIFT_STRIPPED=block(blocks,items,"stripped_driftwood_log",()->new RotatedPillarBlock(Block.Properties.copy(Blocks.STRIPPED_OAK_LOG)));
+        DRIFT_LOG=block(blocks,items,"driftwood_log",()->log(DRIFT_STRIPPED));
+        DRIFT_PLANKS=block(blocks,items,"driftwood_planks",()->new Block(Block.Properties.copy(Blocks.OAK_PLANKS)));
+        DRIFT_LEAVES=block(blocks,items,"driftwood_leaves",()->new LeavesBlock(Block.Properties.copy(Blocks.OAK_LEAVES)));
+        DRIFT_SAPLING=blocks.register("driftwood_sapling",()->new PatchSapling(true));
+        items.register("driftwood_sapling",()->new PlaceOnWaterBlockItem(DRIFT_SAPLING.get(),new Item.Properties()));
         ORE=block(blocks,items,"mithril_ore",()->new Block(Block.Properties.copy(Blocks.DIAMOND_ORE).requiresCorrectToolForDrops()));
         DEEP=block(blocks,items,"deepslate_mithril_ore",()->new Block(Block.Properties.copy(Blocks.DEEPSLATE_DIAMOND_ORE).requiresCorrectToolForDrops()));
         DEBRIS=block(blocks,items,"disorder_debris",()->new Block(Block.Properties.copy(Blocks.ANCIENT_DEBRIS).requiresCorrectToolForDrops()));
@@ -131,19 +141,29 @@ public final class IslandMaterials {
         });
     }
     private static final class PatchSapling extends BushBlock implements BonemealableBlock {
-        PatchSapling(){super(Properties.copy(Blocks.OAK_SAPLING).randomTicks());}
-        @Override public boolean isValidBonemealTarget(LevelReader level,BlockPos pos,BlockState state,boolean client){return true;}
+        private final boolean floating;
+        PatchSapling(boolean floating){super(Properties.copy(Blocks.OAK_SAPLING).randomTicks());this.floating=floating;}
+        @Override public boolean canSurvive(BlockState state,LevelReader level,BlockPos pos){
+            if(!floating)return super.canSurvive(state,level,pos);
+            var support=level.getBlockState(pos.below());
+            return support.is(Blocks.WATER)&&support.getFluidState().isSource()&&level.getFluidState(pos).isEmpty();
+        }
+        @Override public boolean isValidBonemealTarget(LevelReader level,BlockPos pos,BlockState state,boolean client){
+            return canSurvive(state,level,pos);
+        }
         @Override public boolean isBonemealSuccess(Level level,RandomSource random,BlockPos pos,BlockState state){return random.nextFloat()<.55;}
         @Override public void randomTick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){
             if(level.getMaxLocalRawBrightness(pos.above())>=9&&random.nextInt(7)==0)performBonemeal(level,random,pos,state);
         }
         @Override public void performBonemeal(ServerLevel level,RandomSource random,BlockPos pos,BlockState state){
-            if(!level.isAreaLoaded(pos,4))return;
-            var shape=tree(pos,random.nextLong());
+            if(!level.isAreaLoaded(pos,4)||!canSurvive(state,level,pos))return;
+            var shape=floating?FloatingGrove.shape(pos,random.nextLong()):tree(pos,random.nextLong());
             for(var p:shape.keySet()){
+                if(p.equals(pos))continue;
+                if(level.isOutsideBuildHeight(p)||level.getBlockEntity(p)!=null)return;
                 var old=level.getBlockState(p);
-                if(!p.equals(pos)&&(!old.isAir()&&!old.is(net.minecraft.tags.BlockTags.REPLACEABLE_BY_TREES)
-                        ||level.isOutsideBuildHeight(p)||level.getBlockEntity(p)!=null))return;
+                if(!old.isAir()&&!old.is(net.minecraft.tags.BlockTags.REPLACEABLE_BY_TREES)
+                        &&!(floating&&old.is(Blocks.LILY_PAD)))return;
             }
             shape.forEach((p,b)->level.setBlock(p,b,Block.UPDATE_ALL));
         }

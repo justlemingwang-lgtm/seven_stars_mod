@@ -5,6 +5,9 @@ import java.util.*;
 /** Each floor is a spanning tree of open cells. A change of walls never touches a cell centre. */
 final class FireGrid {
     static final int N=11, WIDTH=4*N, HALF=WIDTH/2, STEP=5, LAYERS=3, HEIGHT=STEP*LAYERS;
+    static boolean pillar(int x,int z){
+        return Math.abs(x)==Math.abs(z)&&(Math.abs(x)==5||Math.abs(x)==13);
+    }
     static final int[][] ENDS={{2,42},{42,42},{42,2}};
     private final boolean[][] open=new boolean[WIDTH+1][WIDTH+1];
     FireGrid(long seed,int layer,int phase){

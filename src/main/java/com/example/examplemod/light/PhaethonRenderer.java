@@ -47,7 +47,7 @@ public final class PhaethonRenderer extends EntityRenderer<LightMob> {
         // Snap poses to game ticks. Keep world positions and facing interpolated.
         double t=max(0,m.clock());
         double age=m.tickCount&~1,death=m.deathTime;
-        double stunned=m.stun()>0?min(ease(0,7,60-m.stun()+partial),ease(0,10,m.stun()-partial)):0;
+        double stunned=m.stun()>0?min(ease(0,7,com.example.examplemod.qi.QiCollapse.TICKS-m.stun()+partial),ease(0,10,m.stun()-partial)):0;
         Vec3 pos=m.getPosition(partial),eye=new Vec3(0,m.getEyeHeight(),0),hub=m.center().subtract(pos);
         Vec3 direction=m.direction();
         double bodyYaw=Mth.rotLerp(partial,m.yBodyRotO,m.yBodyRot);

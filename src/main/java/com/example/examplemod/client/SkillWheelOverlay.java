@@ -3,8 +3,6 @@ package com.example.examplemod.client;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.skill.SevenStarScrollHelper;
 import com.example.examplemod.skill.Skill;
-import com.example.examplemod.skill.SkillEntryHelper;
-import com.example.examplemod.skill.SkillRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -100,12 +98,8 @@ public class SkillWheelOverlay {
         if (minecraft.player != null && hoveredSlot >= 0) {
             ItemStack scroll = ClientSelectedSkillData.findClientScroll();
             String skillId = SevenStarScrollHelper.getSkill(scroll, hoveredSlot);
-            if (skillId.isBlank()) {
-                minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.skill_slot_empty"), true);
-            } else {
+            if (!skillId.isBlank()) {
                 ClientSelectedSkillData.setSelectedSlot(hoveredSlot);
-                Component name = ClientSelectedSkillData.displayName(skillId);
-                minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.selected_spell", name), true);
             }
         }
         active = false;
@@ -139,9 +133,7 @@ public class SkillWheelOverlay {
             String entry = skills.get(focus);
             graphics.drawCenteredString(minecraft.font, minecraft.font.plainSubstrByWidth(
                     ClientSelectedSkillData.displayName(entry).getString(), 86), centerX, centerY - 12, 0xffda8a);
-            Skill skill = SkillEntryHelper.parseSeriesEntry(entry)
-                    .flatMap(series -> SkillRegistry.getBySeriesRank(series, ClientSelectedSkillData.rankFor(series)))
-                    .or(() -> SkillRegistry.get(ClientSelectedSkillData.resolved(entry))).orElse(null);
+            Skill skill = ClientSelectedSkillData.skill(entry).orElse(null);
             if (skill != null) {
                 int cd = ClientSkillStateData.getCooldownTicks(skill.id());
                 Component info = cd > 0 ? Component.literal(String.format(java.util.Locale.ROOT, "%.1f s", cd / 20F))
@@ -163,9 +155,7 @@ public class SkillWheelOverlay {
                 graphics.drawCenteredString(minecraft.font, Integer.toString(slot + 1), x, y - 4, 0x8090a1);
                 continue;
             }
-            SkillEntryHelper.parseSeriesEntry(id)
-                    .flatMap(series -> SkillRegistry.getBySeriesRank(series, ClientSelectedSkillData.rankFor(series)))
-                    .or(() -> SkillRegistry.get(ClientSelectedSkillData.resolved(id))).ifPresent(skill -> graphics.renderItem(skill.icon(), x - 8, y - 14));
+            ClientSelectedSkillData.skill(id).ifPresent(skill -> graphics.renderItem(skill.icon(), x - 8, y - 14));
             graphics.drawCenteredString(minecraft.font, minecraft.font.plainSubstrByWidth(
                     ClientSelectedSkillData.displayName(id).getString(), cell - 4), x, y + 5, hovered ? 0xffda8a : 0xd7e4ec);
         }

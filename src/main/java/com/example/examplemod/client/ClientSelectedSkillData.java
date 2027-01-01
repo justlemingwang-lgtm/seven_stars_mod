@@ -101,6 +101,12 @@ public class ClientSelectedSkillData {
                 .map(Skill::displayName).orElseGet(() -> SkillEntryHelper.displayName(entry));
     }
 
+    static java.util.Optional<Skill> skill(String entry) {
+        return SkillEntryHelper.parseSeriesEntry(entry)
+                .flatMap(series -> SkillRegistry.getBySeriesRank(series, rankFor(series)))
+                .or(() -> SkillRegistry.get(resolved(entry)));
+    }
+
     public static ItemStack findClientScroll() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {

@@ -30,13 +30,13 @@ import static com.example.examplemod.disorder.Disorder.*;
 @PrefixGameTestTemplate(false)
 public class DisorderCheck {
     @GameTest(template="spellcheck",batch="domain",timeoutTicks=400)
-    public static void sixBiomes(GameTestHelper t) {
+    public static void islandBiomes(GameTestHelper t) {
         ServerLevel world=t.getLevel().getServer().getLevel(DOMAIN);
         t.assertTrue(world!=null,"missing dimension");
         var gen=(IslandGenerator)world.getChunkSource().getGenerator();
         var map=gen.map();
         var types=EnumSet.noneOf(Archipelago.Kind.class);
-        String[] ids={"isle_of_life","reverse_rain","shattered_isles","witchfire_forest","inverted_canyon","desolate_isle"};
+        String[] ids={"isle_of_life","reverse_rain","shattered_isles","witchfire_forest","inverted_canyon","desolate_isle","disorder_void","disorder_wetland"};
         for (int a=-1;a<=1;a++) for (int b=-1;b<=1;b++) {
             var region=map.region(a*832,b*832);
             if (!types.add(region.kind())) continue;
@@ -45,8 +45,13 @@ public class DisorderCheck {
             int x=0,z=0;
             // The canyon can pass diagonally through the centre. Check the whole
             // neighbourhood sampled by vanilla biome zoom, including diagonals.
-            // Sample the original terrain beyond the terraced apron of a foundry.
-            int start=region.kind()==Archipelago.Kind.RAIN?82:0;
+            // The foundry and the maze both grade the island centre before this terrain check.
+            int start=switch(region.kind()){
+                case RAIN -> 82;
+                case FIRE -> 20;
+                case WASTE -> 56;
+                default -> 0;
+            };
             for (int i=start;i<island.radius && c==null;i+=4) {
                 for (Direction dir:Direction.Plane.HORIZONTAL) {
                     x=quartCenter(island.x+i*dir.getStepX());
@@ -65,7 +70,7 @@ public class DisorderCheck {
             t.assertTrue(gen.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,random)==c.top()+1,"heightmap "+p);
             t.assertTrue(gen.getBaseColumn(x,z,world,random).getBlock(c.bottom()).equals(world.getBlockState(p.atY(c.bottom()))),"bottom mismatch");
         }
-        t.assertTrue(types.size()==6,"missing biomes "+types);
+        t.assertTrue(types.size()==7&&types.contains(Archipelago.Kind.WETLAND),"missing biomes "+types);
         t.succeed();
     }
 
@@ -77,10 +82,76 @@ public class DisorderCheck {
         var source=(IslandBiomes)world.getChunkSource().getGenerator().getBiomeSource();
         var ops=RegistryOps.create(NbtOps.INSTANCE,world.registryAccess());
         var tag=(CompoundTag)IslandBiomes.CODEC.encodeStart(ops,source).result().orElseThrow();
-        t.assertTrue(tag.contains("void") && tag.size()==7,"missing saved void biome");
+        t.assertTrue(tag.contains("void") && tag.contains("wetland") && tag.size()==8,"missing saved biome");
+        tag.remove("wetland");
+        t.assertTrue(IslandBiomes.CODEC.parse(ops,tag).result().orElseThrow().possibleBiomes()
+                .equals(source.possibleBiomes()),"missing wetland fallback");
         tag.remove("void");
         var restored=IslandBiomes.CODEC.parse(ops,tag).result().orElseThrow();
         t.assertTrue(restored.possibleBiomes().equals(source.possibleBiomes()),"old world lost a biome");
+        t.succeed();
+    }
+
+    @GameTest(template="spellcheck",batch="domain",timeoutTicks=400)
+    public static void wetlandPools(GameTestHelper t) {
+        var world=t.getLevel().getServer().getLevel(DOMAIN);
+        var map=((IslandGenerator)world.getChunkSource().getGenerator()).map();
+        var island=map.region(-832,-832).islands().get(0);
+        t.assertTrue(island.kind==Archipelago.Kind.WETLAND,"missing wetland");
+        int wet=0,dry=0,trees=0;
+        for(int x=island.x-island.radius;x<=island.x+island.radius;x+=3)
+            for(int z=island.z-island.radius;z<=island.z+island.radius;z+=3){
+                var c=island.sample(x,z);
+                if(c==null)continue;
+                if(!c.wet()){dry++;continue;}
+                wet++;
+                for(var side:Direction.Plane.HORIZONTAL){
+                    var other=island.sample(x+side.getStepX(),z+side.getStepZ());
+                    t.assertTrue(other!=null&&Math.max(other.water(),other.top())>=c.water(),"leaking basin");
+                }
+            }
+        double coverage=wet*1.0/(wet+dry);
+        t.assertTrue(coverage>.70&&coverage<.99,"wetland water fraction "+coverage);
+        for(int x=island.x-16;x<island.x+16;x++)for(int z=island.z-16;z<island.z+16;z++){
+            var c=island.sample(x,z);
+            if(!c.wet())continue;
+            var water=new BlockPos(x,c.water(),z);
+            t.assertTrue(world.getBlockState(water).is(Blocks.WATER),"water surface replaced");
+            if(world.getBlockState(water.above()).is(IslandMaterials.DRIFT_LOG.get()))trees++;
+        }
+        t.assertTrue(trees>=4,"floating grove not generated");
+        t.succeed();
+    }
+
+    @GameTest(template="spellcheck",batch="domain")
+    public static void floatingSapling(GameTestHelper t) {
+        var level=t.getLevel();
+        var root=t.absolutePos(new BlockPos(6,4,6));
+        var sapling=IslandMaterials.DRIFT_SAPLING.get().defaultBlockState();
+        t.assertTrue(sapling.getBlock().asItem() instanceof net.minecraft.world.item.PlaceOnWaterBlockItem,"water click");
+        for(var block:java.util.List.of(Blocks.GRASS_BLOCK,Blocks.DIRT,Blocks.STONE,Blocks.ICE,Blocks.AIR)){
+            level.setBlock(root.below(),block.defaultBlockState(),2);
+            t.assertTrue(!sapling.canSurvive(level,root),"growing on "+block);
+        }
+        level.setBlock(root.below(),Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,3),2);
+        t.assertTrue(!sapling.canSurvive(level,root),"flowing water");
+        level.setBlock(root.below(),Blocks.WATER.defaultBlockState(),2);
+        level.setBlock(root,Blocks.WATER.defaultBlockState(),2);
+        t.assertTrue(!sapling.canSurvive(level,root),"submerged");
+        level.setBlock(root,Blocks.AIR.defaultBlockState(),2);
+        t.assertTrue(sapling.canSurvive(level,root),"source rejected");
+        level.setBlock(root,sapling,3);
+        level.setBlock(root.below(),Blocks.AIR.defaultBlockState(),3);
+        t.assertTrue(!level.getBlockState(root).is(sapling.getBlock()),"unsupported sapling");
+        level.setBlock(root.below(),Blocks.WATER.defaultBlockState(),2);
+        level.setBlock(root,sapling,3);
+        var grower=(net.minecraft.world.level.block.BonemealableBlock)sapling.getBlock();
+        level.setBlock(root.above(2),Blocks.GLASS.defaultBlockState(),2);
+        grower.performBonemeal(level,level.random,root,sapling);
+        t.assertTrue(level.getBlockState(root).is(sapling.getBlock())&&level.getBlockState(root.above(2)).is(Blocks.GLASS),"growth overwrote blocks");
+        level.setBlock(root.above(2),Blocks.AIR.defaultBlockState(),2);
+        grower.performBonemeal(level,level.random,root,sapling);
+        t.assertTrue(level.getBlockState(root).is(IslandMaterials.DRIFT_LOG.get())&&level.getBlockState(root.below()).is(Blocks.WATER),"water growth failed");
         t.succeed();
     }
 

@@ -103,15 +103,17 @@ final class DisorderRenderers {
     private static void lightning(RiftMesh m,Rift r,double t){
         int tick=(int)t;
         double u=t-(r.life-7),height=max(1,r.to.y-r.from.y);
-        m.push();m.turn(2*t);
-        m.band(.035,2.15,.074,24,VIOLET,.96);
-        m.band(.067,max(.13,-2.15*u/(r.life-7)),.047,18,ICE,.91);
-        for(int i=0;i<6;i++){
-            m.glow(AQUA,0,.07,1.79,.099,.088,.49,.87);
-            m.glow(ICE,0,.19,1.92,.063,.32,.075,.71);
-            m.turn(60);
+        if(r.kind==Rift.Kind.BOLT){
+            m.push();m.turn(2*t);
+            m.band(.035,2.15,.074,24,VIOLET,.96);
+            m.band(.067,max(.13,-2.15*u/(r.life-7)),.047,18,ICE,.91);
+            for(int i=0;i<6;i++){
+                m.glow(AQUA,0,.07,1.79,.099,.088,.49,.87);
+                m.glow(ICE,0,.19,1.92,.063,.32,.075,.71);
+                m.turn(60);
+            }
+            m.pop();
         }
-        m.pop();
         if(u<0){
             m.glow(0xa39dfc,0,height*.5,0,.042,height,.042,.42);
             for(int k=0;k<5;k++){
@@ -145,7 +147,7 @@ final class DisorderRenderers {
             var dir=r.to.subtract(r.from);
             var model=new WarformModel(m,false,false,r.tickCount);
             switch(r.kind){
-                case BOLT -> lightning(m,r,t);
+                case BOLT,TRAIL_BOLT -> lightning(m,r,t);
                 case WAKE -> {
                     m.turn(toDegrees(atan2(dir.x,dir.z)));
                     double u=t/r.life;
@@ -185,13 +187,6 @@ final class DisorderRenderers {
                         m.glow(outer,0,.21,-.102,.115,.124,.61,1);m.roll(90);
                     }
                     if(t<9)m.glow(inside,0,0,.85,.046,.046,1.29,.58);
-                }
-                case WARNING -> {
-                    m.face(dir);
-                    for(double k=.41;k<dir.length();k+=.62){
-                        m.glow(EMBER,0,0,k,.228,.061,.46,.75);
-                        for(int sign:new int[]{-1,1})m.glow(GOLD,sign*.93,0,k,.087,.052,.5,.85);
-                    }
                 }
                 case JET,RETURN -> beam(m,r.kind==JET,dir,t/r.life,r.tickCount);
                 case CUT -> {

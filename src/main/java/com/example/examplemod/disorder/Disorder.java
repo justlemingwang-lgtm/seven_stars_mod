@@ -33,6 +33,7 @@ public final class Disorder {
     public static final ResourceKey<Level> DOMAIN=ResourceKey.create(Registries.DIMENSION, id("disorder"));
     public static final ResourceKey<Biome> RAIN=ResourceKey.create(Registries.BIOME, id("reverse_rain"));
     public static final ResourceKey<Biome> VOID_BIOME=ResourceKey.create(Registries.BIOME, id("disorder_void"));
+    public static final ResourceKey<Biome> WETLAND=ResourceKey.create(Registries.BIOME, id("disorder_wetland"));
     private static ResourceLocation id(String name) { return ResourceLocation.fromNamespaceAndPath(MOD,name); }
     private static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(ForgeRegistries.BLOCKS,MOD);
     private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,MOD);

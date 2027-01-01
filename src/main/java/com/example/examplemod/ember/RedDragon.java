@@ -26,7 +26,7 @@ import static com.example.examplemod.ember.Embers.*;
 public final class RedDragon extends Monster {
     public enum Move {
         IDLE(0), RISE(120), CLAW(24), BITE(30), BREATH(78), TAIL(47), DIVE(52),
-        RIFT(43), NOVA(154), MOLT(80), LOCKED(148), STUN(80),
+        RIFT(43), NOVA(154), MOLT(80), LOCKED(148), STUN(com.example.examplemod.qi.QiCollapse.TICKS),
         RETREAT(14), AIR_BREATH(56), QUILL(35), STOMP(37);
         public final int length;
         Move(int length){this.length=length;}
@@ -35,7 +35,7 @@ public final class RedDragon extends Monster {
             SINCE=SynchedEntityData.defineId(RedDragon.class,EntityDataSerializers.INT),
             STAGE=SynchedEntityData.defineId(RedDragon.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> HOME=SynchedEntityData.defineId(RedDragon.class,EntityDataSerializers.BLOCK_POS);
-    private final ServerBossEvent bar=new ServerBossEvent(getDisplayName(),BossEvent.BossBarColor.RED,BossEvent.BossBarOverlay.NOTCHED_10);
+    private final ServerBossEvent bar=new com.example.examplemod.qi.QiBossEvent(this,getDisplayName(),BossEvent.BossBarColor.RED,BossEvent.BossBarOverlay.NOTCHED_10);
     final Set<UUID> fighters=new HashSet<>();
     private final Map<UUID,Integer> hits=new HashMap<>();
     private boolean summoned,used,initialized;
@@ -457,7 +457,6 @@ public final class RedDragon extends Monster {
         if(m==Move.QUILL)quill(l,players,target,t);
         if(m==Move.DIVE){
             if(t<16 && target!=null)landing=safe(target.position());
-            if(t<30 && t%5==0)SkillEffectEntity.at(l,Art.EMBER_MARK,landing,3.5,t);
             if(t<=30){
                 double q=Math.min(1,t/30.);
                 var dest=launch.lerp(landing,q).add(0,10*Math.sin(q*Math.PI),0);

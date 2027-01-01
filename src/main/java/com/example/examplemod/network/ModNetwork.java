@@ -9,7 +9,7 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "11";
+    private static final String PROTOCOL_VERSION = "13";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(ExampleMod.MODID, "main"),
             () -> PROTOCOL_VERSION,
@@ -20,6 +20,9 @@ public class ModNetwork {
     private static int packetId;
 
     public static void register() {
+        CHANNEL.messageBuilder(SyncBossQiPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncBossQiPacket::encode).decoder(SyncBossQiPacket::decode)
+                .consumerMainThread(SyncBossQiPacket::handle).add();
         CHANNEL.messageBuilder(SyncSelfQiPacket.class, nextId())
                 .encoder(SyncSelfQiPacket::encode)
                 .decoder(SyncSelfQiPacket::decode)

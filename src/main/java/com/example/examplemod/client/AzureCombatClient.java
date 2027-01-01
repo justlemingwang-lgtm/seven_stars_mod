@@ -23,17 +23,18 @@ import net.minecraftforge.fml.common.Mod;
 public final class AzureCombatClient {
     @SubscribeEvent public static void move(MovementInputUpdateEvent event) {
         var player = event.getEntity();
-        if (!AzureEchoEntity.locked(player)) return;
+        boolean staggered = ClientQiData.selfCollapseTicks() > 0;
+        if (!staggered && !AzureEchoEntity.locked(player)) return;
         var input = event.getInput();
         input.left = input.right = input.up = input.down = input.jumping = input.shiftKeyDown = false;
         input.leftImpulse = input.forwardImpulse = 0;
-        player.setDeltaMovement(Vec3.ZERO);
+        if (!staggered) player.setDeltaMovement(Vec3.ZERO);
         player.setSprinting(false);
     }
 
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event) {
         var player = Minecraft.getInstance().player;
-        if (player != null && (AzureEchoEntity.locked(player) || event.isAttack() && AzureCombatEvents.cannotAttack(player))) {
+        if (player != null && (ClientQiData.selfCollapseTicks() > 0 || AzureEchoEntity.locked(player) || event.isAttack() && AzureCombatEvents.cannotAttack(player))) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }

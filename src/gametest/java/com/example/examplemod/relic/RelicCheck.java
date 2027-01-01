@@ -630,8 +630,61 @@ public class RelicCheck {
         mob.invulnerableTime = 19;
         QiManager.setMaxQi(mob, 100, true);
         SkillManager.applyCombatQiDrain(mob, 100);
-        test.assertTrue(QiManager.getQi(mob) == 50 && Math.abs(mob.getHealth() - 67) < .01,
-                "Collapse must bypass armor and hit cooldown at exactly zero Qi");
+        test.assertTrue(QiManager.getQi(mob) == 0 && mob.getHealth() == 100 && mob.invulnerableTime == 19
+                && QiManager.collapseTicks(mob) == 120, "A break at zero should stagger without damage");
+        for (int i = 0; i < 60; i++) test.getLevel().tickNonPassenger(mob);
+        test.assertTrue(QiManager.getQi(mob) == 50 && QiManager.collapseTicks(mob) == 60, "Halfway Qi");
+        test.assertTrue(QiManager.addQi(mob, 90) == 0 && QiManager.drainQi(mob, 30) == 0
+                && !QiManager.consumeQi(mob, 1), "Recovery Qi must be reserved");
+        SkillManager.applyCombatQiDrain(mob, 999);
+        test.assertTrue(mob.hurt(mob.damageSources().magic(), 6) && mob.getHealth() == 94,
+                "The stagger window must still accept normal damage");
+        for (int i = 0; i < 60; i++) test.getLevel().tickNonPassenger(mob);
+        test.assertTrue(QiManager.getQi(mob) == 100 && !QiManager.collapsed(mob) && mob.isNoAi(),
+                "Full Qi after exactly six seconds, preserving pre-existing NoAI");
+        test.succeed();
+    }
+
+    @GameTest(template = "spellcheck")
+    public static void reloadBreak(GameTestHelper test) {
+        var mob = test.spawn(EntityType.HUSK, new BlockPos(2, 1, 2));
+        QiManager.setMaxQi(mob, 137, true);
+        SkillManager.applyCombatQiDrain(mob, 145);
+        test.assertTrue(mob.isNoAi() && mob.getHealth() == mob.getMaxHealth(), "AI was not paused");
+        var copy = EntityType.HUSK.create(test.getLevel());
+        copy.load(mob.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+        mob.discard();
+        for (int i = 0; i < 119; i++) test.getLevel().tickNonPassenger(copy);
+        test.assertTrue(copy.isNoAi() && QiManager.collapseTicks(copy) == 1 && QiManager.getQi(copy) == 135,
+                "Reload must keep the remaining stun");
+        test.getLevel().tickNonPassenger(copy);
+        test.assertTrue(!copy.isNoAi() && QiManager.getQi(copy) == 137, "AI did not resume with full Qi");
+        copy.discard();
+        test.succeed();
+    }
+
+    @GameTest(template = "spellcheck")
+    public static void playerBreak(GameTestHelper test) {
+        var p = FakePlayerFactory.get(test.getLevel(), new GameProfile(UUID.randomUUID(), "QiBreak"));
+        p.moveTo(test.absolutePos(new BlockPos(3, 1, 3)), 0, 0);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(ModEffects.QI_SURGE.get(), 300, 1));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(ModEffects.MANA_FRUIT.get(), 300));
+        QiManager.syncGolden(p);
+        QiManager.setQi(p, 22);
+        test.assertTrue(QiManager.consumeQi(p, 22) && !QiManager.collapsed(p), "Self-spending triggered a break");
+        SkillManager.applyCombatQiDrain(p, 1);
+        var tick = new net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent(p);
+        for (int i = 0; i < 60; i++) com.example.examplemod.qi.QiEvents.onLivingTick(tick);
+        test.assertTrue(QiManager.getQi(p) == 60 && p.getHealth() == 20
+                && com.example.examplemod.event.AzureCombatEvents.cannotAttack(p), "Player stagger or regen");
+        test.assertTrue(!SkillManager.applySkillDamage(p, test.spawn(EntityType.COW, 2, 1, 2), 1),
+                "Skill damage during stagger");
+        p.removeEffect(ModEffects.MANA_FRUIT.get());
+        QiManager.syncGolden(p);
+        SkillManager.applyCombatQiDrain(p, 500);
+        for (int i = 0; i < 60; i++) com.example.examplemod.qi.QiEvents.onLivingTick(tick);
+        test.assertTrue(QiManager.getQi(p) == 100 && !com.example.examplemod.event.AzureCombatEvents.cannotAttack(p)
+                && QiManager.consumeQi(p, 100), "Player must recover at current cap");
         test.succeed();
     }
 

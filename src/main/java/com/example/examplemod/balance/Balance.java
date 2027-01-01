@@ -62,7 +62,7 @@ public final class Balance {
     }
 
     public static void toggleLevel(ServerPlayer p, int slot) {
-        if (p == null || !p.isAlive() || p.isSpectator() || !wears(p)) return;
+        if (p == null || !p.isAlive() || p.isSpectator() || !wears(p) || QiManager.collapsed(p)) return;
         learn(p);
         var s = state(p);
         if (!active(p)) {
@@ -255,7 +255,7 @@ public final class Balance {
         var src=ev.getSource();
         boolean sentry=src.is(DamageTypes.ARROW)&&src.getDirectEntity()==null&&src.getSourcePosition()!=null
                 &&e.level().getBlockState(net.minecraft.core.BlockPos.containing(src.getSourcePosition())).is(Road.SENTRY.get());
-        if(s.getLong("guard")<=now(e) || e instanceof Player p && !canGuard(p)
+        if(s.getLong("guard")<=now(e) || QiManager.collapsed(e) || e instanceof Player p && !canGuard(p)
                 || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || src.is(DamageTypeTags.IS_FIRE)
                 || src.getEntity()==e || !sentry && (!(src.getEntity() instanceof LivingEntity attacker)
                 || attacker.isAlliedTo(e) || attacker instanceof TamableAnimal pet && pet.isOwnedBy(e)) || src.getSourcePosition()==null) return;

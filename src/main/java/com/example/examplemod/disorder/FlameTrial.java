@@ -30,6 +30,23 @@ final class FlameTrial {
         return level().players().stream().filter(p->!p.isSpectator()&&p.isAlive()&&bounds.contains(p.position())).toList();
     }
     boolean owns(Warform m){return round==3&&m.getUUID().equals(elite);}
+    // Only the eight real four-block pillars on this roof can break a charge.
+    static boolean hitPillar(ServerLevel level, BlockPos origin, AABB contact){
+        int floor=origin.getY()+RISE+HEIGHT;
+        if(contact.minY>=floor+5||contact.maxY<=floor+1)return false;
+        var area=contact.inflate(.002,0,.002);
+        for(var pos:BlockPos.betweenClosed(BlockPos.containing(area.minX,floor,area.minZ),
+                BlockPos.containing(area.maxX,floor,area.maxZ))){
+            if(!pillar(pos.getX()-origin.getX(),pos.getZ()-origin.getZ()))continue;
+            boolean intact=true;
+            for(int y=1;y<=4;y++)
+                if(!level.getBlockState(new BlockPos(pos.getX(),floor+y,pos.getZ())).is(CinderMaze.WALL.get())){
+                    intact=false;break;
+                }
+            if(intact)return true;
+        }
+        return false;
+    }
     boolean running(){return round>0;}
     void start(ServerPlayer p){
         if(round!=0||p.isSpectator()||!p.isAlive()||level().getDifficulty()==net.minecraft.world.Difficulty.PEACEFUL)return;
@@ -63,7 +80,7 @@ final class FlameTrial {
             if(elite==null||level().getEntity(elite)==null){if(++missing>100)reset();}else missing=0;
             return;
         }
-        if(bar==null)bar=new ServerBossEvent(Component.translatable("event.sevenstars.fire_"+round),
+        if(bar==null)bar=new ServerBossEvent(Component.empty(),
                 round==1?BossEvent.BossBarColor.YELLOW:BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.PROGRESS);
         if(time%5==0){
             for(var p:List.copyOf(bar.getPlayers()))if(!players.contains(p))bar.removePlayer(p);
@@ -126,6 +143,7 @@ final class FlameTrial {
     }
     void victory(Warform m){
         if(!owns(m)||!heart.active())return;
+        if(m.trialCrashes()!=Warform.CRASHES_TO_WIN){reset();return;}
         for(var p:present())Witchfire.reward(p);
         // Also evacuate people still climbing or standing above the roof before removing the floor.
         var whole=arena(origin()).expandTowards(0,-HEIGHT-2,0).inflate(1,3,1);

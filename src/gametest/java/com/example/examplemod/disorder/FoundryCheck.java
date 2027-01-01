@@ -176,7 +176,12 @@ public final class FoundryCheck {
             float before=m.getHealth();
             t.assertTrue(SkillManager.applySkillDamage(p,m,37)&&m.getHealth()==before,"bell breached");
             SkillManager.applySkillQiDrain(p,m,110);
-            t.assertTrue(m.move()==Warform.Move.BROKEN&&m.getHealth()<before-100,"collapse blocked by bell");
+            t.assertTrue(m.move()==Warform.Move.BROKEN && m.getHealth()==before && QiManager.getQi(m)==0
+                    && QiManager.collapseTicks(m)==120, "bell should break without direct damage");
+            var reloaded=SENTINEL.get().create(w);
+            reloaded.load(m.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            t.assertTrue(reloaded.move()==Warform.Move.BROKEN && reloaded.frame()==0
+                    && QiManager.collapseTicks(reloaded)==120, "warform recovery on reload");
             m.splitEchoes(p);
             var doubles=w.getEntitiesOfClass(Warform.class,m.getBoundingBox().inflate(9),Warform::echo);
             t.assertTrue(doubles.size()==2,"not two echoes");
@@ -261,7 +266,7 @@ public final class FoundryCheck {
             try{
                 t.assertTrue(m.storm()&&moves.containsAll(EnumSet.of(Warform.Move.TEMPEST,Warform.Move.BOLTS,
                         Warform.Move.DASH,Warform.Move.CROSS)),"half health pattern "+moves);
-                t.assertTrue(paths.contains(Rift.Kind.BOLT)&&paths.contains(Rift.Kind.WAKE),"storm paths "+paths);
+                t.assertTrue(paths.containsAll(EnumSet.of(Rift.Kind.BOLT,Rift.Kind.TRAIL_BOLT,Rift.Kind.WAKE)),"storm paths "+paths);
                 var restored=SENTINEL.get().create(w);
                 restored.load(m.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
                 t.assertTrue(restored.storm(),"storm reset on reload");
@@ -286,7 +291,7 @@ public final class FoundryCheck {
             try{
                 t.assertTrue(moves.containsAll(EnumSet.of(Warform.Move.HELM,Warform.Move.SLASH,Warform.Move.BOOT,
                     Warform.Move.BELL,Warform.Move.SPLIT,Warform.Move.DASH,Warform.Move.SPIN,Warform.Move.OVERLOAD)),"AI stalled "+moves);
-                t.assertTrue(paths.containsAll(EnumSet.of(Rift.Kind.HELM,Rift.Kind.CUT,Rift.Kind.WARNING,Rift.Kind.BOOT,
+                t.assertTrue(paths.containsAll(EnumSet.of(Rift.Kind.HELM,Rift.Kind.CUT,Rift.Kind.WAKE,Rift.Kind.BOOT,
                         Rift.Kind.NORTH,Rift.Kind.EAST,Rift.Kind.SOUTH,Rift.Kind.WEST)),"missing live casts "+paths);
             }finally{
                 m.discard();w.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
@@ -307,8 +312,14 @@ public final class FoundryCheck {
         w.addNewPlayer(p);
         try{
             t.assertTrue(w.getBlockState(s.origin()).is(ANVIL.get()),"seal lost");
-              t.assertTrue(IslandLife.insideCrucible(w,s.origin().above())
-                      &&!IslandLife.insideCrucible(w,s.at(11,1,29)),"spawn reduction in wrong room");
+            for(var feet:List.of(s.at(2,1,2),s.at(11,1,29),s.at(11,8,29),s.at(11,15,29))){
+                var floor=feet.below();
+                var original=w.getBlockState(floor);
+                try{
+                    w.setBlock(floor,Blocks.MOSS_BLOCK.defaultBlockState(),2);
+                    t.assertTrue(!IslandLife.outdoorWalkerSpot(w,feet),"handwalker under foundry roof "+feet);
+                }finally{w.setBlock(floor,original,2);}
+            }
             t.assertTrue(ForgeSeal.summon(w,s.origin(),p),"blocked fight "+s.origin()+" "+w.getBlockState(s.origin().above()));
             t.assertTrue(!ForgeSeal.summon(w,s.origin(),p),"duplicate fight");
             var m=w.getEntitiesOfClass(Warform.class,ForgeSeal.bounds(s.origin())).get(0);
@@ -340,14 +351,49 @@ public final class FoundryCheck {
             n=tile.saveWithoutMetadata();n.putInt("RoundTime",FlameTrial.SECOND-1);tile.load(n);tile.trial.tick();
             var elite=w.getEntitiesOfClass(Warform.class,FlameTrial.arena(b),Warform::fire).get(0);
             t.assertTrue(tile.trial.owns(elite),"wrong elite");
-            elite.hurt(w.damageSources().genericKill(),2000);
-            t.assertTrue(!tile.active()&&w.isEmptyBlock(top),"roof remained");
-            t.assertTrue(Witchfire.completed(p)&&Witchfire.completed(ally)&&!Witchfire.completed(visitor),"wrong team reward");
-            t.assertTrue(SkillManager.getData(p).orElseThrow().isUnlocked("witchfire"),"spell locked");
-            for(var user:List.of(p,ally,visitor))t.assertTrue(user.blockPosition().closerThan(b,4),"stranded player");
-            Witchfire.ART.cast(p);Witchfire.interrupt(p);
-            t.assertTrue(!Witchfire.busy(p)&&p.hasEffect(ModEffects.FRAGILE.get()),"backlash");
-        }finally{for(var user:List.of(p,ally,visitor))w.removePlayerImmediately(user,Entity.RemovalReason.DISCARDED);}
-        t.succeed();
+            t.assertTrue(!elite.hurt(w.damageSources().magic(),500)&&!elite.hurt(w.damageSources().playerAttack(p),500)
+                    &&elite.getHealth()==elite.getMaxHealth(),"direct damage bypassed the trial");
+            // Run real AI and movement against the rim first, then each of the eight roof pillars.
+            for(int pass=0;pass<=8;pass++){
+                int index=pass-1;
+                t.runAfterDelay(pass*43+1,()->{
+                    t.assertTrue(elite.trialCrashes()==Math.max(0,index),"wall or repeated contact scored "+elite.trialCrashes());
+                    int r=index<4?5:13,sign=(index&1)==0?1:-1,z=(index&2)==0?r:-r;
+                    BlockPos start=top.above().offset(0,0,index<0?16:z);
+                    BlockPos bait=index<0?start.south(5):start.offset(sign*(r+3),0,0);
+                    p.moveTo(bait,0,0);ally.moveTo(bait,0,0);
+                    elite.moveTo(start,0,0);elite.setDeltaMovement(0,0,0);elite.setTarget(p);
+                    elite.begin(Warform.Move.RAM);
+                });
+                if(pass<8)t.runAfterDelay(pass*43+41,()->{
+                    int count=index+1;
+                    t.assertTrue(tile.active()&&elite.trialCrashes()==count&&elite.getHealth()==elite.getMaxHealth()*(8-count)/8,
+                            "expected "+count+" impacts, got "+elite.trialCrashes()+" at "+elite.position()+" roof "+top+
+                            " target "+p.position()+" move "+elite.move()+"/"+elite.frame()+" alive "+elite.isAlive());
+                    if(count==3){
+                        elite.heal(100);
+                        t.assertTrue(elite.getHealth()==elite.getMaxHealth()*5/8,"healing changed trial progress");
+                        var restored=FLAME.get().create(w);
+                        restored.load(elite.saveWithoutId(new CompoundTag()));
+                        t.assertTrue(restored.trialCrashes()==3&&restored.getHealth()==elite.getHealth(),"pillar count after reload");
+                    }
+                });
+            }
+            t.runAfterDelay(386,()->{
+                try{
+                    t.assertTrue(elite.trialCrashes()==8&&elite.isDeadOrDying(),"eighth impact did not kill");
+                    t.assertTrue(!tile.active()&&w.isEmptyBlock(top),"roof remained");
+                    t.assertTrue(Witchfire.completed(p)&&Witchfire.completed(ally)&&!Witchfire.completed(visitor),"wrong team reward");
+                    t.assertTrue(SkillManager.getData(p).orElseThrow().isUnlocked("witchfire"),"spell locked");
+                    for(var user:List.of(p,ally,visitor))t.assertTrue(user.blockPosition().closerThan(b,4),"stranded player");
+                    Witchfire.ART.cast(p);Witchfire.interrupt(p);
+                    t.assertTrue(!Witchfire.busy(p)&&p.hasEffect(ModEffects.FRAGILE.get()),"backlash");
+                    t.succeed();
+                }finally{for(var user:List.of(p,ally,visitor))w.removePlayerImmediately(user,Entity.RemovalReason.DISCARDED);}
+            });
+        }catch(RuntimeException ex){
+            for(var user:List.of(p,ally,visitor))w.removePlayerImmediately(user,Entity.RemovalReason.DISCARDED);
+            throw ex;
+        }
     }
 }

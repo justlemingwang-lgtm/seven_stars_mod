@@ -66,6 +66,6 @@ final class AcolyteMotion {
         return track.hit.mix(ready,ease(track.hold,track.recovery,dt));
     }
     static double sit(boolean mage,int left){
-        return left<=0?0:min(ease(2,mage?16:10,(mage?160:30)-left),ease(0,mage?17:10,left));
+        return left<=0?0:min(ease(2,mage?16:10,com.example.examplemod.qi.QiCollapse.TICKS-left),ease(0,mage?17:10,left));
     }
 }

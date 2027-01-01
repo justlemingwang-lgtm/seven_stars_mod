@@ -19,7 +19,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -78,8 +77,13 @@ public final class IslandSiteCheck {
                 chunks.add(new ChunkPos(s.at(-20,0,-9)));
                 chunks.add(new ChunkPos(s.at(27,-5,12)));
             }
-            // GameTestServer disables structure starts. Exercise the real per-chunk placement callback.
+            // Use natural starts where enabled. Replaying a piece over itself duplicates inhabitants
+            // and tears down village workstations while the original POI updates are still queued.
             for(var cp:chunks){
+                if(world.structureManager().shouldGenerateStructures()){
+                    world.getChunk(cp.x,cp.z);
+                    continue;
+                }
                 var clip=new BoundingBox(cp.getMinBlockX(),-64,cp.getMinBlockZ(),cp.getMaxBlockX(),319,cp.getMaxBlockZ());
                 piece.postProcess(world,world.structureManager(),generator,world.random,clip,cp,s.origin());
             }

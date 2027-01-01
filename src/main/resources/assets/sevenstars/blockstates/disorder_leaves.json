@@ -1,7 +1,18 @@
 {
   "variants": {
-    "": {
-      "model": "sevenstars:block/disorder_leaves"
-    }
+    "": [
+      {
+        "model": "sevenstars:block/disorder_leaves"
+      },
+      {
+        "model": "sevenstars:block/disorder_leaves_1"
+      },
+      {
+        "model": "sevenstars:block/disorder_leaves_2"
+      },
+      {
+        "model": "sevenstars:block/disorder_leaves_3"
+      }
+    ]
   }
 }

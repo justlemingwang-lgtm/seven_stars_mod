@@ -62,7 +62,7 @@ public final class LightMob extends Monster {
     private boolean phase,ready;
     private int wait,elapsed,burst,ward,solar,large,pattern;
     private Vec3 aim=Vec3.ZERO,point=Vec3.ZERO;
-    private final ServerBossEvent bar=new ServerBossEvent(getDisplayName(),BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.NOTCHED_10);
+    private final ServerBossEvent bar=new com.example.examplemod.qi.QiBossEvent(this,getDisplayName(),BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.NOTCHED_10);
     public LightMob(EntityType<? extends Monster> type,Level l){super(type,l);xpReward=boss()?180:12;}
     public boolean boss(){return getType()==BOSS.get();}
     boolean mage(){return getType()==MAGE.get();}
@@ -140,7 +140,7 @@ public final class LightMob extends Monster {
             cancelMotion();
             if(boss())playSound(SoundEvents.GLASS_BREAK,1.5f,.54f);
             finish(6);getNavigation().stop();setTarget(null);
-            entityData.set(STUN,mage()?160:boss()?60:30);
+            entityData.set(STUN,com.example.examplemod.qi.QiCollapse.TICKS);
             if(boss())ward=300;
         }
         return true;

@@ -121,6 +121,9 @@ public final class CinderMaze {
     static final class Heart extends BlockEntity {
         final FlameTrial trial=new FlameTrial(this);
         private static final TicketType<BlockPos> ACTIVE=TicketType.create("sevenstars:mirage",Vec3i::compareTo,140);
+        // The 45-wide roof can extend two chunks either side of the sigil. Entity ticking
+        // needs a level-31 ticket even at the outer pillars.
+        private static final int TICKET_RADIUS=2+(HALF+15)/16;
         private boolean active;
         private long lastSeen,lastChange;
         private int phases;
@@ -168,7 +171,7 @@ public final class CinderMaze {
             }
         }
         private void keepLoaded(){
-            ((ServerLevel)level).getChunkSource().addRegionTicket(ACTIVE,new ChunkPos(worldPosition),2,worldPosition);
+            ((ServerLevel)level).getChunkSource().addRegionTicket(ACTIVE,new ChunkPos(worldPosition),TICKET_RADIUS,worldPosition);
         }
         boolean open(){
             if(active)return true;
@@ -193,7 +196,7 @@ public final class CinderMaze {
                 boolean ring=Math.round(Math.hypot(dx,dz))==9||dx+dz==14||dx==dz&&r>9&&r<18;
                 place(p,r<=1?TRIAL.get():exit(2,x,z)?RETURN.get():ring?TRIM.get():FLOOR.get());
                 if(r==HALF)place(p.above(),WALL.get());
-                if(dx==5&&dz==5||dx==13&&dz==13){
+                if(pillar(dx,dz)){
                     for(int i=1;i<=4;i++)level.setBlock(p.above(i),WALL.get().defaultBlockState()
                             .setValue(Curtain.BAND,(dx==5?8:4)+i-1),SitePlan.BUILD_FLAGS);
                 }
@@ -236,7 +239,7 @@ public final class CinderMaze {
             trial.reset();
             for(var p:BlockPos.betweenClosed(base(),base().offset(WIDTH,HEIGHT+5,WIDTH)))
                 if(level.getBlockState(p).getBlock() instanceof Flame)place(p.immutable(),Blocks.AIR);
-            ((ServerLevel)level).getChunkSource().removeRegionTicket(ACTIVE,new ChunkPos(worldPosition),2,worldPosition);
+            ((ServerLevel)level).getChunkSource().removeRegionTicket(ACTIVE,new ChunkPos(worldPosition),TICKET_RADIUS,worldPosition);
             active=false;setChanged();
         }
         static void tick(Level w,BlockPos pos,BlockState s,Heart h){

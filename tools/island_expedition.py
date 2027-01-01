@@ -112,7 +112,7 @@ for part in [1,2]:
     sprite('models/armor/mithril_layer_'+str(part),im)
 
 # Tile each exposed face in UV space. No adjacent or overlapping internal faces.
-def quilt(name,kind):
+def quilt(kind,variant):
     leafy=kind=='leaves'
     planks=kind=='planks'
     woods=['oak','birch','spruce','cherry','mangrove','acacia']
@@ -125,7 +125,9 @@ def quilt(name,kind):
     for f,side in enumerate(('south','east','north','west','up','down')):
         top=f>=4 and not (planks or leafy)
         for j,(u,v,r,b) in enumerate(parts):
-            k=(j*5+f*2)%6
+            k=(j*5+f*2+variant*5)%6
+            if variant&1:u,r=16-r,16-u
+            if variant&2:v,b=16-b,16-v
             ident=('t' if top else 'f')+str(k)
             tex=leaves[k] if leafy else ('stripped_' if kind=='stripped' else '')+woods[k]+('_planks' if planks else '_log')+('_top' if top else '')
             textures[ident]=m+'block/'+tex
@@ -138,9 +140,21 @@ def quilt(name,kind):
     textures['particle']='#f4' if leafy else '#f0'
     model=dict(parent=m+'block/block',textures=textures,elements=elements)
     if leafy:model['render_type']=m+'cutout_mipped'
-    block(name,model,not leafy and not planks)
+    return model
 for name,k in [('disorder_log','log'),('stripped_disorder_log','stripped'),('disorder_planks','planks'),('disorder_leaves','leaves')]:
-    quilt(name,k)
+    block(name,quilt(k,0),k in ('log','stripped'))
+    # Different blocks in one crown should not all show the pink patch in the same corner.
+    if k!='planks':
+        state=a/'blockstates'/(name+'.json')
+        variants=read(state)['variants']
+        options=[dict(model=s+'block/'+name)]
+        for n in range(1,4 if k=='leaves' else 3):
+            ref=name+'_'+str(n)
+            out(a/'models/block'/(ref+'.json'),quilt(k,n))
+            options.append(dict(model=s+'block/'+ref))
+        for axis,old in variants.items():
+            variants[axis]=[{**old,**v} for v in options]
+        out(state,dict(variants=variants))
 sap=Image.new('RGBA',(16,16))
 for y,line in enumerate([
 '        32','       3432','   1  23312','  121  21   65',' 12311 7   5656',' 1121  78 5565','    7  78  55','   997 78 7','  9a997787  43',
@@ -175,12 +189,12 @@ for y,row in enumerate([
         '  566665566651  ',
         '  51bcccccbb11  ',
         '  5cccbb5bccb1  ',
-        '  16bbbe1bbb51  ',
+        '  16bbb61bbb51  ',
         '   1555511551   ']):
-    for x,key in enumerate(row.replace('e','6')):
+    for x,key in enumerate(row):
         if key in ink:book.putpixel((x,y),rgb(ink[key])+(255,))
-sprite('item/creative_seven_stars_codex',book)
-item('creative_seven_stars_codex',s+'item/creative_seven_stars_codex')
+sprite('item/creative_seven_stars_tome',book)
+item('creative_seven_stars_tome',s+'item/creative_seven_stars_tome')
 
 def tag(space,tab,key,*values):
     p=d.parent/space/'tags'/tab/(key+'.json')
@@ -193,7 +207,7 @@ def shared(key,*ids):
     for side in ('items','blocks'):tag('minecraft',side,key,*ids)
 logs=['disorder_log','stripped_disorder_log']
 for k in ['logs','logs_that_burn']:shared(k,*logs)
-for k in ['leaves','saplings','planks']:shared(k,'disorder_'+k.removesuffix('s') if k=='saplings' else 'disorder_'+k)
+for k in ['leaves','saplings','planks']:shared(k,'disorder_sapling' if k=='saplings' else 'disorder_'+k)
 for k,ids in [('mineable/pickaxe',rocks+['disorder_debris']),('mineable/axe',logs+['disorder_planks']),
               ('mineable/hoe',['disorder_leaves']),('needs_iron_tool',rocks),('needs_diamond_tool',['disorder_debris'])]:
     tag('minecraft','blocks',k,*ids)

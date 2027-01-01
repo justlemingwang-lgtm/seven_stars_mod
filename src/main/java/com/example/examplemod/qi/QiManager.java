@@ -5,7 +5,6 @@ import com.example.examplemod.network.SyncSelfQiPacket;
 import com.example.examplemod.network.SyncTargetQiPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.network.PacketDistributor;
 
 import java.util.Optional;
@@ -21,6 +20,14 @@ public class QiManager {
 
     public static int getMaxQi(LivingEntity entity) {
         return getData(entity).map(IQiData::getMaxQi).orElse(IQiData.DEFAULT_MAX_QI);
+    }
+
+    public static int collapseTicks(LivingEntity entity) {
+        return getData(entity).map(IQiData::collapseTicks).orElse(0);
+    }
+
+    public static boolean collapsed(LivingEntity entity) {
+        return collapseTicks(entity) > 0;
     }
 
     public static void setQi(LivingEntity entity, int value) {
@@ -73,7 +80,7 @@ public class QiManager {
     }
 
     public static int drainQi(LivingEntity entity, int amount) {
-        if (entity.level().isClientSide()) {
+        if (entity.level().isClientSide() || collapsed(entity)) {
             return 0;
         }
         return getData(entity).map(data -> {
@@ -98,23 +105,19 @@ public class QiManager {
 
     public static void syncSelf(ServerPlayer player) {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                new SyncSelfQiPacket(getQi(player), getMaxQi(player)));
+                new SyncSelfQiPacket(getQi(player), getMaxQi(player), collapseTicks(player)));
     }
 
     public static void syncTarget(ServerPlayer player, LivingEntity target) {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                new SyncTargetQiPacket(target.getId(), getQi(target), getMaxQi(target)));
+                new SyncTargetQiPacket(target.getId(), getQi(target), getMaxQi(target), collapseTicks(target)));
     }
 
-    private static void syncChanged(LivingEntity entity) {
+    static void syncChanged(LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {
             syncSelf(player);
         }
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> entity),
-                new SyncTargetQiPacket(entity.getId(), getQi(entity), getMaxQi(entity)));
-        if (entity instanceof Player player && player instanceof ServerPlayer serverPlayer) {
-            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> serverPlayer),
-                    new SyncTargetQiPacket(entity.getId(), getQi(entity), getMaxQi(entity)));
-        }
+                new SyncTargetQiPacket(entity.getId(), getQi(entity), getMaxQi(entity), collapseTicks(entity)));
     }
 }

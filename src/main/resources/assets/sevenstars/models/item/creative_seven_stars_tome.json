@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "sevenstars:item/creative_seven_stars_codex"
+    "layer0": "sevenstars:item/creative_seven_stars_tome"
   }
 }

@@ -12,15 +12,12 @@ import net.minecraft.world.entity.player.Player;
 import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.network.SyncPlayerSkillDataPacket;
 import com.example.examplemod.qi.QiManager;
+import com.example.examplemod.qi.QiCollapse;
 import com.example.examplemod.registry.ModBlocks;
 import com.example.examplemod.registry.ModItems;
 import com.example.examplemod.stage2.SkillDisableManager;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import com.example.examplemod.skill.SevenStarScrollHelper.Source;
@@ -36,8 +33,6 @@ import java.util.Optional;
 import java.util.Set;
 
 public class SkillManager {
-    private static final ResourceKey<DamageType> QI_COLLAPSE = ResourceKey.create(Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath("sevenstars", "qi_collapse"));
     private static final ThreadLocal<LivingEntity> SKILL_VICTIM = new ThreadLocal<>();
 
     public static Optional<PlayerSkillData> getData(ServerPlayer player) {
@@ -174,6 +169,7 @@ public class SkillManager {
     }
 
     public static void castSlot(ServerPlayer player, int slot, SkillRank rank) {
+        if (QiManager.collapsed(player)) return;
         ItemStack scroll = findUsableScroll(player);
         if (scroll.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.sevenstars.no_scroll"), true);
@@ -203,7 +199,7 @@ public class SkillManager {
 
     // The client never chooses an item or a skill id for the defense key.
     public static void castDefense(ServerPlayer player) {
-        if (!player.isAlive() || player.isSpectator()) return;
+        if (!player.isAlive() || player.isSpectator() || QiManager.collapsed(player)) return;
         ItemStack stack = QiDamageRules.equipped(player);
         if(stack.is(DisorderCombat.ARMOR.get())){
             try(var attack=com.example.examplemod.relic.TrialAttack.begin()){
@@ -269,6 +265,7 @@ public class SkillManager {
     }
 
     private static void performCast(ServerPlayer player, PlayerSkillData data, Skill skill) {
+        if (QiManager.collapsed(player)) return;
         // isBlocking() waits five ticks. Block new casts from the first tick of shield use.
         if (player.isUsingItem() && player.getUseItem().canPerformAction(ToolActions.SHIELD_BLOCK)) {
             return;
@@ -321,7 +318,7 @@ public class SkillManager {
     }
 
     public static boolean hasExplicitQiDamage(LivingEntity target, DamageSource source) {
-        return Balance.explicit(target, source) || source.is(QI_COLLAPSE) || SKILL_VICTIM.get() == target;
+        return Balance.explicit(target, source) || SKILL_VICTIM.get() == target;
     }
 
     // Synchronous Forge hurt callbacks must not add the random normal-hit penalty to a skill hit.
@@ -346,33 +343,14 @@ public class SkillManager {
 
     public static Balance.DrainResult resolveDrain(ServerPlayer notifier, LivingEntity target, int amount, int penetration) {
         if (amount <= 0 || !target.isAlive() || target.level().isClientSide()
-                || notifier != null && notifier.hasEffect(ModEffects.TREMBLING.get())
+                || QiManager.collapsed(target)
+                || notifier != null && (notifier.hasEffect(ModEffects.TREMBLING.get()) || QiManager.collapsed(notifier))
                 || target instanceof Player player && (player.isCreative() || player.isSpectator())) return Balance.DrainResult.NONE;
         var result = Balance.absorb(target, amount, penetration);
         if (result.qi() <= 0) return result;
         int after = QiManager.getQi(target) - result.qi();
         if (Config.enableNegativeQiPenalty && after <= 0) {
-            if(target instanceof Warform form && !form.collapse()){
-                QiManager.setQi(target,1);
-                return result;
-            }
-            if (target instanceof com.example.examplemod.ember.RedDragon dragon && !dragon.collapse()) {
-                QiManager.setQi(target, 1);
-                return result;
-            }
-            if (target instanceof com.example.examplemod.light.LightMob mob && !mob.collapse()) {
-                QiManager.setQi(target, 1);
-                return result;
-            }
-            if (target instanceof com.example.examplemod.ember.NestMob mob && mob.mage()) mob.stagger();
-            float damage = (float) (target.getMaxHealth() * Config.negativeQiHealthPercentDamage);
-            var type = target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(QI_COLLAPSE);
-            target.hurt(new DamageSource(type), damage);
-            int protectedQi = Math.max(1, (int) Math.floor(QiManager.getMaxQi(target) * Config.negativeQiProtectionRecoverPercent));
-            QiManager.setQi(target, protectedQi);
-            if (notifier != null) {
-                notifier.displayClientMessage(Component.translatable("message.sevenstars.qi_break_protected"), true);
-            }
+            QiCollapse.start(target);
         } else {
             QiManager.setQi(target, Math.max(0, after));
         }
@@ -380,16 +358,14 @@ public class SkillManager {
     }
 
     public static boolean applySkillDamage(ServerPlayer caster, LivingEntity target, float damage) {
-        if (caster.hasEffect(ModEffects.TREMBLING.get())) return false;
+        if (caster.hasEffect(ModEffects.TREMBLING.get()) || QiManager.collapsed(caster)) return false;
         // The source identifies both boss contributors and the recipient of reflected damage.
         var source = target instanceof Warform || target instanceof Player player && FourfoldArmor.wears(player)
                 || target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.ember.RedDragon || target instanceof com.example.examplemod.light.LightMob
                 ? caster.damageSources().indirectMagic(caster, caster) : caster.damageSources().magic();
         // Unattributed magic cannot be traced to its caster in LivingHurtEvent.
         if (source.getEntity() == null) {
-            damage *= com.example.examplemod.hunt.WanderingMage.power(caster);
-            var power = caster.getEffect(ModEffects.ARCANE_POWER.get());
-            if (power != null) damage *= 1 + .1F * (power.getAmplifier() + 1);
+            damage *= com.example.examplemod.hunt.WanderingMage.magicMultiplier(caster);
         }
         return hurtWithExplicitQi(target, source, AdvancedSkillStateManager.applyHoundMarkBonus(caster, target, damage));
     }

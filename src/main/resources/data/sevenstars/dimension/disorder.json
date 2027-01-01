@@ -9,7 +9,8 @@
       "fire": "sevenstars:witchfire_forest",
       "canyon": "sevenstars:inverted_canyon",
       "waste": "sevenstars:desolate_isle",
-      "void": "sevenstars:disorder_void"
+      "void": "sevenstars:disorder_void",
+      "wetland": "sevenstars:disorder_wetland"
     }
   }
 }

@@ -117,8 +117,6 @@ final class SolarArts {
     void rush(){
         if(t<12){
             double f=ease(0,8,t);
-            Vec3 p=at(0,.05,0),q=new Vec3(mark.x,.05,mark.z);
-            m.ribbon(Tile.STREAM,p,q,base.x().scale(.78),GOLD,f);
             m.flare(actor.hand(),.52,PALE,f);
         }else if(t<28){
             for(int side:new int[]{-1,1}){
@@ -129,13 +127,9 @@ final class SolarArts {
             }
         }
         if(t>=19&&t<35){
-            double f=bell(t,19,29,35);
-            m.arc(at(0,.07,0),base.z(),base.x(),4,.14,-1.4,2.8,15,EMBER,f);
-            m.arc(at(0,.045,0),base.z(),base.x(),4,4,-1.4,2.8,15,COPPER,.18*f);
             cut(25,32,4);
         }
         if(t>=33&&t<45){
-            lane(.6,t-45);
             m.flare(actor.hand().add(actor.shaft().scale(2.4)),.42,AZURE,ease(33,42,t));
         }
         if(t>=45&&t<56){
@@ -175,7 +169,6 @@ final class SolarArts {
                 burst(end,t-34,1.74,jewel,12);
             }
         }
-        if(t>=32&&t<56)danger(mark,56-t,24,EMBER);
         if(t>=42&&t<56){
             Vec3 tip=actor.hand().add(actor.shaft().scale(2.4));
             m.beam(tip,at(0,4.83,-1.92),1.04,jewel,.82);
@@ -212,7 +205,7 @@ final class SolarArts {
         }
     }
     void thrust(){
-        if(dt<0){lane(.55);m.flare(actor.hand().add(actor.shaft().scale(2.4)),.28*ease(3,17,t),HOT,1);}
+        if(dt<0)m.flare(actor.hand().add(actor.shaft().scale(2.4)),.28*ease(3,17,t),HOT,1);
         if(dt>=0&&dt<9){
             Vec3 a=actor.hand(),b=end;
             double k=dt/9;

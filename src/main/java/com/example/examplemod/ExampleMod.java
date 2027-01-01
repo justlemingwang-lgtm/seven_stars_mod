@@ -33,6 +33,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.MissingMappingsEvent;
 import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/mods.toml file
@@ -125,6 +126,15 @@ public class ExampleMod
             ModCreativeTabs.acceptPotionSet(event, ModPotions.LONG_QI_SURGE.get());
             ModCreativeTabs.acceptPotionSet(event, ModPotions.QI_EXHAUSTION.get());
             ModCreativeTabs.acceptPotionSet(event, ModPotions.LONG_QI_EXHAUSTION.get());
+        }
+    }
+
+    @SubscribeEvent
+    public void remapCreativeTome(MissingMappingsEvent event) {
+        for (var mapping : event.getMappings(net.minecraft.core.registries.Registries.ITEM, MODID)) {
+            if (mapping.getKey().getPath().equals("creative_seven_stars_codex")) {
+                mapping.remap(ModItems.CREATIVE_SEVEN_STARS_TOME.get());
+            }
         }
     }
 

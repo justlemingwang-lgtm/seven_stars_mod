@@ -7,7 +7,7 @@ import com.example.examplemod.item.AzureDragonScaleItem;
 import com.example.examplemod.item.AzureDragonEyeItem;
 import com.example.examplemod.item.BloodyCleaverItem;
 import com.example.examplemod.item.ConsumerItem;
-import com.example.examplemod.item.CreativeCodexItem;
+import com.example.examplemod.item.CreativeTomeItem;
 import com.example.examplemod.item.CooldownChestplateItem;
 import com.example.examplemod.item.CrackedClawDaggerItem;
 import com.example.examplemod.item.FrostMarrowWandItem;
@@ -81,7 +81,7 @@ public class ModItems {
             () -> new SevenStarScrollItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> SEVEN_STARS_CODEX = ITEMS.register("seven_stars_codex",
             () -> new SevenStarsCodexItem(new Item.Properties().stacksTo(1)));
-    public static final RegistryObject<Item> CREATIVE_SEVEN_STARS_CODEX = ITEMS.register("creative_seven_stars_codex", CreativeCodexItem::new);
+    public static final RegistryObject<Item> CREATIVE_SEVEN_STARS_TOME = ITEMS.register("creative_seven_stars_tome", CreativeTomeItem::new);
     public static final RegistryObject<Item> AZURE_DRAGON_SCALE = ITEMS.register("azure_dragon_scale",
             () -> new AzureDragonScaleItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> AZURE_DRAGON_EYE = ITEMS.register("azure_dragon_eye",

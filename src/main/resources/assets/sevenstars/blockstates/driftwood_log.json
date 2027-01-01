@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "sevenstars:block/driftwood_log"
+    },
+    "axis=x": {
+      "model": "sevenstars:block/driftwood_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "sevenstars:block/driftwood_log",
+      "x": 90
+    }
+  }
+}

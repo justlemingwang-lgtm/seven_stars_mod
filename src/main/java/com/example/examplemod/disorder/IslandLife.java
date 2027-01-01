@@ -69,22 +69,19 @@ public final class IslandLife {
     private static void placements(SpawnPlacementRegisterEvent e){
         e.register(FISH.get(),SpawnPlacements.Type.IN_WATER,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type,w,reason,p,r)->w.getFluidState(p).isSourceOfType(Fluids.WATER)&&w.getFluidState(p.below()).isSourceOfType(Fluids.WATER),SpawnPlacementRegisterEvent.Operation.REPLACE);
-        for(var id:List.of(WALKER,MAGE)){
-            e.register(id.get(),SpawnPlacements.Type.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type,w,reason,p,r)->Monster.checkAnyLightMonsterSpawnRules(type,w,reason,p,r)&&r.nextInt(7)==0
-                        &&(id!=WALKER||reason!=MobSpawnType.NATURAL||!insideCrucible(w,p)||r.nextInt(10)==0),
+        e.register(WALKER.get(),SpawnPlacements.Type.ON_GROUND,Heightmap.Types.MOTION_BLOCKING,
+                (type,w,reason,p,r)->Monster.checkAnyLightMonsterSpawnRules(type,w,reason,p,r)
+                        &&(reason==MobSpawnType.SPAWNER||r.nextInt(7)==0&&outdoorWalkerSpot(w,p)),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
-        }
+        e.register(MAGE.get(),SpawnPlacements.Type.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type,w,reason,p,r)->Monster.checkAnyLightMonsterSpawnRules(type,w,reason,p,r)&&r.nextInt(7)==0,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
-    // Handwalkers can spawn in full light. The lit floor alone would only deter vanilla monsters.
-    static boolean insideCrucible(ServerLevelAccessor world,BlockPos pos){
-        var level=world.getLevel();
-        if(level.dimension()!=Disorder.DOMAIN||!(level.getChunkSource().getGenerator() instanceof IslandGenerator g))return false;
-        var land=g.map().region(pos.getX(),pos.getZ()).islands().get(0);
-        if(land.kind!=Kind.RAIN)return false;
-        var site=WildSite.survey(land).orElse(null);
-        if(site==null||!ForgeSeal.bounds(site.origin()).contains(pos.getCenter()))return false;
-        return level.hasChunkAt(site.origin())&&level.getBlockState(site.origin()).is(DisorderCombat.ANVIL.get());
+    // Check the actual surface after decoration. A glass roof still lets skylight through.
+    static boolean outdoorWalkerSpot(LevelReader world,BlockPos feet){
+        var floor=world.getBlockState(feet.below());
+        return (floor.is(Blocks.GRASS_BLOCK)||floor.is(Blocks.MOSS_BLOCK))
+                &&world.getHeight(Heightmap.Types.MOTION_BLOCKING,feet.getX(),feet.getZ())==feet.getY();
     }
     // The vanilla surface-water predicate uses sea level. These streams span Y 40 to 260.
     static void populate(WorldGenRegion w,Archipelago map){
@@ -104,7 +101,7 @@ public final class IslandLife {
             var c=region.column(x,z);
             if(c==null)continue;
             if(forge!=null&&Math.max(Math.abs(x-forge.origin().getX()),Math.abs(z-forge.origin().getZ()))<=FoundryPlan.RADIUS)continue;
-            if(c.biome()==Kind.RAIN&&!c.wet()&&!frog&&r.nextInt(5)==0){
+            if((c.biome()==Kind.RAIN||c.biome()==Kind.WETLAND)&&!c.wet()&&!frog&&r.nextInt(5)==0){
                 // Frogs favour the bank, even when the bank is moss instead of grass.
                 var p=new BlockPos(x,c.top()+1,z);
                 if(w.isEmptyBlock(p))for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL){
@@ -137,7 +134,7 @@ public final class IslandLife {
             }
             if(hostile&&!enemy&&(c.biome()==Kind.CANYON||c.biome()==Kind.RAIN)&&!c.wet()&&r.nextInt(c.biome()==Kind.CANYON?320:210)==0){
                 var p=new BlockPos(x,c.top()+1,z);
-                if(w.getBlockState(p.below()).isFaceSturdy(w,p.below(),net.minecraft.core.Direction.UP)
+                if((c.biome()==Kind.RAIN?outdoorWalkerSpot(w,p):w.getBlockState(p.below()).isFaceSturdy(w,p.below(),net.minecraft.core.Direction.UP))
                         &&w.isEmptyBlock(p)&&w.isEmptyBlock(p.above())&&w.isEmptyBlock(p.above(2))){
                     spawn(w,c.biome()==Kind.RAIN?WALKER.get():MAGE.get(),p,r);enemy=true;
                 }

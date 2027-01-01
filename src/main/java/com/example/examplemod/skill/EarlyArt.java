@@ -108,7 +108,7 @@ public enum EarlyArt implements Skill {
         if (seq == null) return;
         int age = (int)(p.level().getGameTime() - seq.start);
         int interval = seq.art == SKY ? 14 : 5;
-        if (!p.isAlive() || p.isSpectator() || p.hasEffect(ModEffects.TREMBLING.get())
+        if (!p.isAlive() || p.isSpectator() || com.example.examplemod.qi.QiManager.collapsed(p) || p.hasEffect(ModEffects.TREMBLING.get())
                 || p.isUsingItem() && p.getUseItem().canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK)
                 || age < 0 || age > (seq.art.pulses - 1) * interval) {
             ACTIVE.remove(p);

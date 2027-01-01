@@ -26,13 +26,13 @@ public final class FourfoldArmor extends Item implements ICurioItem {
     }
     public static Form form(Player p){return Form.values()[p.getPersistentData().getInt(MODE)&3];}
     public static void cycle(ServerPlayer p){
-        if(!enabled(p)||!p.isAlive()||p.isSpectator())return;
+        if(!enabled(p)||!p.isAlive()||p.isSpectator()||com.example.examplemod.qi.QiManager.collapsed(p))return;
         var next=Form.values()[(form(p).ordinal()+1)&3];
         p.getPersistentData().putInt(MODE,next.ordinal());
         p.displayClientMessage(next.displayName(),true);
         p.playSound(SoundEvents.ARMOR_EQUIP_NETHERITE,.8f,.95f+next.ordinal()*.11f);
     }
-    static void stop(Player p){p.getPersistentData().remove(UNTIL);}
+    public static void stop(Player p){p.getPersistentData().remove(UNTIL);}
     public static boolean active(Player p,Form f){
         var n=p.getPersistentData();
         return n.getLong(UNTIL)>p.level().getGameTime()&&n.getInt(WARD)==f.ordinal()&&enabled(p);

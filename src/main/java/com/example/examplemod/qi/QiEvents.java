@@ -29,6 +29,9 @@ public class QiEvents {
         event.getOriginal().getCapability(QiProvider.QI_CAPABILITY).ifPresent(oldData ->
                 event.getEntity().getCapability(QiProvider.QI_CAPABILITY).ifPresent(newData ->
                         newData.deserializeNBT(oldData.serializeNBT())));
+        if (event.isWasDeath()) QiManager.getData(event.getEntity()).ifPresent(data -> {
+            if (data.collapseTicks() > 0) data.setCollapseTicks(0);
+        });
         event.getOriginal().invalidateCaps();
     }
 
@@ -68,6 +71,7 @@ public class QiEvents {
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide() || !entity.isAlive()) return;
+        if (QiCollapse.tick(entity)) return;
         if (entity.hasEffect(ModEffects.GOLDEN_BOWL.get())) QiManager.addQi(entity, 1);
         if (entity.tickCount % 20 != 0) return;
 

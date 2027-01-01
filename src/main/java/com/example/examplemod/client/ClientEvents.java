@@ -157,8 +157,6 @@ public class ClientEvents {
             SkillRank rank = ClientSelectedSkillData.cycleRank();
             if (rank == SkillRank.ULTIMATE && slot >= 0 && series == SkillSeries.BALANCE)
                 ModNetwork.CHANNEL.sendToServer(new CastSkillPacket(slot, rank));
-            minecraft.player.displayClientMessage(Component.translatable("message.sevenstars.current_rank",
-                    ClientSelectedSkillData.getRankDisplayName()), true);
         }
     }
 

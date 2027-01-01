@@ -195,7 +195,7 @@ public class SanctuaryCheck {
             mage.attack(l,guard,volley);
             t.assertTrue(!mage.released()&&mage.clock()==1,"second windup did not restart");
             mage.collapse();
-            t.assertTrue(mage.motion()==LightMob.Action.IDLE&&mage.stun()==160,"stun retained cast");
+            t.assertTrue(mage.motion()==LightMob.Action.IDLE&&mage.stun()==120,"stun retained cast");
             var ray=LightMob.Action.RAY;
             guard.begin(ray,mage);
             for(int i=0;i<ray.wind;i++)guard.attack(l,mage,ray);
@@ -215,11 +215,11 @@ public class SanctuaryCheck {
             QiManager.setQi(e,8);QiManager.consumeQi(e,8);
             t.assertTrue(e.stun()==0,"self spending");
             SkillManager.drain(null,e,8,0);
-            t.assertTrue(e.stun()==160,"8 second stun");
+            t.assertTrue(e.stun()==120,"6 second stun");
             QiManager.addQi(e,100);
             var copy=MAGE.get().create(t.getLevel());
             copy.load(e.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
-            t.assertTrue(copy.stun()==160,"reload stun");
+            t.assertTrue(copy.stun()==120,"reload stun");
             e.discard();t.succeed();
         });
     }

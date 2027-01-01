@@ -54,7 +54,7 @@ public final class RedDragonRenderer<T extends Mob> extends EntityRenderer<T> {
         }
         void draw(Move move,double t,int phase,int ticks,double walk,int death){
             double fall=move==Move.LOCKED?clamp((t-6)/18)*clamp((148-t)/24):
-                    move==Move.STUN?clamp(t/10)*clamp((80-t)/12):move==Move.RISE?clamp(1-t/78):0;
+                    move==Move.STUN?clamp(t/10)*clamp((com.example.examplemod.qi.QiCollapse.TICKS-t)/12):move==Move.RISE?clamp(1-t/78):0;
             fall=max(fall,clamp(death/13.));
             double rear=move==Move.STOMP?RedDragon.stompRise(t):0;
             double impact=move==Move.STOMP?RedDragon.stompImpact(t):0;

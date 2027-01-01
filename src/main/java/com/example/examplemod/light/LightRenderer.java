@@ -42,7 +42,7 @@ public final class LightRenderer extends HumanoidMobRenderer<LightMob,HumanoidMo
                 super.setupAnim(m,walk,strength,m.tickCount&~1,yaw,pitch);
                 if(m.stun()>0){
                     float f=sit(m);
-                    int elapsed=(m.mage()?160:30)-m.stun();
+                    int elapsed=com.example.examplemod.qi.QiCollapse.TICKS-m.stun();
                     double shake=sin(elapsed*(elapsed<16?1.1:.22));
                     head.yRot=(float)(shake*(elapsed<16?.84:.29));
                     head.zRot=.24f*f;
