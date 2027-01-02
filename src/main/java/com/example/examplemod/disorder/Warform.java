@@ -43,6 +43,25 @@ public final class Warform extends Monster {
     private BlockPos anchor;
     private UUID parent;
     private int next,idle,ward,cycle,age;
+    // The helm survives assembly. It owns both charges even while lying on the floor.
+    private int quakeSeals;
+    private long sealedUntil;
+    Warform conductor(){return formation==null?this:formation.conductor();}
+    boolean sealed(){return level().getGameTime()<conductor().sealedUntil;}
+    boolean sealWithQuake(){
+        if(getType()!=SENTINEL.get()||!isAlive()||sealed()||quakeSeals>=2)return false;
+        quakeSeals++;
+        sealedUntil=level().getGameTime()+100;
+        if(formation!=null)formation.cancelSpecials();
+        else if(move()!=Move.BROKEN&&move()!=Move.SLASH&&move()!=Move.REST){
+            setDeltaMovement(0,getDeltaMovement().y,0);
+            begin(Move.REST);
+            next=10;
+        }
+        clearEchoes();
+        playSound(SoundEvents.SHIELD_BREAK,1.3f,.7f);
+        return true;
+    }
     private long lastThunder=Long.MIN_VALUE;
     boolean thunder(){
         long now=level().getGameTime();
@@ -132,7 +151,7 @@ public final class Warform extends Monster {
         QiManager.setMaxQi(this,140,true);
         cycle=ward=next=idle=0;invulnerableTime=hurtTime=0;
         bar.setName(getDisplayName());bar.setColor(BossEvent.BossBarColor.YELLOW);bar.setProgress(1);
-        begin(Move.TEMPEST);
+        begin(sealed()?Move.REST:Move.TEMPEST);
     }
     public Move move(){return Move.values()[entityData.get(MOVE)];}
     public int frame(){return Math.max(0,(int)(level().getGameTime()-entityData.get(START)));}
@@ -252,7 +271,7 @@ public final class Warform extends Monster {
             savedFormation=null;
         }
         age++;
-        if(echo()&&(age>=200||parent==null||!(l.getEntity(parent) instanceof Warform leader)||!leader.isAlive())){
+        if(echo()&&(age>=200||parent==null||!(l.getEntity(parent) instanceof Warform leader)||!leader.isAlive()||leader.sealed())){
             discard();return;
         }
         if(!echo()&&formation==null)bar.setProgress(getHealth()/getMaxHealth());
@@ -287,8 +306,9 @@ public final class Warform extends Monster {
         if(move()==Move.REST){
             if(distanceToSqr(enemy)>8&&(getNavigation().isDone()||tickCount%8==0))getNavigation().moveTo(enemy,1.05);
             if(--next>0)return;
+            if(sealed()&&distanceToSqr(enemy)>20)return;
             var pattern=trialCrashes()>=0?TRIAL_PATTERN:fire()?FIRE_PATTERN:STORM_PATTERN;
-            Move action=echo()?(distanceToSqr(enemy)>16?Move.DASH:Move.SLASH):pattern[cycle++%pattern.length];
+            Move action=sealed()?Move.SLASH:echo()?(distanceToSqr(enemy)>16?Move.DASH:Move.SLASH):pattern[cycle++%pattern.length];
             if(action==Move.SLASH&&distanceToSqr(enemy)>25)action=trialCrashes()>=0?Move.RAM:Move.DASH;
             if(action==Move.OVERLOAD&&!QiManager.consumeQi(this,24))action=Move.SPLIT;
             begin(action);
@@ -497,6 +517,8 @@ public final class Warform extends Monster {
         if(parent!=null)n.putUUID("Summoner",parent);
         n.putInt("Lifetime",age);n.putInt("Cycle",cycle);n.putInt("Ward",ward);
         n.putBoolean("Storm",storm());
+        n.putInt("QuakeSeals",quakeSeals);
+        n.putLong("SealedUntil",sealedUntil);
         if(formation!=null&&part()==0)n.put("Assembly",formation.save());
         else if(savedFormation!=null)n.put("Assembly",savedFormation.copy());
     }
@@ -515,6 +537,8 @@ public final class Warform extends Monster {
         }
         if(n.hasUUID("Summoner"))parent=n.getUUID("Summoner");
         age=n.getInt("Lifetime");cycle=n.getInt("Cycle");ward=n.getInt("Ward");next=16;
+        quakeSeals=n.getInt("QuakeSeals");
+        sealedUntil=n.getLong("SealedUntil");
         if (QiManager.collapsed(this)) {
             entityData.set(MOVE,Move.BROKEN.ordinal());
             entityData.set(START,level().getGameTime() - Move.BROKEN.duration + QiManager.collapseTicks(this));

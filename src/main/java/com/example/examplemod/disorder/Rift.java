@@ -96,6 +96,7 @@ public final class Rift extends Entity implements IEntityAdditionalSpawnData {
         if(level().isClientSide)return;
         var caster=owner() instanceof LivingEntity l?l:null;
         if(ownerId!=0&&(caster==null||!caster.isAlive()||!caster.getUUID().equals(ownerUUID))){discard();return;}
+        if(caster instanceof Warform boss&&boss.sealed()&&kind!=Kind.CUT){discard();return;}
         if(caster instanceof Warform part&&part.part()>=0&&(part.fallen()||part.move()==Warform.Move.BROKEN)){discard();return;}
         if((kind==Kind.BELL||kind==Kind.SPIN)&&caster instanceof Player p
                 &&!FourfoldArmor.active(p,kind==Kind.BELL?FourfoldArmor.Form.BELL:FourfoldArmor.Form.SPIN)){discard();return;}

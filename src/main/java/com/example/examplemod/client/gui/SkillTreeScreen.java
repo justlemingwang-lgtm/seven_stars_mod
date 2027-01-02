@@ -145,6 +145,7 @@ public class SkillTreeScreen extends Screen {
             boolean sun = ClientSelectedSkillData.luminous(selectedSkill.id());
             boolean early = com.example.examplemod.skill.EarlyArt.find(selectedSkill.id(), SkillRank.MEDIUM) != null;
             boolean ranked = early || sun || selectedSkill.series() == SkillSeries.RED_DRAGON || selectedSkill instanceof AzureDragonSkill
+                    || selectedSkill.series() == SkillSeries.EARTHQUAKE
                     || selectedSkill.series() == SkillSeries.BALANCE || selectedSkill.series() == SkillSeries.IRON_CHAIN;
             if (ranked) {
                 g.drawString(font, early ? selectedSkill.displayName() : SkillEntryHelper.seriesDisplayName(sun ? SkillSeries.RADIANCE : selectedSkill.series()), x, top + 37, 0xffda8a);

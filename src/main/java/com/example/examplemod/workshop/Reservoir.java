@@ -105,10 +105,10 @@ public final class Reservoir extends BlockEntity {
             if (!(level.getBlockEntity(pos) instanceof Reservoir r)) return InteractionResult.FAIL;
             ItemStack held = p.getItemInHand(hand);
             ItemStack pack = held.isEmpty() ? Jetpack.worn(p) : held;
-            if (pack.is(Workshop.PACK.get())) {
+            if (pack.getItem() instanceof QiContainerItem) {
                 pack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM)
                         .ifPresent(dest -> FluidUtil.tryFluidTransfer(dest, r.tank, 1000, true));
-                Jetpack.status(p, pack);
+                QiContainerItem.status(p, pack);
             } else {
                 if (!held.isEmpty()) FluidUtil.interactWithFluidHandler(p, hand, r.tank);
                 r.status(p);

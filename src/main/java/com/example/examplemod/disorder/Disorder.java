@@ -42,16 +42,23 @@ public final class Disorder {
     public static final RegistryObject<Block> PORTAL=BLOCKS.register("disorder_portal",DomainPortal::new);
     public static final RegistryObject<Block> FLAME=BLOCKS.register("everfire",Everfire::new);
     public static final RegistryObject<Item> STONE=ITEMS.register("blazing_stone",DomainPortal.Igniter::new);
+    public static final RegistryObject<Item> SEISMIC_CORE=ITEMS.register("seismic_core",()->new Item(new Item.Properties()));
+    public static final RegistryObject<Item> SURVEYOR=ITEMS.register("geological_surveyor",GeologicalSurveyor::new);
+    public static final RegistryObject<Item> QUAKE_SCROLL=ITEMS.register("earthquake_scroll",()->
+            new com.example.examplemod.item.SpellScrollItem(QuakeArt.FISSURE.id(),new Item.Properties().stacksTo(16)));
 
     public static void register(IEventBus bus) {
         IslandSite.register();
         WildSite.register();
+        FracturedPort.register();
+        ResonancePress.register(BLOCKS,ITEMS);
         CinderMaze.register(bus,BLOCKS,ITEMS);
         DisorderCombat.register(bus,BLOCKS,ITEMS);
         IslandLife.register(bus,ITEMS);
         IslandGoods.register(bus,BLOCKS,ITEMS);
         IslandMaterials.register(BLOCKS,ITEMS);
         InvertedMerchant.register(bus);
+        Geologist.register(bus);
         GENERATORS.register("islands",()->IslandGenerator.CODEC);
         SOURCES.register("islands",()->IslandBiomes.CODEC);
         GENERATORS.register(bus);

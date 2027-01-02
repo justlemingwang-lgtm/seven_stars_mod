@@ -35,7 +35,7 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
         stack.mulPose(Axis.YP.rotationDegrees(-effect.yaw()));
         new PixelArts(stack, buffers, effect.tickCount, effect.art().duration, effect.beat(), effect.reach()).paint(effect);
         if (switch (effect.art()) {
-            case GOLD, CHOP, DASH, CLAW, SUNBURST, HEX -> false;
+            case GOLD, CHOP, DASH, CLAW, SUNBURST, HEX, FISSURE, FAULT, EARTHQUAKE -> false;
             default -> true;
         }) {
             stack.popPose();
@@ -48,6 +48,7 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
         } else {
             stack.mulPose(Axis.XP.rotationDegrees(effect.pitch()));
             switch (effect.art()) {
+                case FISSURE, FAULT, EARTHQUAKE -> mesh.fracture(effect);
                 case CHOP -> mesh.chop(age, effect.reach());
                 case DASH -> mesh.dash(age, effect.reach());
                 case CLAW -> mesh.claw(age, effect.reach());
@@ -118,6 +119,41 @@ public final class SkillEffectRenderer extends EntityRenderer<SkillEffectEntity>
 
     // Local +Z is the cast direction.
     record Mesh(PoseStack stack, VertexConsumer out) {
+        // Each strip is emitted on contact, at the height sampled by the moving front.
+        void fracture(SkillEffectEntity effect) {
+            boolean large=effect.art()==SkillEffectEntity.Art.EARTHQUAKE;
+            boolean crack=effect.art()==SkillEffectEntity.Art.FISSURE;
+            int seed=effect.beat(),age=effect.tickCount;
+            double f=(age+.5)/effect.art().duration;
+            double fade=min(1,(1-f)*3);
+            int n=(int)ceil(effect.reach()*2);
+            double dx=effect.reach()/n;
+            for(int i=-n;i<n;i++){
+                int hash=Math.floorMod(43*i*i+57*seed+13*i*seed,97);
+                double x=(i+.5)*dx,z=(hash%5-2)*.085;
+                double rise=round(sin(PI*f)*((large?1.5:crack?.18:.84)+hash*(large?.012:.004))*16)/16.;
+                double h=max(.04,rise);
+                // Split banks along a molten, stepped seam, with a cold seam in the uplift.
+                int seam=large?0xffbc46:crack?0xff8534:0x68e6df;
+                box(x,.032,z,dx*.5,.022,.12,seam,fade);
+                if(crack&&hash%3!=0)continue;
+                double side=(hash%2==0?1:-1);
+                stack.pushPose();
+                stack.translate(x,h*.46,z+.23*side);
+                stack.mulPose(Axis.XP.rotationDegrees((float)(side*(9+hash%14))));
+                stack.mulPose(Axis.ZP.rotationDegrees((float)(i*1.4)));
+                double w=dx*.45;
+                box(0,0,0,w,h*.5,.127,hash%3==0?0x584e4b:0x433b40,fade);
+                box(0,h*.46,0,w+.012,.065,.149,hash%2==0?0x99826a:0x736866,fade);
+                box(.025,h*.19,0,w*.74,.035,.138,seam,fade);
+                stack.popPose();
+                if(hash%3==1){
+                    double y=h+sin(PI*f)*(.3+hash*.008);
+                    box(x+f*side*.32,y,z+f*.5,.057,.071,.064,hash%2==0?seam:0xcdb493,fade);
+                }
+            }
+        }
+
         void icicle() {
             for (int i = 0; i < 6; i++) {
                 double w = (6 - i) / 32.0;

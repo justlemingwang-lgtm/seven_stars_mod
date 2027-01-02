@@ -93,6 +93,15 @@ public final class PixelArts {
         double side=beat%2==0?1:-1;
         double open=min(1,f*3);
         switch(e.art()) {
+            case FISSURE, FAULT, EARTHQUAKE -> {
+                boolean big=e.art()==SkillEffectEntity.Art.EARTHQUAKE;
+                int tint=e.art()==SkillEffectEntity.Art.FAULT?0xb7fffa:big?0xffda73:0xff9968;
+                for(int i=0;i<ceil(r);i++){
+                    double x=(2*i+1-ceil(r))*r/ceil(r);
+                    floorMark(CRACK,x,.06,0,1.7,(beat+i)*.67,tint);
+                    if(big)cross(SPARK,x,2.7*sin(PI*f),.12,1-f,i,tint);
+                }
+            }
             case GOLD -> {
                 floorMark(COMPASS,0,.035,0,r*2.7*open,t*.07,WHITE);
                 orbit(STAR,8,r,1.6*f,.54,t*.08,WHITE);

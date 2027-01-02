@@ -10,7 +10,8 @@ public final class CodexIndex {
     public record Entry(Kind kind, String id) {}
     public record Chapter(int stage, String id, String icon, List<Entry> entries) {
         public String unlockKey() {
-            return stage >= 3 ? CodexProgress.AZURE_DRAGON : id;
+            // Legacy stage 3 contains the arena, fight and arts of the Azure Dragon alone.
+            return stage == 3 ? CodexProgress.AZURE_DRAGON : id;
         }
     }
 
@@ -169,6 +170,7 @@ public final class CodexIndex {
                     skill("witchfire"),topic("witchfire_use"))),
             new Chapter(6, "stage6.foundry", "fourfold_armor", List.of(topic("armor_trial"),topic("armor_moves"),
                     topic("armor_storm"),topic("armor_forms"))),
+            new Chapter(6, "stage6.port", "resonance_anvil", List.of(topic("broken_rail"),topic("press"),topic("cargo"))),
             new Chapter(6, "stage6.grove", "disorder_sapling", List.of(topic("grove"),craft("planks_from_disorder_log"),
                     craft("planks_from_stripped_disorder_log"),topic("wetland"),craft("planks_from_driftwood_log"),
                     craft("planks_from_stripped_driftwood_log"),topic("wardrobe"),topic("debris"),

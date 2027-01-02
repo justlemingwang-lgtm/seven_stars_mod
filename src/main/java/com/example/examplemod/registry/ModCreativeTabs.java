@@ -64,6 +64,7 @@ public class ModCreativeTabs {
                 magic_steel_nugget magic_steel magic_steel_block qi_coil
                 mithril_ore deepslate_mithril_ore raw_mithril raw_mithril_block mithril_nugget mithril_ingot mithril_block
                 disorder_debris disorder_scrap disorder_log stripped_disorder_log disorder_planks disorder_leaves disorder_sapling
+                resonance_anvil seismic_rubbing seismic_core geological_surveyor earthquake_scroll
                 driftwood_log stripped_driftwood_log driftwood_planks driftwood_leaves driftwood_sapling
                 water_copper level_core balance_seal winch_plan ferry_plan
                 holy_nether_brick dawn_shard clear_oil solar_blank solar_nugget solar_ingot solar_block sun_lens corona_core

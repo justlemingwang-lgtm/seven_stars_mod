@@ -97,7 +97,7 @@ public class SkillManager {
                 }
                 return;
             }
-            if (!SkillTierManager.canAccessTier(data, skill.tier())) {
+            if (!(skill instanceof QuakeArt) && !SkillTierManager.canAccessTier(data, skill.tier())) {
                 player.displayClientMessage(Component.translatable(skill.tier()==5?"message.sevenstars.need_chain":"message.sevenstars.need_unlock_all_basic"), true);
                 return;
             }
@@ -120,7 +120,8 @@ public class SkillManager {
                 player.displayClientMessage(Component.translatable("message.sevenstars.skill_already_unlocked"), true);
                 return;
             }
-            if (skill.series() != SkillSeries.AZURE_DRAGON && !SkillTierManager.canAccessTier(data, skill.tier())) {
+            if (skill instanceof QuakeArt && !scrollStack.is(Disorder.QUAKE_SCROLL.get())) return;
+            if (skill.series() != SkillSeries.AZURE_DRAGON && !(skill instanceof QuakeArt) && !SkillTierManager.canAccessTier(data, skill.tier())) {
                 player.displayClientMessage(Component.translatable(skill.tier()==5?"message.sevenstars.need_chain":"message.sevenstars.need_unlock_all_basic"), true);
                 return;
             }
@@ -287,7 +288,7 @@ public class SkillManager {
             player.displayClientMessage(Component.translatable("message.sevenstars.skill_cooldown"), true);
             return;
         }
-        if (Witchfire.busy(player) || com.example.examplemod.ember.RedArt.busy(player) || EarlyArt.busy(player) || SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
+        if (QuakeArt.busy(player) || Witchfire.busy(player) || com.example.examplemod.ember.RedArt.busy(player) || EarlyArt.busy(player) || SunArt.busy(player) || BowlItem.isChanting(player) || CastStateManager.isCasting(player) || AzureEchoEntity.busy(player) || player.hasEffect(ModEffects.TREMBLING.get())) {
             player.displayClientMessage(Component.translatable("message.sevenstars.cannot_cast_now"), true);
             return;
         }

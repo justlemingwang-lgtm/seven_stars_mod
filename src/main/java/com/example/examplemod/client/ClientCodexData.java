@@ -1,5 +1,7 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.codex.CodexProgress;
+
 import java.util.Set;
 
 public final class ClientCodexData {
@@ -17,7 +19,7 @@ public final class ClientCodexData {
         return unlocked.stream().filter(k->k.startsWith(prefix)).map(k->k.substring(prefix.length())).findFirst().orElse("");
     }
 
-    public static boolean isUnlocked(String chapterId) {
-        return unlocked.contains(chapterId);
+    public static boolean canReadPath(String pathId) {
+        return CodexProgress.canReadPath(pathId, unlocked);
     }
 }

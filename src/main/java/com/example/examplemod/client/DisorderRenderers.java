@@ -23,6 +23,7 @@ final class DisorderRenderers {
         event.registerEntityRenderer(DisorderCombat.ECHO.get(),Armor::new);
         event.registerEntityRenderer(DisorderCombat.RIFT.get(),Spell::new);
         event.registerEntityRenderer(InvertedMerchant.TYPE.get(),Merchant::new);
+        event.registerEntityRenderer(Geologist.TYPE.get(),GeologistRenderer::new);
     }
     private static final class Merchant extends MobRenderer<InvertedMerchant,VillagerModel<InvertedMerchant>> {
         private static final ResourceLocation BASE=ResourceLocation.fromNamespaceAndPath("minecraft","textures/entity/villager/villager.png");

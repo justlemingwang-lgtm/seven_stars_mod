@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "sevenstars:item/seven_stars_codex"
+    "layer0": "minecraft:item/writable_book",
+    "layer1": "sevenstars:item/seven_stars_codex"
   }
 }

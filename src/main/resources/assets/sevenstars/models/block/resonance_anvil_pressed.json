@@ -1,0 +1,7 @@
+{
+  "parent": "sevenstars:block/resonance_anvil",
+  "textures": {
+    "sheet": "minecraft:block/chiseled_polished_blackstone",
+    "signal": "minecraft:block/ochre_froglight_side"
+  }
+}

@@ -102,6 +102,17 @@ final class ArmorFormation {
         return n;
     }
     boolean present(){return !closed&&!pieces[0].isRemoved();}
+    Warform conductor(){return pieces[0];}
+    void cancelSpecials(){
+        bellUntil=0;
+        relay=4;
+        if(active>=0&&pieces[active].move()!=CLOSE){
+            pieces[active].begin(REST);
+            active=-1;
+            rest=10;
+        }
+        protect();
+    }
     void watch(ServerPlayer p,boolean watching){
         for(int i=1;i<4;i++){
             if(pieces[i]==null)continue;
@@ -201,6 +212,16 @@ final class ArmorFormation {
     }
 
     private void choose(LivingEntity target){
+        if(conductor().sealed()){
+            for(int i=0;i<4;i++){
+                int index=(cursor+i)%4;
+                if(pieces[index].move()!=REST)continue;
+                cursor=(cursor+i+1)%ORDER.length;
+                start(index,CLOSE,target);
+                return;
+            }
+            return;
+        }
         for(int count=0;count<=ORDER.length;count++){
             while(relay<4){
                 int i=relay++;

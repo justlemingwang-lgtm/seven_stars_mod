@@ -58,11 +58,17 @@ public class CodexCheck {
         var level = test.getLevel();
         var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "CodexCheck"));
         var initial = CodexProgress.getUnlocked(player);
+        for (String path : Set.of("bowl", "chain", "balance", "level", "red", "radiance",
+                "threshold", "witch", "armor", "quake", "after")) {
+            test.assertTrue(CodexProgress.canReadPath(path, Set.of()) && CodexProgress.canReadPath(path, initial),
+                    "Journal entry hidden before scale discovery: " + path);
+        }
+        test.assertTrue(!CodexProgress.canReadPath("azure", initial), "Azure entry revealed too early");
         Set<CodexIndex.Entry> entries = new HashSet<>();
         Set<String> chapters = new HashSet<>();
         for (var chapter : CodexIndex.CHAPTERS) {
             test.assertTrue(chapters.add(chapter.id()) && !chapter.entries().isEmpty(), chapter.id());
-            test.assertTrue(initial.contains(chapter.unlockKey()) == (chapter.stage() < 3), chapter.id());
+            test.assertTrue(initial.contains(chapter.unlockKey()) == (chapter.stage() != 3), chapter.id());
             test.assertTrue(ForgeRegistries.ITEMS.containsKey(key(chapter.icon())), chapter.icon());
             for (var entry : chapter.entries()) {
                 test.assertTrue(entries.add(entry), "Duplicate " + entry);
@@ -91,8 +97,9 @@ public class CodexCheck {
         }
         CodexProgress.unlock(player, CodexProgress.AZURE_DRAGON);
         var all = CodexProgress.getUnlocked(player);
-        test.assertTrue(CodexIndex.CHAPTERS.stream().allMatch(c -> all.contains(c.unlockKey())),
-                "The original discovery flag should reveal all late chapters");
+        test.assertTrue(CodexProgress.canReadPath("azure", all)
+                && CodexIndex.CHAPTERS.stream().allMatch(c -> all.contains(c.unlockKey()))
+                && all.size() == initial.size() + 1, "Scale discovery should only add the Azure entry");
         test.succeed();
     }
 

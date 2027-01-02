@@ -212,6 +212,15 @@ public class Config
                     value -> value instanceof String id && id.contains(":") && ResourceLocation.tryParse(id) != null);
     public static volatile Set<ResourceLocation> ironChainBlacklist = Set.of();
 
+    private static final List<String> DEFAULT_SURVEY_ORES = List.of(
+            "minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:ancient_debris");
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> SURVEY_ORES = BUILDER
+            .comment("Block IDs reported by the geological surveyor in the current chunk. Add modded ores here.")
+            .defineListAllowEmpty("exploration.surveyOreWhitelist", DEFAULT_SURVEY_ORES,
+                    value -> value instanceof String id && id.contains(":") && ResourceLocation.tryParse(id) != null);
+    public static volatile Set<ResourceLocation> surveyOreWhitelist = DEFAULT_SURVEY_ORES.stream()
+            .map(ResourceLocation::tryParse).collect(Collectors.toUnmodifiableSet());
+
     public static final ForgeConfigSpec.DoubleValue HUNT_CHANCE = BUILDER
             .comment("Per eligible player per tick. Carrying a complete horn doubles it. Zero disables hunts.")
             .defineInRange("hunt.chance", 1.0 / 72000, 0.0, 1.0);
@@ -373,6 +382,8 @@ public class Config
             return;
         }
 
+        surveyOreWhitelist = SURVEY_ORES.get().stream().map(ResourceLocation::tryParse)
+                .collect(Collectors.toUnmodifiableSet());
         ironChainBlacklist = CHAIN_BLACKLIST.get().stream().map(ResourceLocation::tryParse)
                 .collect(Collectors.toUnmodifiableSet());
         logDirtBlock = LOG_DIRT_BLOCK.get();

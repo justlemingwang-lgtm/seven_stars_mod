@@ -34,7 +34,8 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
         RAY(8), SUN(18), SUN_WIND(6), AIM(5), FIST(11), PARRY(12), SCALE(13), BREAK(7), BOWL(15),
         ECHO(14), REAP(11), WARNING(3), CHAIN_CUT(7), CHAIN_FIRE(12), MIRAGE(14),
         WISP(10), RUSH(5), FOCUS(8), STONE_CHIPS(6),
-        CINDER(10), MAW(10), SCORCH(14), RING(24), POUNCE(12), EMBER_MARK(8), RED_SLAM(15), JAWS(9), EMBER_QUILL(3);
+        CINDER(10), MAW(10), SCORCH(14), RING(24), POUNCE(12), EMBER_MARK(8), RED_SLAM(15), JAWS(9), EMBER_QUILL(3),
+        FISSURE(7), FAULT(12), EARTHQUAKE(14);
         public final int duration;
         Art(int duration) { this.duration = duration; }
     }
@@ -64,6 +65,10 @@ public final class SkillEffectEntity extends Entity implements IEntityAdditional
 
     public static void at(Level level, Art art, Vec3 point, double reach, int beat) {
         show(level, art, point, reach, 0, 0, beat, null);
+    }
+
+    public static void groundWave(Level level, Art art, Vec3 point, double width, float yaw, int step) {
+        show(level, art, point, width, yaw, 0, step, null);
     }
 
     private static void show(Level level, Art art, Vec3 point, double reach, float yaw, float pitch, int beat, LivingEntity source) {

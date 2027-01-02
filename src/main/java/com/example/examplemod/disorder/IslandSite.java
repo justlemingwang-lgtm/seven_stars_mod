@@ -64,6 +64,7 @@ public final class IslandSite extends Structure {
         return SURVEYS.asMap().computeIfAbsent(island,IslandSite::choose);
     }
     static boolean reserved(Island island,int x,int z){
+        if(island.kind==Kind.SHARDS)return FracturedPort.survey(island).filter(s->s.reserved(x,z)).isPresent();
         if(WildSite.reserved(island,x,z))return true;
         return survey(island).filter(site->Math.abs(site.origin.getX()-x)<=66&&Math.abs(site.origin.getZ()-z)<=66).isPresent();
     }

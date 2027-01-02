@@ -84,7 +84,13 @@ public final class Fieldwork {
     }
 
     public static boolean mine(ServerPlayer p) {
-        if (mining(p) || !(p.pick(6, 1, false) instanceof BlockHitResult hit)
+        if (mining(p)) return false;
+        // Resolve debris before the block ray. A second cast at the survivor must not cut out the floor.
+        var eye = p.getEyePosition();
+        if (SkillEffectEntity.trace(p, eye, eye.add(p.getLookAngle().scale(6)), .23) instanceof EntityHitResult target
+                && target.getEntity() instanceof com.example.examplemod.disorder.Geologist survivor)
+            return survivor.clearRubble(p);
+        if (!(p.pick(6, 1, false) instanceof BlockHitResult hit)
                 || hit.getType() != HitResult.Type.BLOCK) return false;
         var level = p.serverLevel();
         var center = hit.getBlockPos();

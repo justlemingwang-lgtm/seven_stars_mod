@@ -1,0 +1,7 @@
+{
+  "parent": "sevenstars:block/resonance_anvil",
+  "textures": {
+    "sheet": "minecraft:block/quartz_block_top",
+    "signal": "minecraft:block/white_concrete"
+  }
+}

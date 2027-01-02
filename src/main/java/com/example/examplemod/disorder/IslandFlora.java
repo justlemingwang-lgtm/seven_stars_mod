@@ -20,6 +20,7 @@ final class IslandFlora {
         var town=structures&&region.kind()==Kind.CANYON?IslandSite.survey(region.islands().get(0)).orElse(null):null;
         var shrine=structures&&region.kind()==Kind.FIRE?WildSite.survey(region.islands().get(0)).orElse(null):null;
         var foundry=structures&&region.kind()==Kind.RAIN?WildSite.survey(region.islands().get(0)).orElse(null):null;
+        var port=structures&&region.kind()==Kind.SHARDS?FracturedPort.survey(region.islands().get(0)).orElse(null):null;
         var p=new BlockPos.MutableBlockPos();
         for (int x=cp.getMinBlockX(); x<=cp.getMaxBlockX(); x++) {
             for (int z=cp.getMinBlockZ(); z<=cp.getMaxBlockZ(); z++) {
@@ -60,6 +61,7 @@ final class IslandFlora {
                 int x=a*5+1+(int)((h>>>9)%3), z=b*5+1+(int)((h>>>12)%3);
                 Column c=region.column(x,z);
                 if (c==null) continue;
+                if(port!=null&&port.reserved(x,z))continue;
                 boolean gorge=c.biome()==Kind.CANYON;
                 // Cull the whole tree by its root, also when reproducing its crown across a seam.
                 if(c.biome()==Kind.WETLAND){

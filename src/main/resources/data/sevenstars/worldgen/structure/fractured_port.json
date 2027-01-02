@@ -1,0 +1,6 @@
+{
+  "type": "sevenstars:fractured_port",
+  "biomes": ["sevenstars:shattered_isles"],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

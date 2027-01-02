@@ -1,0 +1,10 @@
+{
+  "structures": [{"structure": "sevenstars:fractured_port", "weight": 1}],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "locate_offset": [8, 0, 8],
+    "spacing": 3,
+    "separation": 2,
+    "salt": 17084267
+  }
+}

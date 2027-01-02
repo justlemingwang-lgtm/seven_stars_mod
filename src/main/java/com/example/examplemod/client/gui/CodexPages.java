@@ -2,18 +2,15 @@ package com.example.examplemod.client.gui;
 
 import com.example.examplemod.client.ClientCodexData;
 import com.example.examplemod.client.SkillKeyMappings;
-import com.example.examplemod.codex.CodexIndex;
-import com.example.examplemod.codex.CodexIndex.Chapter;
-import com.example.examplemod.codex.CodexIndex.Entry;
 import com.example.examplemod.skill.Skill;
 import com.example.examplemod.skill.SkillRegistry;
 import com.example.examplemod.skill.SpellScrollRecipes;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
@@ -22,33 +19,43 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.math.BigDecimal;
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 final class CodexPages {
-    static final int LINE = 11;
+    static final int LINE = 13;
     static final int GRID = 61;
     static final int STRIP = 25;
 
-    record Diagram(List<ItemStack> cells, int columns, ItemStack result) {
+    record Material(String label,String target) {}
+    record Diagram(List<ItemStack> cells, int columns, ItemStack result, List<Material> legend) {
+        Diagram(List<ItemStack> cells, int columns, ItemStack result) {
+            this(cells,columns,result,List.of());
+        }
         int height() { return cells.size() > columns ? GRID : STRIP; }
     }
+    static int lineHeight(FormattedCharSequence line) {
+        return line==FormattedCharSequence.EMPTY ? 4 : LINE;
+    }
 
-    record Page(String topic, String heading, String subheading, List<FormattedCharSequence> lines, Diagram diagram,
-                String searchable, boolean continuation) {}
-    record Section(String stage, String title, ItemStack icon, boolean locked, List<Page> pages) {}
+    record Page(int part, String topic, String heading, String subheading, List<FormattedCharSequence> lines, Diagram diagram,
+                boolean continuation) {}
+    private final CodexLibrary library;
+    private int part;
+    private String self;
 
     private final Font font;
     private final ClientLevel level;
     private final int width;
     private final int height;
 
-    CodexPages(Font font, ClientLevel level, int width, int height) {
+    CodexPages(Font font, ClientLevel level, int width, int height, CodexLibrary library) {
+        this.library = library;
         this.font = font;
         this.level = level;
         this.width = width;
@@ -63,33 +70,26 @@ final class CodexPages {
         return ResourceLocation.fromNamespaceAndPath("sevenstars", path);
     }
 
-    List<Section> build() {
-        List<Section> sections = new ArrayList<>();
-        boolean sealed = false;
-        for (Chapter chapter : CodexIndex.CHAPTERS) {
-            boolean locked = !ClientCodexData.isUnlocked(chapter.unlockKey());
-            // All dragon and relic entries share the original scale discovery flag.
-            if (locked && sealed) continue;
-            List<Page> pages = new ArrayList<>();
-            if (locked) {
-                sealed = true;
-                add(pages, tr("locked"), "", tr("locked.body"), null);
-            } else {
-                for (Entry entry : chapter.entries()) {
-                    switch (entry.kind()) {
-                        case TOPIC -> topic(pages, entry.id());
-                        case SKILL -> skill(pages, entry.id());
-                        case CRAFT -> craft(pages, entry.id());
-                        case WRITE -> write(pages, entry.id());
-                    }
-                }
+    List<Page> build(CodexLibrary.Article article) {
+        self=article.id();
+        List<Page> pages=new ArrayList<>();
+        for(part=0;part<article.leaves().size();part++){
+            String page=article.leaves().get(part);
+            if(page.startsWith("topic:"))topic(pages,page.substring(6));
+            else if(page.startsWith("skill:"))skill(pages,page.substring(6));
+            else if(page.startsWith("write:"))write(pages,page.substring(6));
+            else if(page.startsWith("craft:"))craft(pages,page.substring(6));
+            else if(page.startsWith("layer:")){
+                String[] args=page.substring(6).split("[|]",3);
+                var cells=java.util.Arrays.stream(args[1].split(" ")).map(i->i.equals("-")?ItemStack.EMPTY:CodexLibrary.icon(i)).toList();
+                add(pages,args[0],"",args[2],new Diagram(cells,3,ItemStack.EMPTY));
+            }else{
+                // Journal pages have a title, prose, and an optional quick navigation label.
+                String[] fields=page.split("[|]",3);
+                add(pages,fields[0].equals("图鉴")?article.title():fields[0],"",fields[1],null);
             }
-            Item icon = locked ? Items.IRON_BARS : ForgeRegistries.ITEMS.getValue(key(chapter.icon()));
-            sections.add(new Section(tr("stage" + chapter.stage()),
-                    locked ? tr("locked") : tr("chapter." + chapter.id() + ".title"),
-                    new ItemStack(icon == null ? Items.BOOK : icon), locked, pages));
         }
-        return sections;
+        return pages;
     }
 
     private void topic(List<Page> pages, String id) {
@@ -110,8 +110,7 @@ final class CodexPages {
         };
         if (!route.isEmpty() && !ClientCodexData.visited(route).isEmpty())
             body += "\n\n◆ " + ClientCodexData.visited(route);
-        if (id.equals("collapse")) body += "\n\n" + tr("default");
-        add(pages, content[0], "", body, null, id);
+        add(pages, library.caption(id,content[0]), "", body, null, id);
     }
 
     private static String seconds(int ticks) {
@@ -162,9 +161,9 @@ final class CodexPages {
             diagram(pages, tr("smithing"), new Diagram(slots, 3, smith.getResultItem(level.registryAccess())));
             return;
         }
-        boolean cooking = recipe instanceof AbstractCookingRecipe;
+        boolean cooking = recipe instanceof AbstractCookingRecipe || recipe instanceof net.minecraft.world.item.crafting.StonecutterRecipe;
         String type = recipe instanceof AbstractCookingRecipe furnace ? tr("smelt", seconds(furnace.getCookingTime()))
-                : recipe instanceof ShapedRecipe ? tr("grid") : tr("loose");
+                : cooking ? "切石机" : recipe instanceof ShapedRecipe ? tr("grid") : tr("loose");
         List<ItemStack> grid = new ArrayList<>(Collections.nCopies(cooking ? 1 : 9, ItemStack.EMPTY));
         int stride = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
         for (int i = 0; i < recipe.getIngredients().size(); i++) {
@@ -186,24 +185,86 @@ final class CodexPages {
         for (ItemStack stack : diagram.cells()) {
             if (!stack.isEmpty()) amounts.merge(stack.getHoverName().getString(), stack.getCount(), Integer::sum);
         }
-        String materials = amounts.entrySet().stream().map(e -> tr("materials", e.getKey(), e.getValue()))
-                .collect(Collectors.joining("   "));
+        List<Material> legend=new ArrayList<>();
+        for(var entry:amounts.entrySet()){
+            String label=tr("materials",entry.getKey(),entry.getValue());
+            String target=diagram.cells().stream().filter(s->!s.isEmpty()&&s.getHoverName().getString().equals(entry.getKey()))
+                    .map(CodexLibrary::itemId).findFirst().orElse("");
+            legend.add(new Material(label,"item/"+target));
+        }
+        String materials=String.join("   ",legend.stream().map(Material::label).toList());
+        if(diagram.height()==GRID && legend.size()<=5 && legend.stream().allMatch(m->font.width(m.label())<=width-106)){
+            diagram=new Diagram(diagram.cells(),diagram.columns(),diagram.result(),legend);
+            materials="";
+        }
         add(pages, diagram.result().getHoverName().getString(), type, materials, diagram);
     }
 
-    // Reflow with the current font, language and GUI scale rather than dropping overflow.
+    // The vanilla splitter prefers spaces even in CJK text, leaving long gaps after a number.
+    // Use legal line breaks for punctuation, but measure each line with the active resource pack.
+    private List<FormattedCharSequence> wrap(String text) {
+        var links=library.links(text,self);
+        var breaks=BreakIterator.getLineInstance(Locale.CHINESE);
+        breaks.setText(text);
+        List<FormattedCharSequence> lines=new ArrayList<>();
+        int start=0;
+        while(start<text.length()){
+            int stop=text.indexOf('\n',start);
+            if(stop<0)stop=text.length();
+            int end=start+font.getSplitter().plainIndexAtWidth(text.substring(start,stop),width,Style.EMPTY);
+            if(end<stop){
+                if(end==start)end=text.offsetByCodePoints(start,1);
+                int cut=breaks.preceding(end+1);
+                if(cut>start)end=cut;
+                for(var link:links){
+                    if(link.start()>start&&link.start()<end&&link.end()>end&&breaks.isBoundary(link.start()))
+                        end=link.start();
+                }
+            }
+            var line=Component.empty();
+            int cursor=start;
+            for(var link:links){
+                if(link.start()>=end)break;
+                if(link.end()<=start)continue;
+                if(cursor<link.start())line.append(text.substring(cursor,link.start()));
+                cursor=Math.min(end,link.end());
+                line.append(Component.literal(text.substring(Math.max(start,link.start()),cursor))
+                        .withStyle(s->s.withColor(CodexLibrary.LINK).withInsertion(link.id())));
+            }
+            if(cursor<end)line.append(text.substring(cursor,end));
+            lines.add(end==start?FormattedCharSequence.EMPTY:line.getVisualOrderText());
+            start=end==stop?stop+1:end;
+            while(start<text.length()&&text.charAt(start)==' ')start++;
+        }
+        return lines;
+    }
+
     private void add(List<Page> pages, String heading, String subheading, String body, Diagram diagram) {
         add(pages, heading, subheading, body, diagram, "");
     }
 
     private void add(List<Page> pages, String heading, String subheading, String body, Diagram diagram, String topic) {
-        List<FormattedCharSequence> lines = font.split(Component.literal(body), width);
-        String searchable = (heading + " " + subheading + " " + body).toLowerCase(Locale.ROOT);
-        int room = height - (subheading.isEmpty() ? 0 : 15) - (diagram == null ? 0 : diagram.height());
-        int capacity = Math.max(1, room / LINE);
-        for (int first = 0; first < Math.max(1, lines.size()); first += capacity) {
-            pages.add(new Page(topic, heading, subheading, lines.subList(first, Math.min(lines.size(), first + capacity)),
-                    diagram, searchable, first > 0));
-        }
+        List<FormattedCharSequence> lines = wrap(body);
+        int first=0;
+        do {
+            int room = height - (subheading.isEmpty() || diagram != null && height < GRID+15+LINE ? 0 : 15)
+                    - (diagram == null ? 0 : diagram.height());
+            int end=first;
+            while(end<lines.size() && room>=lineHeight(lines.get(end)))room-=lineHeight(lines.get(end++));
+            if(end==first && first<lines.size())end++;
+            if(diagram==null && end<lines.size() && end-first>=3){
+                // Keep a paragraph together when only its last line would spill to the next page.
+                if(lines.size()==end+1) {
+                    int cut=end-1;
+                    while(cut>first+1 && lines.get(cut)!=FormattedCharSequence.EMPTY)cut--;
+                    end=lines.get(cut)==FormattedCharSequence.EMPTY?cut:end-1;
+                }
+                if(end-first>=3&&lines.get(end-2)==FormattedCharSequence.EMPTY)end--;
+            }
+            pages.add(new Page(part,topic,heading,subheading,lines.subList(first,end),diagram,first>0));
+            first=end;
+            while(first<lines.size() && lines.get(first)==FormattedCharSequence.EMPTY)first++;
+            diagram=null;
+        } while(first<lines.size());
     }
 }

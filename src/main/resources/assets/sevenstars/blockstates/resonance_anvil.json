@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "sheet=0": {
+      "model": "sevenstars:block/resonance_anvil"
+    },
+    "sheet=1": {
+      "model": "sevenstars:block/resonance_anvil_loaded"
+    },
+    "sheet=2": {
+      "model": "sevenstars:block/resonance_anvil_pressed"
+    }
+  }
+}

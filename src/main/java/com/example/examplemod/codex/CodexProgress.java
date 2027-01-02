@@ -22,11 +22,16 @@ public final class CodexProgress {
     private static final String UNLOCKED_TAG = "UnlockedChapters";
     private static final String RECEIVED_BOOK_TAG = "ReceivedBook";
     private static final Set<String> DEFAULT_CHAPTERS = CodexIndex.CHAPTERS.stream()
-            .filter(chapter -> chapter.stage() < 3)
-            .map(CodexIndex.Chapter::id)
+            .map(CodexIndex.Chapter::unlockKey)
+            .filter(key -> !AZURE_DRAGON.equals(key))
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     private CodexProgress() {
+    }
+
+    /** The scale reveals one journal entry. The surrounding volumes are reading order only. */
+    public static boolean canReadPath(String pathId, Set<String> unlocked) {
+        return !"azure".equals(pathId) || unlocked.contains(AZURE_DRAGON);
     }
 
     public static Set<String> getUnlocked(ServerPlayer player) {
