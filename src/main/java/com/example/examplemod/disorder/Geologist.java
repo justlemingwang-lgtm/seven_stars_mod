@@ -3,6 +3,7 @@ package com.example.examplemod.disorder;
 import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.EarlyArt;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
@@ -62,7 +63,17 @@ public final class Geologist extends WanderingTrader implements VillagerDataHold
     @Override public boolean shouldShowName(){return !rescued()||super.shouldShowName();}
 
     public boolean clearRubble(ServerPlayer player){
-        if(!trapped()||!QiManager.consumeQi(player,EarlyArt.MINE.qiCost()))return false;
+        if(!trapped()||player.isSpectator()||!player.mayBuild())return false;
+        var level=player.serverLevel();
+        var feet=blockPosition();
+        var debris=BlockPos.betweenClosedStream(feet.offset(-2,0,-2),feet.offset(2,1,2))
+                .filter(p->p.distManhattan(feet)<=3&&level.getBlockState(p).is(Disorder.RUBBLE.get()))
+                .map(BlockPos::immutable).toList();
+        // Check the entire apron first. Never mine a support block or a player's replacement.
+        for(var pos:debris)if(!level.mayInteract(player,pos)||net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(
+                level,player.gameMode.getGameModeForPlayer(),player,pos)<0)return false;
+        if(!QiManager.consumeQi(player,EarlyArt.MINE.qiCost()))return false;
+        for(var pos:debris)if(level.getBlockState(pos).is(Disorder.RUBBLE.get()))level.destroyBlock(pos,false,player);
         entityData.set(RESCUE,INJURED);
         setHealth(getMaxHealth()*.35F);
         SkillEffectEntity.spawn(player,SkillEffectEntity.Art.MINE,player.position(),6);

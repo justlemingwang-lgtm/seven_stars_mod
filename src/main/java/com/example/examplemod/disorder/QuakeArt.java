@@ -114,7 +114,8 @@ public enum QuakeArt implements Skill {
                 last=null;return false;
             }
             var hit=SkillEffectEntity.blockHit(player,next.add(0,1.1,0),next.add(0,-1.45,0));
-            if(hit.getType()!=HitResult.Type.BLOCK||hit.getDirection()!=net.minecraft.core.Direction.UP){
+            if(hit.getType()!=HitResult.Type.BLOCK||hit.isInside()||hit.getDirection()!=net.minecraft.core.Direction.UP
+                    ||hit.getLocation().y>last.y+1.001){
                 last=null;return false;
             }
             last=hit.getLocation();

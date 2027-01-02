@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "low=true": [
+      {
+        "model": "sevenstars:block/survey_scree",
+        "y": 0
+      },
+      {
+        "model": "sevenstars:block/survey_scree",
+        "y": 90
+      },
+      {
+        "model": "sevenstars:block/survey_scree",
+        "y": 180
+      },
+      {
+        "model": "sevenstars:block/survey_scree",
+        "y": 270
+      }
+    ],
+    "low=false": [
+      {
+        "model": "sevenstars:block/survey_rubble",
+        "y": 0
+      },
+      {
+        "model": "sevenstars:block/survey_rubble",
+        "y": 90
+      },
+      {
+        "model": "sevenstars:block/survey_rubble",
+        "y": 180
+      },
+      {
+        "model": "sevenstars:block/survey_rubble",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "sevenstars:seismic_core" },
+    { "item": "sevenstars:seismic_rubbing" }
+  ],
+  "result": { "item": "sevenstars:earthquake_scroll" }
+}

@@ -25,7 +25,8 @@ final class GeologistRenderer extends MobRenderer<Geologist,VillagerModel<Geolog
     @Override public ResourceLocation getTextureLocation(Geologist mob){return BASE;}
     @Override protected void scale(Geologist mob,PoseStack pose,float partial){
         pose.scale(.91F,.91F,.91F);
-        if(mob.trapped())pose.translate(0,-.33,0);
+        if(mob.trapped())pose.translate(0,.38,0);
+        getModel().root().getChild("arms").visible=!mob.trapped();
     }
     private static final class FieldGear extends RenderLayer<Geologist,VillagerModel<Geologist>> {
         private final BlockRenderDispatcher blocks;
@@ -43,7 +44,7 @@ final class GeologistRenderer extends MobRenderer<Geologist,VillagerModel<Geolog
             pose.popPose();
             kit.part(SPRUCE_PLANKS,0,6,4,8,9,3,0);
             kit.part(STRIPPED_BIRCH_LOG,0,2,5,10,2,2.6,0);
-            if(!mob.rescued()){
+            if(!mob.rescued()&&!mob.trapped()){
                 pose.pushPose();
                 getParentModel().root().getChild("arms").translateAndRotate(pose);
                 kit.part(WHITE_WOOL,3,4,0,7,4.4,4.45,0);
@@ -53,14 +54,19 @@ final class GeologistRenderer extends MobRenderer<Geologist,VillagerModel<Geolog
                 kit.part(WHITE_WOOL,-.3,3,-5.45,1.35,9,.8,-39);
             }
             if(!mob.trapped())return;
-            // Local coordinates follow the lowered body. Leave a clear window around the face.
+            // One arm reaches over the buried beam, lit by the lamp on the survivor's helmet.
+            kit.part(TERRACOTTA,-6,-1,-3,3.6,7,3.6,-16);
+            kit.part(WHITE_WOOL,-6.5,-2.6,-3,4,2,4,-16);
+            kit.part(BROWN_WOOL,-7.5,-5.4,-3,4,3.8,4,-19);
+            kit.part(SPRUCE_PLANKS,-7.9,-6.7,-3,4.1,1.4,4.1,-19);
+            kit.part(WHITE_WOOL,4,4,-4,6,3.7,4,12);
             kit.part(CRACKED_STONE_BRICKS,-6,12,0,10,11,12,-13);
             kit.part(TUFF,6,13,2,9,10,12,11);
             kit.part(ANDESITE,1,13,-6,12,8,7,5);
             kit.part(COBBLESTONE,-6,6,-5,6,5,7,18);
             kit.part(STONE_BRICKS,6,8,-6,7,5,6,-24);
             kit.part(TUFF,-3,9,-9,5,3.5,5,6);
-            kit.part(STRIPPED_DARK_OAK_LOG,-1,8,5,22,3,4,27);
+            kit.part(STRIPPED_DARK_OAK_LOG,0,6,-5,20,3,4,17);
             kit.part(CRACKED_STONE_BRICKS,7,3,1,6,6,7,-15);
         }
     }

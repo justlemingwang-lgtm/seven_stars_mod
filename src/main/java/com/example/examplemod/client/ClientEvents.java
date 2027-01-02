@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.workshop.Fieldwork;
 import com.example.examplemod.network.CastSkillPacket;
 import com.example.examplemod.network.CastDefensePacket;
 import com.example.examplemod.network.ModNetwork;
@@ -121,7 +122,7 @@ public class ClientEvents {
             } else {
                 var rank = ClientSelectedSkillData.getSelectedRank();
                 ModNetwork.CHANNEL.sendToServer(new CastSkillPacket(selectedSlot, rank));
-                repeatMiningSlot = miningSelected(selectedSlot) ? selectedSlot : -1;
+                repeatMiningSlot = miningSelected(selectedSlot) && Fieldwork.rescueTarget(minecraft.player) == null ? selectedSlot : -1;
                 nextCut = minecraft.player.tickCount + 2;
             }
         }
@@ -136,6 +137,7 @@ public class ClientEvents {
                     && minecraft.player.pick(6, 1, false).getType() == HitResult.Type.BLOCK) {
                 nextCut = minecraft.player.tickCount + 2;
                 ModNetwork.CHANNEL.sendToServer(new CastSkillPacket(repeatMiningSlot, SkillRank.ULTIMATE));
+                if (Fieldwork.rescueTarget(minecraft.player) != null) repeatMiningSlot = -1;
             }
         }
 

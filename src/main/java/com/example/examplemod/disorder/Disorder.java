@@ -41,6 +41,7 @@ public final class Disorder {
     private static final DeferredRegister<Codec<? extends BiomeSource>> SOURCES=DeferredRegister.create(Registries.BIOME_SOURCE,MOD);
     public static final RegistryObject<Block> PORTAL=BLOCKS.register("disorder_portal",DomainPortal::new);
     public static final RegistryObject<Block> FLAME=BLOCKS.register("everfire",Everfire::new);
+    public static final RegistryObject<Block> RUBBLE=BLOCKS.register("survey_rubble",SurveyRubble::new);
     public static final RegistryObject<Item> STONE=ITEMS.register("blazing_stone",DomainPortal.Igniter::new);
     public static final RegistryObject<Item> SEISMIC_CORE=ITEMS.register("seismic_core",()->new Item(new Item.Properties()));
     public static final RegistryObject<Item> SURVEYOR=ITEMS.register("geological_surveyor",GeologicalSurveyor::new);

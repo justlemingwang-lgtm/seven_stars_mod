@@ -1,6 +1,8 @@
 package com.example.examplemod.workshop;
 
 import com.example.examplemod.entity.SkillEffectEntity;
+import com.example.examplemod.disorder.Disorder;
+import com.example.examplemod.disorder.Geologist;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.registry.ModEffects;
@@ -83,13 +85,24 @@ public final class Fieldwork {
         return Math.max(1, (int)Math.round(hardness * 30.0 / speed));
     }
 
-    public static boolean mine(ServerPlayer p) {
-        if (mining(p)) return false;
-        // Resolve debris before the block ray. A second cast at the survivor must not cut out the floor.
+    // Holding the mining key after clearing rubble must not start a second cut through the floor.
+    public static Geologist rescueTarget(net.minecraft.world.entity.player.Player p) {
         var eye = p.getEyePosition();
         if (SkillEffectEntity.trace(p, eye, eye.add(p.getLookAngle().scale(6)), .23) instanceof EntityHitResult target
-                && target.getEntity() instanceof com.example.examplemod.disorder.Geologist survivor)
-            return survivor.clearRubble(p);
+                && target.getEntity() instanceof Geologist survivor) return survivor;
+        if (p.pick(6, 1, false) instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                && p.level().getBlockState(hit.getBlockPos()).is(Disorder.RUBBLE.get())) {
+            var center = hit.getBlockPos();
+            for (var survivor : p.level().getEntitiesOfClass(Geologist.class, new AABB(center).inflate(2), Geologist::trapped))
+                if (survivor.blockPosition().distManhattan(center) <= 3) return survivor;
+        }
+        return null;
+    }
+
+    public static boolean mine(ServerPlayer p) {
+        if (mining(p)) return false;
+        var survivor = rescueTarget(p);
+        if (survivor != null) return survivor.clearRubble(p);
         if (!(p.pick(6, 1, false) instanceof BlockHitResult hit)
                 || hit.getType() != HitResult.Type.BLOCK) return false;
         var level = p.serverLevel();

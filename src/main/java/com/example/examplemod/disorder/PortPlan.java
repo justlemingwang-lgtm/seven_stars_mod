@@ -56,54 +56,81 @@ final class PortPlan extends SitePlan {
                 else if(wear(x,z)>3)put(x,h+1,z,DARK_OAK_FENCE);
             }
         }
-        fill(c-8,h+1,c-6,17,10,13,AIR);
-        fill(c-7,h,c-5,15,1,11,WOOD);
-        for(int x=-8;x<=8;x++)for(int z=-6;z<=6;z++){
-            int k=wear(x,z);
-            boolean door=z==5&&abs(x)<=1;
-            if(abs(x)==7&&abs(z)<=5||abs(z)==5&&abs(x)<7){
-                boolean beam=abs(x)==7&&z%5==0||abs(z)==5&&abs(x)==2;
-                int top=x-z>2?1+k%3:6;
-                for(int y=1;y<=top;y++){
-                    if(door&&y<5)continue;
-                    Block b=beam?TIMBER:y==6?ROOF_TRIM:y==1?RIB:masonry(x,y,z);
-                    if(!beam&&y>=3&&y<=4&&k>2)b=LIGHT_BLUE_STAINED_GLASS_PANE;
-                    put(c+x,h+y,c+z,b);
-                }
-            }
-            if(x-z<=2&&k!=0){
-                int rise=3-abs(z)/2;
-                put(c+x,h+6+rise,c+z,abs(z)==6||z==0?ROOF_TRIM:ROOF);
-                if(x%5==0)put(c+x,h+5+rise,c+z,TIMBER);
-            }
+        // A retaining wall has sheared off below the survey derrick. The fan widens
+        // down to the flag. All four sides of the old drafting room are open to the sky.
+        fill(c-9,h+1,c-8,19,15,15,AIR);
+        for(int x=-8;x<=8;x++)for(int z=-7;z<=5;z++){
+            int k=wear(x+1,z);
+            put(c+x,h,c+z,k<4?GRAVEL:k<6?ROOTED_DIRT:k<9?COARSE_DIRT:masonry(x,h,z));
+            if(k<4)put(c+x,h-1,c+z,TUFF);
         }
-        // Broken truss, core samples and a lit doorway framing the trapped surveyor.
-        fill(c-7,h+5,c,6,1,1,TIMBER);
-        hanging(c-3,h+4,c);
-        fill(c-2,h+5,c+5,5,1,1,ROOF_TRIM);
-        put(c,h+5,c+5,STRIPE);
-        hanging(c,h+4,c+5);
-        for(int x=0;x<=7;x++)for(int z=-5;z<=1;z++){
-            int k=wear(c+x,c+z);
-            if(x-z<3||k<3)continue;
-            post(c+x,h+1,c+z,1+k%3,k<9?TUFF:CRACKED_STONE_BRICKS);
-            if(k%2==0)slab(c+x,h+2+k%3,c+z,STONE_BRICK_SLAB,false);
+        for(int x=-8;x<=8;x++){
+            int rise=max(1,(x<-1?6-abs(x+6):10-abs(x-5))+wear(x,37)%3-1);
+            for(int y=1;y<=rise;y++){
+                put(c+x,h+y,c-7,y%5==0?CRACKED_DEEPSLATE_BRICKS:masonry(x,y,c));
+                if(y<rise-1)put(c+x,h+y,c-8,masonry(x,y,c+1));
+            }
+            if(x%4==0){
+                post(c+x,h+1,c-6,rise,BRICK);
+                put(c+x,h+rise,c-6,STRIPE);
+                post(c+x,h+rise+1,c-6,1+wear(x,7)%2,IRON_BARS);
+            }else if(wear(x,27)<11)slab(c+x,h+rise+1,c-7,STONE_BRICK_SLAB,false);
         }
-        for(int i=0;i<6;i++)put(c+1+i,h+1+i/2,c+1-i,TIMBER.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.X));
-        put(c-1,h+1,c-1,COBBLESTONE);
-        slab(c-1,h+1,c,ANDESITE_SLAB,false);
+        // Two teeth of the broken arch and a snapped lifting jib still rooted in the tall pier.
+        for(int z=-6;z<=-2;z++)post(c-8,h+1,c+z,-z+wear(z,8)%2,CRACKED_STONE_BRICKS);
+        post(c-7,h+1,c-4,5,RIB);
+        stair(c-6,h+5,c-4,STONE_BRICK_STAIRS,WEST,true);
+        fill(c-7,h+6,c-4,3,1,1,BRICK);
+        post(c+6,h+1,c-5,12,RIB);
+        post(c+7,h+1,c-5,11,TIMBER);
+        for(int x=0;x<=7;x++){
+            put(c+x,h+11,c-4,x%3==0?STRIPE:RIB);
+            if(x>=3)put(c+x,h+12,c-4,x%2==0?DARK_OAK_FENCE:IRON_BARS);
+            if(x>=4)put(c+x,h+5+x,c-4,TIMBER);
+        }
+        post(c+1,h+7,c-4,4,CHAIN);
+        put(c+1,h+6,c-4,CHISELED_POLISHED_BLACKSTONE);
+        post(c+4,h+9,c-4,2,CHAIN);
+        hanging(c+4,h+8,c-4);
+        for(int x=-8;x<=8;x++)for(int z=-6;z<=5;z++){
+            int k=wear(z,x+19);
+            int depth=(int)Math.floor(6.4-abs(x-2)*.54-(z+6)*.67+(k-8)*.115);
+            if(abs(x)<=1&&z>=-1||depth<0||x>=5&&z<=-4||x<=-7&&z<=-2)continue;
+            for(int y=1;y<=depth;y++){
+                int tone=wear(x+y,z-y);
+                put(c+x,h+y,c+z,tone<4?COBBLESTONE:tone<9?TUFF:tone<12?CRACKED_STONE_BRICKS:ANDESITE);
+            }
+            int top=h+depth+1;
+            if(k%4==1)stair(c+x,top,c+z,COBBLESTONE_STAIRS,x<1?EAST:NORTH,false);
+            else if(k%4==2)slab(c+x,top,c+z,k>9?WARPED_SLAB:ANDESITE_SLAB,false);
+            else if(k%4==3)put(c+x,top,c+z,k==15?ROOF_TRIM:COBBLESTONE_WALL);
+        }
+        // The two halves of a shattered beam point at the pocket in the landslide.
+        for(int i=0;i<6;i++){
+            put(c+2+i,h+2+i/2,c+1-i,TIMBER.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.X));
+            put(c-2-i,h+1+i/2,c-i,TIMBER.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.Z));
+            if(i%2==0)put(c+2+i,h+1+i/2,c+1-i,CRACKED_STONE_BRICKS);
+        }
+        var loose=Disorder.RUBBLE.get().defaultBlockState();
+        var low=loose.setValue(SurveyRubble.LOW,true);
+        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+            if(dx==0&&dz==0)continue;
+            put(c+dx,h+1,c+dz,loose);
+            if(dz<0||dx==1&&dz==0)put(c+dx,h+2,c+dz,low);
+        }
+        for(int dx=-1;dx<=1;dx++)put(c+dx,h+1,c+2,low);
+        for(int s:BOTH)put(c+2*s,h+1,c+1,low);
         put(c-5,h+1,c+2,CARTOGRAPHY_TABLE);
-        put(c-5,h+1,c+1,LECTERN);
-        barrel(c-5,h+1,c,"port_records");
-        fill(c-6,h+1,c-4,1,2,3,BOOKSHELF);
-        for(int x=-5;x<=-2;x++){
-            put(c+x,h+1,c-4,POLISHED_ANDESITE);
-            put(c+x,h+2,c-4,switch(x){case -5->CALCITE;case -4->AMETHYST_BLOCK;case -3->DRIPSTONE_BLOCK;default->LANTERN;});
-        }
-        post(c-5,h+1,c+7,4,TIMBER);
-        put(c-5,h+5,c+7,SHROOMLIGHT);
-        fill(c-5,h+6,c+7,3,1,1,STRIPE);
-        put(c-3,h+5,c+7,YELLOW_WOOL);
+        put(c-5,h+2,c+2,LANTERN);
+        barrel(c-6,h+1,c+2,"port_records");
+        put(c-4,h+1,c+1,CALCITE);
+        put(c-5,h+1,c+1,AMETHYST_BLOCK);
+        slab(c-6,h+1,c+3,SPRUCE_SLAB,false);
+        post(c-3,h+1,c+4,4,DARK_OAK_FENCE);
+        put(c-3,h+5,c+4,TIMBER);
+        fill(c-5,h+5,c+4,2,1,1,YELLOW_WOOL);
+        put(c-5,h+4,c+4,YELLOW_WOOL);
+        put(c-3,h+6,c+4,LANTERN);
     }
 
     private void platform(int cx,int h,int cz,int rx,int rz){
