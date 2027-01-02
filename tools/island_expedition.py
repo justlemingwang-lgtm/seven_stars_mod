@@ -111,50 +111,9 @@ for part in [1,2]:
         draw.rectangle((23,29,24,30),fill='#d7f3f5')
     sprite('models/armor/mithril_layer_'+str(part),im)
 
-# Tile each exposed face in UV space. No adjacent or overlapping internal faces.
-def quilt(kind,variant):
-    leafy=kind=='leaves'
-    planks=kind=='planks'
-    woods=['oak','birch','spruce','cherry','mangrove','acacia']
-    leaves=['oak_leaves','spruce_leaves','birch_leaves','cherry_leaves','flowering_azalea_leaves','azalea_leaves']
-    elements=[]
-    textures={}
-    parts=[(0,0,6,8),(6,0,16,5),(6,5,11,12),(11,5,16,12),(0,8,6,16),(6,12,16,16)]
-    if leafy:parts=[(0,0,9,6),(9,0,16,6),(0,6,6,11),(6,6,16,11),(0,11,10,16),(10,11,16,16)]
-    if planks:parts=[(0,0,16,4),(0,4,10,8),(10,4,16,8),(0,8,16,12),(0,12,5,16),(5,12,16,16)]
-    for f,side in enumerate(('south','east','north','west','up','down')):
-        top=f>=4 and not (planks or leafy)
-        for j,(u,v,r,b) in enumerate(parts):
-            k=(j*5+f*2+variant*5)%6
-            if variant&1:u,r=16-r,16-u
-            if variant&2:v,b=16-b,16-v
-            ident=('t' if top else 'f')+str(k)
-            tex=leaves[k] if leafy else ('stripped_' if kind=='stripped' else '')+woods[k]+('_planks' if planks else '_log')+('_top' if top else '')
-            textures[ident]=m+'block/'+tex
-            lo,hi=[([u,16-b,15],[r,16-v,16]),([15,16-b,16-r],[16,16-v,16-u]),
-                   ([16-r,16-b,0],[16-u,16-v,1]),([0,16-b,u],[1,16-v,r]),
-                   ([u,15,v],[r,16,b]),([u,0,16-b],[r,1,16-v])][f]
-            face=dict(uv=[u,v,r,b],texture='#'+ident,cullface=side)
-            if leafy and k<3:face['tintindex']=k
-            elements.append({'from':lo,'to':hi,'faces':{side:face}})
-    textures['particle']='#f4' if leafy else '#f0'
-    model=dict(parent=m+'block/block',textures=textures,elements=elements)
-    if leafy:model['render_type']=m+'cutout_mipped'
-    return model
-for name,k in [('disorder_log','log'),('stripped_disorder_log','stripped'),('disorder_planks','planks'),('disorder_leaves','leaves')]:
-    block(name,quilt(k,0),k in ('log','stripped'))
-    # Different blocks in one crown should not all show the pink patch in the same corner.
-    if k!='planks':
-        state=a/'blockstates'/(name+'.json')
-        variants=read(state)['variants']
-        options=[dict(model=s+'block/'+name)]
-        for n in range(1,4 if k=='leaves' else 3):
-            ref=name+'_'+str(n)
-            out(a/'models/block'/(ref+'.json'),quilt(k,n))
-            options.append(dict(model=s+'block/'+ref))
-        for axis,old in variants.items():
-            variants[axis]=[{**old,**v} for v in options]
-        out(state,dict(variants=variants))
+# Also runnable independently of the metal and item sprites.
+from disorder_quilts import build as bake_quilts
+bake_quilts()
 sap=Image.new('RGBA',(16,16))
 for y,line in enumerate([
 '        32','       3432','   1  23312','  121  21   65',' 12311 7   5656',' 1121  78 5565','    7  78  55','   997 78 7','  9a997787  43',

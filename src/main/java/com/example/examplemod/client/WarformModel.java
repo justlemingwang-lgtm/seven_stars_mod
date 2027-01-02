@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.disorder.Warform;
+import net.minecraft.world.phys.Vec3;
 import static com.example.examplemod.disorder.Warform.Move.*;
 import static java.lang.Math.*;
 
@@ -31,6 +32,10 @@ final class WarformModel {
         return mix(t,a,b)*(1-mix(t,c,d));
     }
     void body(Warform mob,float partial){
+        if(mob.part()>=0){
+            separate(mob,partial);
+            return;
+        }
         Warform.Move move=mob.move();
         int f=mob.frame();
         if(move==SPLIT&&f>=5&&f<46)return;
@@ -124,6 +129,64 @@ final class WarformModel {
         if(spin>0)DisorderRenderers.spikes(m,1.17,spin*1.85,time,shine);
         if(move==BELL&&f>=9&&f<53)DisorderRenderers.bell(m,1.0,time);
     }
+    private void separate(Warform mob,float partial){
+        var move=mob.move();
+        int i=mob.part();
+        double t=mob.frame()+partial;
+        double split=move==UNFOLD?mix(t,4,34):move==FUSE?1-mix(t,12,44):1;
+        double drop=move==FALLEN?mix(t,0,9):move==FUSE?1-mix(t,0,11):0;
+        double bounce=move==FALLEN?.13*arch(t,9,11,11.1,16):0;
+        double stun=move==BROKEN?arch(t,0,7,BROKEN.duration-12,BROKEN.duration):0;
+        double base=switch(i){case 0->2.78;case 1->2.02;case 2->1.13;default->.41;};
+        double size=switch(i){case 0->1.52;case 1->1.06;case 2->1.30;default->1.5;};
+        double y=base+(1.12+.075*sin(time*.125+i)-base)*split;
+        y=y*(1-drop)+(.43+(i==0?.13:0))*drop+bounce-.42*stun;
+        double tilt=0,turn=0,roll=0;
+        if(move==RELAY||move==HELM){
+            double wind=move==HELM?7:10;
+            crouch=arch(t,0,wind-2,wind,wind+3);
+            drive=arch(t,wind-2,wind+2,wind+10,wind+14);
+            brake=arch(t,wind+10,wind+13,wind+14,wind+15);
+            lunge=drive;
+            tilt=-21*crouch+32*drive-12*brake;
+            roll=(i%2==0?1:-1)*(crouch*11-drive*13);
+            if(move==HELM)roll+=720*mix(t,6,28);
+            y+=.23*crouch-.21*drive;
+            for(int k=0;k<4;k++){
+                m.glow(core,(k%2==0?.5:-.5),y+(k/2)*.32,-.67,.05,.061,1.33,drive*.66);
+            }
+        }else if(move==CLOSE){
+            double wind=arch(t,0,10,11,15),hit=arch(t,10,15,18,29);
+            switch(i){
+                case 0 -> {tilt=-29*wind+48*hit;y+=.3*wind-.24*hit;}
+                case 1 -> {strike=-.83*wind+hit;turn=-39*strike;roll=-12*strike;}
+                case 2 -> {turn=720*mix(t,6,30);crouch=.84*arch(t,0,9,24,32);roll=16*sin(toRadians(turn));}
+                case 3 -> {tilt=25*wind-56*hit;stride=hit*1.5;drive=hit;y+=.42*hit-.33*wind;}
+            }
+        }else if(move==SPIN){
+            turn=2160*mix(t,4,53);
+            crouch=arch(t,0,8,49,57);
+        }else if(move==BELL)brace=arch(t,0,9,12,19);
+        else if(move==BOOT)y+=.56*arch(t,1,8,29,35);
+        if(move==FUSE||move==UNFOLD){
+            turn=(i%2==0?360:-360)*split;
+            double flash=sin(PI*split);
+            m.band(y,.72+.48*flash,.04*flash,12,shine,flash*.8);
+            for(int s:BOTH)DisorderRenderers.arc(m,new Vec3(0,y,0),new Vec3(s*.76,y+1.52,-.32),
+                    time/2+s,.045,0xb89bff,flash);
+            if(move==FUSE&&i==0&&t>39)
+                DisorderRenderers.arc(m,new Vec3(0,y,0),new Vec3(0,9,0),time/2,.078,0xc9dfff,mix(t,39,49));
+        }
+        m.at(0,y,0);
+        m.scale(1+(size-1)*split*(1-drop));
+        m.turn(turn);
+        m.pitch(tilt+stun*32-drop*(i==0?72:87)+bounce*36);
+        m.roll(roll+stun*16);
+        piece(i);
+        m.pop();
+        if(mob.guarded())DisorderRenderers.bell(m,i==1?.76:.63,time);
+        if(mob.reflecting())DisorderRenderers.spikes(m,1.04,i==2?1.63:1.18,time,shine);
+    }
     private void stormSurge(boolean channel,double charge){
         m.at(0,1.84,-.44);m.roll(time*(channel?6:2.5));
         for(int i=0;i<8;i++){
@@ -163,14 +226,12 @@ final class WarformModel {
         m.block(1,metal,0,.23,-.035,.81,.25,.71);
         m.block(3,rim,0,.36,-.055,.56,.105,.53);
         m.block(1,edge,0,.15,.326,.8,.065,.093);
-        m.block(11,0x231f30,0,-.04,.284,.62,.24,.064);
-        m.block(1,metal,0,-.055,.368,.102,.47,.12);
-        m.block(1,edge,0,-.233,.377,.082,.122,.138);
+        // One recessed opening, continuous from cheek to cheek.
+        m.block(0,0x000000,0,-.056,.286,.648,.334,.064);
+        m.block(1,rim,0,.097,.338,.742,.046,.106);
+        m.block(2,metal,0,-.22,.324,.416,.068,.081);
+        m.block(1,edge,0,-.263,.33,.344,.029,.086);
         for(int s:BOTH){
-            m.at(.205*s,.026,.354);m.roll(s*14);
-            m.glow(shine,0,0,0,.235,.082,.061,1);m.glow(core,0,.006,.037,.132,.053,.023,1);
-            m.block(1,rim,0,.081,.018,.294,.085,.134);
-            m.pop();
             m.at(s*.291,-.13,.276);m.roll(s*-13);
             m.block(2,metal,0,0,0,.193,.293,.218);
             m.block(1,edge,0,-.16,0,.181,.056,.241);m.pop();

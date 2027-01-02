@@ -238,7 +238,8 @@ public final class ChainLinks {
     static void lethal(LivingEntity e, ServerPlayer owner) {
         if (!e.isAlive()) return;
         e.invulnerableTime = 0;
-        e.hurt(owner == null ? e.damageSources().magic() : owner.damageSources().indirectMagic(owner, owner),
+        // Shared death is internal backlash. Preserve attribution without an incoming strike.
+        e.hurt(owner == null ? e.damageSources().magic() : e.damageSources().indirectMagic(e, owner),
                 Math.max(1000, (e.getMaxHealth() + e.getAbsorptionAmount()) * 100));
     }
 }

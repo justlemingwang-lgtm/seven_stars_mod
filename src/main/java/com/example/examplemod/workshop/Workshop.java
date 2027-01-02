@@ -26,6 +26,7 @@ public final class Workshop {
     public static final RegistryObject<Item> STEEL = item("magic_steel");
     public static final RegistryObject<Item> SCALE = item("reinforced_scale");
     public static final RegistryObject<Item> COIL = item("qi_coil");
+    public static final RegistryObject<Item> MAGIC_SHIELD = ITEMS.register("magic_shield", MagicShieldItem::new);
     public static final RegistryObject<Item> TEMPLATE = ITEMS.register("azure_upgrade_smithing_template", () ->
             new SmithingTemplateItem(Component.translatable("smithing.sevenstars.base"),
                     Component.translatable("item.sevenstars.reinforced_scale"), Component.translatable("smithing.sevenstars.azure"),

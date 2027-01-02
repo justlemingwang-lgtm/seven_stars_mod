@@ -1,7 +1,30 @@
 {
   "variants": {
-    "": {
-      "model": "sevenstars:block/disorder_planks"
-    }
+    "": [
+      {
+        "model": "sevenstars:block/disorder_planks"
+      },
+      {
+        "model": "sevenstars:block/disorder_planks_1"
+      },
+      {
+        "model": "sevenstars:block/disorder_planks_2"
+      },
+      {
+        "model": "sevenstars:block/disorder_planks_3"
+      },
+      {
+        "model": "sevenstars:block/disorder_planks_4"
+      },
+      {
+        "model": "sevenstars:block/disorder_planks_5"
+      },
+      {
+        "model": "sevenstars:block/disorder_planks_6"
+      },
+      {
+        "model": "sevenstars:block/disorder_planks_7"
+      }
+    ]
   }
 }

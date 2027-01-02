@@ -58,16 +58,20 @@ public final class RelicEvents {
     }
 
     public static void grantScales(ServerPlayer p) {
+        grantScales(p,p.getInventory()::placeItemBackInInventory);
+    }
+
+    public static void grantScales(ServerPlayer p, java.util.function.Consumer<ItemStack> give) {
         CompoundTag tag = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if (!tag.getBoolean("sevenstars_azure_dragon_reward")) return;
         if (!tag.getBoolean("sevenstars_kiln_scales")) {
             tag.putBoolean("sevenstars_kiln_scales", true);
-            p.getInventory().placeItemBackInInventory(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 3));
+            give.accept(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 3));
         }
         if (!tag.getBoolean("sevenstars_workshop_reward")) {
             tag.putBoolean("sevenstars_workshop_reward", true);
-            p.getInventory().placeItemBackInInventory(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 6));
-            p.getInventory().placeItemBackInInventory(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()));
+            give.accept(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 6));
+            give.accept(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()));
         }
     }
 

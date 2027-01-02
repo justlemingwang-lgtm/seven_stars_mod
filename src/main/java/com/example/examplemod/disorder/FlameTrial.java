@@ -1,5 +1,6 @@
 package com.example.examplemod.disorder;
 
+import com.example.examplemod.event.BossRewards;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -169,6 +170,7 @@ final class FlameTrial {
         for(var p:List.copyOf(level().players()))if(whole.contains(p.position()))heart.leave(p);
         sound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE);
         heart.hide();
+        new BossRewards(level(),origin()).victory();
     }
     void save(CompoundTag n){
         n.putInt("Round",round);n.putInt("RoundTime",time);

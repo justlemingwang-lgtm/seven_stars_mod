@@ -74,7 +74,7 @@ public final class ChopSkillLogic {
         } else if (attacker instanceof Mob mob) {
             return target.hurt(mob.damageSources().mobAttack(mob), damage);
         } else {
-            return target.hurt(attacker.damageSources().magic(), damage);
+            return target.hurt(SkillManager.magicFrom(attacker), damage);
         }
     }
 

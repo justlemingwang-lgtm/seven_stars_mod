@@ -23,6 +23,10 @@ import net.minecraftforge.registries.*;
 public final class DisorderCombat {
     private static final DeferredRegister<EntityType<?>> TYPES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,"sevenstars");
     public static final RegistryObject<EntityType<Warform>> SENTINEL=mob("fourfold_armor",1.46f,3.2f);
+    // The helm owns the encounter save. The other three hitboxes are restored from it.
+    public static final RegistryObject<EntityType<Warform>> FRAGMENT=TYPES.register("armor_fragment",()->
+            EntityType.Builder.of(Warform::new,MobCategory.MONSTER).sized(1.46f,1.9f).fireImmune()
+                    .clientTrackingRange(10).updateInterval(1).noSave().noSummon().build("sevenstars:armor_fragment"));
     public static final RegistryObject<EntityType<Warform>> ECHO=mob("armor_double",1.12f,2.45f);
     public static final RegistryObject<EntityType<Warform>> FLAME=mob("flame_incarnate",.95f,2.72f);
     public static final RegistryObject<EntityType<Rift>> RIFT=TYPES.register("disorder_cast",()->
@@ -44,6 +48,7 @@ public final class DisorderCombat {
     }
     static void attributes(EntityAttributeCreationEvent e){
         e.put(SENTINEL.get(),Warform.stats(420,12));
+        e.put(FRAGMENT.get(),Warform.stats(ArmorFormation.HP,10));
         e.put(ECHO.get(),Warform.stats(28,7));
         e.put(FLAME.get(),Warform.stats(186,10));
     }

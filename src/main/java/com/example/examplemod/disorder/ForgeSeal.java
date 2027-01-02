@@ -1,5 +1,6 @@
 package com.example.examplemod.disorder;
 
+import com.example.examplemod.event.BossRewards;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.*;
@@ -35,12 +36,13 @@ final class ForgeSeal extends Block {
         return l.addFreshEntity(m);
     }
     static void victory(ServerLevel l,BlockPos p){
+        var chest=new BossRewards(l,p);
         for(var player:l.players()){
             if(player.isAlive()&&!player.isSpectator()&&bounds(p).contains(player.position())){
-                var stack=new ItemStack(DisorderCombat.ARMOR.get());
-                if(!player.addItem(stack))player.drop(stack,false);
+                chest.add(new ItemStack(DisorderCombat.ARMOR.get()));
             }
         }
+        chest.victory();
         l.playSound(null,p,SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,SoundSource.BLOCKS,1.5f,.72f);
     }
 }

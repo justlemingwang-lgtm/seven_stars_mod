@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "sevenstars:item/magic_shield" },
+  "display": {
+    "thirdperson_righthand": { "rotation": [0, 90, 0], "translation": [3.5, 0, 0], "scale": [1, 1.25, 2] },
+    "thirdperson_lefthand": { "rotation": [0, 90, 0], "translation": [3.5, 0, 0], "scale": [1, 1.25, 2] },
+    "firstperson_righthand": { "rotation": [0, -24, -5], "translation": [1, -5, -6], "scale": [1.05, 1.18, 2] },
+    "firstperson_lefthand": { "rotation": [0, -24, -5], "translation": [1, -5, -6], "scale": [1.05, 1.18, 2] }
+  },
+  "overrides": [
+    { "predicate": { "blocking": 1 }, "model": "sevenstars:item/magic_shield_blocking" }
+  ]
+}

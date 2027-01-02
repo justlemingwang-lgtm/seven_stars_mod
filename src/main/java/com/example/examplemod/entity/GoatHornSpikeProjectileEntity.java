@@ -65,7 +65,7 @@ public class GoatHornSpikeProjectileEntity extends ThrowableItemProjectile {
                 if (SkillManager.applySkillDamage(caster, target, damage))
                     volley.drain(caster, target, drainQi);
             } else {
-                target.hurt(damageSources().magic(), damage);
+                target.hurt(SkillManager.magicFrom(this), damage);
             }
             impact(result);
             discard();

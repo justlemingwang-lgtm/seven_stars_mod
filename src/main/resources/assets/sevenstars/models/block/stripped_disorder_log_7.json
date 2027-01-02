@@ -1,0 +1,14 @@
+{
+  "parent": "sevenstars:block/disorder_log_7",
+  "textures": {
+    "particle": "#f0",
+    "f0": "minecraft:block/stripped_acacia_log",
+    "t0": "minecraft:block/stripped_acacia_log_top",
+    "f1": "minecraft:block/stripped_mangrove_log",
+    "t1": "minecraft:block/stripped_mangrove_log_top",
+    "f2": "minecraft:block/stripped_cherry_log",
+    "t2": "minecraft:block/stripped_cherry_log_top",
+    "f3": "minecraft:block/stripped_spruce_log",
+    "t3": "minecraft:block/stripped_spruce_log_top"
+  }
+}

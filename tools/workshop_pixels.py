@@ -39,6 +39,22 @@ for y in (7,4,1):
     if y==1:
         box(5,3,11,4,t[2]);ln(t[5],(6,3),(10,3))
 save('qi_coil')
+# Spell shield. The brass coil around the Qi crystal lights up when raised.
+for raised in (False,True):
+    begin()
+    plate={'s':a[2], 'm':a[3], 'h':a[4], 'w':a[5], 'v':d[2], 'p':d[1],
+           'b':g[2], 'g':g[4], 'z':g[5], 'f':t[5], 'c':t[4], 'j':t[2],
+           'r':t[4] if raised else g[3], 'l':t[5] if raised else g[4]}
+    rows=['....hhww','...hmszg','..whvgmp','..hgvpsr','..mvrplj','..msprjc',
+          '..hsljcf','..wmrjcf','..hslpjc','..msprpj','..mvrplp','...hvpsr',
+          '...shgvp','....smgr','.....smh','......ss']
+    for y,line in enumerate(rows):
+        for x,key in enumerate(line):
+            if key=='.':continue
+            pt(x,y,plate[key])
+            other={'w':'h','h':'m','m':'s','z':'g','g':'b','f':'c','c':'j'}.get(key,key)
+            pt(15-x,y,plate[other])
+    save('magic_shield_blocking' if raised else 'magic_shield')
 begin()
 for i in range(4):
     x,y=2+i*3,12-i*3
@@ -100,6 +116,6 @@ for key,p,q in [('antiquarian',w,g),('mage',d,t)]:
         for y in (57,59):
             for x in (9,14,25,30):pt(x,y,t[4])
     for path in ('entity/villager/profession','entity/zombie_villager/profession'):save(key,path)
-preview=Image.new('RGB',(4*21,2*21),'#1b2531')
+preview=Image.new('RGB',(4*21,((len(sheet)+3)//4)*21),'#1b2531')
 for i,img in enumerate(sheet):preview.paste(img,((i%4)*21+2,(i//4)*21+2),img)
-preview.resize((588,294),Image.Resampling.NEAREST).save('docs/workshop_sprites.png')
+preview.resize((preview.width*7,preview.height*7),Image.Resampling.NEAREST).save('docs/workshop_sprites.png')

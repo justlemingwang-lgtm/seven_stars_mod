@@ -3,6 +3,8 @@ package com.example.examplemod.skill;
 import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.Config;
 import com.example.examplemod.qi.QiManager;
+import com.example.examplemod.registry.ModEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -64,8 +66,10 @@ public class CastStateManager {
             if (SkillRegistry.SEVEN_STAR.equals(state.skillId())) {
                 int recover = Math.max(1, (int) Math.floor(QiManager.getMaxQi(player) * Config.sevenStarRecoverPercent));
                 QiManager.addQi(player, recover);
+                player.addEffect(new MobEffectInstance(ModEffects.QI_SURGE.get(), 200, 1));
                 SkillEffectEntity.spawn(player, SkillEffectEntity.Art.REFILL, player.position(), 1.65);
-                player.displayClientMessage(Component.translatable("message.sevenstars.seven_star_success"), true);
+                player.displayClientMessage(Component.translatable("message.sevenstars.seven_star_success",
+                        Math.round(100 * Config.sevenStarRecoverPercent)), true);
             }
         }
     }

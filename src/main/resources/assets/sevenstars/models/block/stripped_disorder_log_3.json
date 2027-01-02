@@ -1,0 +1,16 @@
+{
+  "parent": "sevenstars:block/disorder_log_3",
+  "textures": {
+    "particle": "#f0",
+    "f0": "minecraft:block/stripped_mangrove_log",
+    "t0": "minecraft:block/stripped_mangrove_log_top",
+    "f1": "minecraft:block/stripped_oak_log",
+    "t1": "minecraft:block/stripped_oak_log_top",
+    "f2": "minecraft:block/stripped_jungle_log",
+    "t2": "minecraft:block/stripped_jungle_log_top",
+    "f3": "minecraft:block/stripped_spruce_log",
+    "t3": "minecraft:block/stripped_spruce_log_top",
+    "f4": "minecraft:block/stripped_warped_stem",
+    "t4": "minecraft:block/stripped_warped_stem_top"
+  }
+}

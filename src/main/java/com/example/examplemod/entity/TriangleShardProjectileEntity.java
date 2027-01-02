@@ -55,7 +55,7 @@ public class TriangleShardProjectileEntity extends ThrowableItemProjectile {
                     SkillManager.drain(null, target, drainQi, 0);
                 }
             } else {
-                target.hurt(damageSources().magic(), damage);
+                target.hurt(SkillManager.magicFrom(this), damage);
             }
             impact(result);
             discard();

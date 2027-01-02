@@ -1,6 +1,7 @@
 package com.example.examplemod.ember;
 
 import com.example.examplemod.light.RematchBeacon;
+import com.example.examplemod.event.BossRewards;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -46,7 +47,12 @@ public final class DragonAltar extends BaseEntityBlock {
         Heart(BlockPos p,BlockState s){super(HEART.get(),p,s);}
         public void challenge(ServerPlayer p,InteractionHand hand){
             if(p.isSpectator()||!(level instanceof ServerLevel l))return;
-            if(pending.remove(p.getUUID())){RedArt.grant(p);setChanged();return;}
+            if(pending.remove(p.getUUID())){
+                var chest=new BossRewards(l,worldPosition);
+                RedArt.grant(p,chest::add);
+                chest.deposit();
+                setChanged();return;
+            }
             if(boss!=null)return;
             var fee=p.getItemInHand(hand);
             if(won && !fee.is(SCALE.get())){
@@ -78,17 +84,18 @@ public final class DragonAltar extends BaseEntityBlock {
         void victory(RedDragon dragon){
             if(!dragon.getUUID().equals(boss)||!(level instanceof ServerLevel l))return;
             won=true;boss=null;
+            var chest=new BossRewards(l,worldPosition);
             pending.addAll(dragon.fighters);
-            for(var p:l.players()) if(pending.remove(p.getUUID()))RedArt.grant(p);
+            for(var p:l.players()) if(pending.remove(p.getUUID()))RedArt.grant(p,chest::add);
             RematchBeacon.show(l,worldPosition);
-            var pos=worldPosition.above(2);
-            popResource(l,pos,new ItemStack(SCALE.get(),3+l.random.nextInt(3)));
-            popResource(l,pos,new ItemStack(FANG.get(),1+l.random.nextInt(2)));
+            chest.add(new ItemStack(SCALE.get(),3+l.random.nextInt(3)));
+            chest.add(new ItemStack(FANG.get(),1+l.random.nextInt(2)));
             int roll=l.random.nextInt(100);
-            if(roll<55)popResource(l,pos,net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(
+            if(roll<55)chest.add(net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(
                     l.random,new ItemStack(Items.DIAMOND_AXE),26,false));
-            else if(roll<85)popResource(l,pos,new ItemStack(Items.ANCIENT_DEBRIS,1+l.random.nextInt(2)));
-            else popResource(l,pos,new ItemStack(roll<97?Items.NETHERITE_INGOT:Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE));
+            else if(roll<85)chest.add(new ItemStack(Items.ANCIENT_DEBRIS,1+l.random.nextInt(2)));
+            else chest.add(new ItemStack(roll<97?Items.NETHERITE_INGOT:Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE));
+            chest.victory();
             setChanged();
         }
         @Override public void load(CompoundTag tag){

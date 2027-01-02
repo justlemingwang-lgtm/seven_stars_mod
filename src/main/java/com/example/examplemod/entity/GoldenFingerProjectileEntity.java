@@ -74,7 +74,7 @@ public class GoldenFingerProjectileEntity extends ThrowableItemProjectile {
                 if (SkillManager.applySkillDamage(caster, target, damage))
                     SkillManager.applySkillQiDrain(caster, target, drainQi);
             } else {
-                target.hurt(damageSources().magic(), damage);
+                target.hurt(SkillManager.magicFrom(this), damage);
             }
         }
     }

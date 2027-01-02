@@ -17,6 +17,7 @@ import net.minecraft.world.phys.*;
 import static com.example.examplemod.light.Radiance.*;
 
 import com.example.examplemod.skill.SkillManager;
+import com.example.examplemod.event.BossImpact;
 import com.example.examplemod.registry.ModEffects;
 import com.example.examplemod.stage2.*;
 import com.example.examplemod.balance.Balance;
@@ -270,8 +271,10 @@ public final class LightMob extends Monster {
     boolean hit(LivingEntity t,int dmg,int drain,boolean magic){
         var source=magic?damageSources().indirectMagic(this,this):damageSources().mobAttack(this);
         if(boss()&&t instanceof ServerPlayer p&&p.isBlocking())fighters.add(p.getUUID());
-        if(drain==0)return t.hurt(source,dmg);
-        if(!SkillManager.hurtWithExplicitQi(t,source,dmg))return false;
+        // The beam during PLUNGE is still safe to block. Only the landing breaks shields.
+        boolean heavy=boss()&&!magic&&(move()==Action.SLAM||move()==Action.PLUNGE);
+        if(drain==0)return BossImpact.hurt(t,source,dmg,heavy);
+        if(!BossImpact.hurtWithExplicitQi(t,source,dmg,heavy))return false;
         SkillManager.drain(null,t,drain,boss()?PENETRATION:0);return true;
     }
     Vec3 flat(){return new Vec3(aim.x,0,aim.z).normalize();}

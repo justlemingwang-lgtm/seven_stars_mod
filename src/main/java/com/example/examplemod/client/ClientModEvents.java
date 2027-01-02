@@ -56,6 +56,10 @@ public class ClientModEvents {
             net.minecraft.client.gui.screens.MenuScreens.register(
                     com.example.examplemod.disorder.WardrobeMenu.TYPE.get(),com.example.examplemod.client.gui.WardrobeScreen::new);
             var bow = com.example.examplemod.light.Radiance.BOW.get();
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.example.examplemod.workshop.Workshop.MAGIC_SHIELD.get(),
+                    net.minecraft.resources.ResourceLocation.withDefaultNamespace("blocking"),
+                    (stack,level,entity,seed)->entity!=null && entity.isUsingItem() && entity.getUseItem()==stack?1:0);
             net.minecraft.client.renderer.item.ItemProperties.register(bow,net.minecraft.resources.ResourceLocation.withDefaultNamespace("pull"),
                     (stack,level,entity,seed)->entity!=null && entity.getUseItem()==stack?entity.getTicksUsingItem()/16f:0);
             net.minecraft.client.renderer.item.ItemProperties.register(bow,net.minecraft.resources.ResourceLocation.withDefaultNamespace("pulling"),

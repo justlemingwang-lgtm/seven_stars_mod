@@ -154,7 +154,7 @@ public class Config
     private static final ForgeConfigSpec.IntValue SEVEN_STAR_COOLDOWN_TICKS = BUILDER.defineInRange("skill.sevenStarCooldownTicks", 160, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue SEVEN_STAR_CAST_TICKS = BUILDER.defineInRange("skill.sevenStarCastTicks", 20, 1, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.IntValue SEVEN_STAR_INTERRUPT_WINDOW_TICKS = BUILDER.defineInRange("skill.sevenStarInterruptWindowTicks", 12, 0, Integer.MAX_VALUE);
-    private static final ForgeConfigSpec.DoubleValue SEVEN_STAR_RECOVER_PERCENT = BUILDER.defineInRange("skill.sevenStarRecoverPercent", 0.3D, 0.0D, 1.0D);
+    private static final ForgeConfigSpec.DoubleValue SEVEN_STAR_RECOVER_PERCENT = BUILDER.defineInRange("skill.sevenStarRecoverPercent", 0.2D, 0.0D, 1.0D);
 
     private static final ForgeConfigSpec.IntValue SIX_MERIDIAN_SWORD_QI_COST = BUILDER.defineInRange("skill.sixMeridianSwordQiCost", 36, 0, Integer.MAX_VALUE);
     private static final ForgeConfigSpec.DoubleValue SIX_MERIDIAN_SWORD_DAMAGE = BUILDER.defineInRange("skill.sixMeridianSwordDamage", 12.0D, 0.0D, Double.MAX_VALUE);
@@ -258,7 +258,7 @@ public class Config
     public static int sevenStarCooldownTicks = 160;
     public static int sevenStarCastTicks = 20;
     public static int sevenStarInterruptWindowTicks = 12;
-    public static double sevenStarRecoverPercent = 0.3D;
+    public static double sevenStarRecoverPercent = 0.2D;
     public static int sixMeridianSwordQiCost = 36;
     public static double sixMeridianSwordDamage = 12.0D;
     public static int sixMeridianSwordDrainQi = 24;

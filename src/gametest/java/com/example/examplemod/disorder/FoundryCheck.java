@@ -274,7 +274,7 @@ public final class FoundryCheck {
         var w=t.getLevel();var p=new Duelist(w);var base=t.absolutePos(new BlockPos(2,0,2)).atY(w.getMaxBuildHeight()-32);
         p.moveTo(base.south(3),180,0);w.addNewPlayer(p);QiManager.setMaxQi(p,4000,true);
         var m=SENTINEL.get().create(w);m.moveTo(base,0,0);m.setNoGravity(true);
-        m.setHealth(m.getMaxHealth()/2);w.addFreshEntity(m);
+        w.addFreshEntity(m);m.assemble(true);
         var moves=EnumSet.noneOf(Warform.Move.class);
         var paths=EnumSet.noneOf(Rift.Kind.class);
         for(int tick=2;tick<330;tick+=3)t.runAfterDelay(tick,()->{
@@ -285,7 +285,7 @@ public final class FoundryCheck {
         t.runAfterDelay(332,()->{
             try{
                 t.assertTrue(m.storm()&&moves.containsAll(EnumSet.of(Warform.Move.TEMPEST,Warform.Move.BOLTS,
-                        Warform.Move.DASH,Warform.Move.CROSS)),"half health pattern "+moves);
+                        Warform.Move.DASH,Warform.Move.CROSS)),"assembled pattern "+moves);
                 t.assertTrue(paths.containsAll(EnumSet.of(Rift.Kind.BOLT,Rift.Kind.TRAIL_BOLT,Rift.Kind.WAKE)),"storm paths "+paths);
                 var restored=SENTINEL.get().create(w);
                 restored.load(m.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
@@ -294,30 +294,64 @@ public final class FoundryCheck {
             t.succeed();
         });
     }
-    @GameTest(template="spellcheck",batch="warCycle",timeoutTicks=630)
+    @GameTest(template="spellcheck",batch="warCycle",timeoutTicks=695)
     public static void autonomousCycle(GameTestHelper t){
         var w=t.getLevel();var p=new Duelist(w);var base=t.absolutePos(new BlockPos(2,0,2)).atY(w.getMaxBuildHeight()-32);
         p.moveTo(base.south(3),180,0);w.addNewPlayer(p);
         QiManager.setMaxQi(p,4000,true);
         var m=SENTINEL.get().create(w);m.moveTo(base,0,0);m.setNoGravity(true);w.addFreshEntity(m);
         var moves=EnumSet.noneOf(Warform.Move.class);
-        var paths=EnumSet.noneOf(Rift.Kind.class);
-        for(int tick=2;tick<560;tick+=3)t.runAfterDelay(tick,()->{
-            moves.add(m.move());
-            for(var r:w.getEntitiesOfClass(Rift.class,m.getBoundingBox().inflate(30),r->r.owner()==m))paths.add(r.kind);
+        var melee=new HashSet<Integer>();
+        var relay=new LinkedHashSet<Integer>();
+        var parts=new Warform[4];
+        boolean[] team=new boolean[3];
+        for(int tick=3;tick<560;tick++)t.runAfterDelay(tick,()->{
+            if(parts[0]==null){
+                var all=w.getEntitiesOfClass(Warform.class,m.getBoundingBox().inflate(40),v->v.formation==m.formation);
+                t.assertTrue(all.size()==4,"missing targets");
+                for(var part:all)parts[part.part()]=part;
+            }
+            int busy=0,guarded=0,reflecting=0;
+            for(var part:parts){
+                var action=part.move();moves.add(action);
+                if(part.guarded())guarded++;
+                if(part.reflecting())reflecting++;
+                if(action==Warform.Move.CLOSE)melee.add(part.part());
+                if(action==Warform.Move.RELAY)relay.add(part.part());
+                if(action!=Warform.Move.REST&&action!=Warform.Move.UNFOLD)busy++;
+            }
+            team[0]|=guarded==4;team[1]|=reflecting==4;team[2]|=guarded==4&&reflecting==4;
+            t.assertTrue(busy<=1&&!moves.contains(Warform.Move.OVERLOAD),"split attack overlap or overload");
             p.setHealth(200);p.setDeltaMovement(0,0,0);
         });
         t.runAfterDelay(562,()->{
+            t.assertTrue(moves.containsAll(EnumSet.of(Warform.Move.HELM,Warform.Move.BOOT,
+                    Warform.Move.BELL,Warform.Move.SPIN))&&team[0]&&team[1]&&team[2],"missing cast "+moves);
+            t.assertTrue(melee.size()==4&&List.copyOf(relay).equals(List.of(0,1,2,3)),"missing attacks "+melee+relay);
+            for(int i:new int[]{2,0,3,1}){
+                var part=parts[i];part.invulnerableTime=0;
+                part.hurt(w.damageSources().magic(),300);
+                t.assertTrue(part.fallen()&&!part.isPickable()&&part.bar.getProgress()==0,"part "+i+" still active");
+            }
+        });
+        t.runAfterDelay(604,()->t.assertTrue(m.move()==Warform.Move.FUSE,"no fusion"));
+        t.runAfterDelay(650,()->{
             try{
-                t.assertTrue(moves.containsAll(EnumSet.of(Warform.Move.HELM,Warform.Move.SLASH,Warform.Move.BOOT,
-                    Warform.Move.BELL,Warform.Move.SPLIT,Warform.Move.DASH,Warform.Move.SPIN,Warform.Move.OVERLOAD)),"AI stalled "+moves);
-                t.assertTrue(paths.containsAll(EnumSet.of(Rift.Kind.HELM,Rift.Kind.CUT,Rift.Kind.WAKE,Rift.Kind.BOOT,
-                        Rift.Kind.NORTH,Rift.Kind.EAST,Rift.Kind.SOUTH,Rift.Kind.WEST)),"missing live casts "+paths);
+                t.assertTrue(m.storm()&&m.move()==Warform.Move.TEMPEST&&m.getHealth()==420&&QiManager.getQi(m)==140,"wrong storm entry");
+                for(int i=1;i<4;i++)t.assertTrue(parts[i].isRemoved(),"fragment persisted");
             }finally{
                 m.discard();w.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
             }
             t.succeed();
         });
+    }
+    private static net.minecraft.world.level.block.entity.ChestBlockEntity rewardBox(ServerLevel w,BlockPos center){
+        for(var pos:BlockPos.betweenClosed(center.offset(-5,-4,-5),center.offset(5,3,5))){
+            if(w.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box
+                    &&box.getPersistentData().contains("sevenstars:reward_origin")
+                    &&box.getPersistentData().getLong("sevenstars:reward_origin")==center.asLong())return box;
+        }
+        return null;
     }
     @GameTest(template="spellcheck",batch="foundry",timeoutTicks=500)
     public static void foundrySummon(GameTestHelper t){
@@ -344,7 +378,14 @@ public final class FoundryCheck {
             t.assertTrue(!ForgeSeal.summon(w,s.origin(),p),"duplicate fight");
             var m=w.getEntitiesOfClass(Warform.class,ForgeSeal.bounds(s.origin())).get(0);
             m.hurt(w.damageSources().genericKill(),10000);
-            t.assertTrue(p.getInventory().contains(new ItemStack(ARMOR.get())),"no fourfold armor");
+            t.assertTrue(rewardBox(w,s.origin())==null&&!p.getInventory().contains(new ItemStack(ARMOR.get())),"premature loot");
+            m.assemble(false);
+            m.hurt(w.damageSources().genericKill(),10000);
+            var box=rewardBox(w,s.origin());
+            t.assertTrue(box!=null&&box.countItem(ARMOR.get())==1&&p.getInventory().countItem(ARMOR.get())==0,"expected one armor in chest");
+            t.assertTrue(box.hasAnyOf(Set.of(Items.IRON_INGOT,Items.GOLD_INGOT,Items.LAPIS_LAZULI,Items.REDSTONE))&&
+                    box.hasAnyOf(Set.of(Items.EMERALD,Items.DIAMOND,Items.ANCIENT_DEBRIS,Items.ECHO_SHARD,Items.NETHERITE_INGOT)),"missing materials");
+            t.assertTrue(w.isEmptyBlock(box.getBlockPos().above())&&w.isEmptyBlock(s.origin().above()),"blocked chest or altar");
         }finally{w.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);}
         t.succeed();
     }
@@ -413,6 +454,8 @@ public final class FoundryCheck {
                 try{
                     t.assertTrue(elite.trialCrashes()==8&&elite.isDeadOrDying(),"eighth impact did not kill");
                     t.assertTrue(!tile.active()&&w.isEmptyBlock(top),"roof remained");
+                    var box=rewardBox(w,b);
+                    t.assertTrue(box!=null&&!box.isEmpty(),"missing chest by ground sigil");
                     t.assertTrue(Witchfire.completed(p)&&Witchfire.completed(ally)&&!Witchfire.completed(visitor),"wrong team reward");
                     t.assertTrue(SkillManager.getData(p).orElseThrow().isUnlocked("witchfire"),"spell locked");
                     for(var user:List.of(p,ally,visitor))t.assertTrue(user.blockPosition().closerThan(b,4),"stranded player");

@@ -32,7 +32,7 @@ public class ModCreativeTabs {
                 pegasus_step_scroll ice_dipper_shot_scroll hound_claw_scroll goat_horn_scroll triangle_scroll chop_scroll azure_dragon_scroll balance_scroll lost_star_magic_token
                 goat_horn_armor triangle_armor pottery_bowl level_guard fourfold_armor qi_jetpack ferry_boots wraith_heart star_rein_bell azure_dragon_eye
                 star_hoof_spear frost_marrow_wand cracked_claw_dagger bloody_cleaver guard_spear sun_spear dawn_sword morning_bow vesper_shield
-                magic_steel_sword magic_steel_pickaxe magic_steel_axe magic_steel_shovel magic_steel_hoe winch_crossbow binding_chain cloud_shuttle river_gourd creative_river_gourd
+                magic_steel_sword magic_shield magic_steel_pickaxe magic_steel_axe magic_steel_shovel magic_steel_hoe winch_crossbow binding_chain cloud_shuttle river_gourd creative_river_gourd
                 """);
         add(output, """
                 mithril_sword mithril_pickaxe mithril_axe mithril_shovel mithril_hoe

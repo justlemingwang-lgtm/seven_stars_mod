@@ -55,7 +55,7 @@ public class IceDipperProjectileEntity extends ThrowableItemProjectile {
                 if (!SkillManager.applySkillDamage(caster, target, damage)) { discard(); return; }
                 SkillManager.applySkillQiDrain(caster, target, drainQi);
             } else {
-                target.hurt(damageSources().magic(), damage);
+                if (!target.hurt(SkillManager.magicFrom(this), damage)) { discard(); return; }
             }
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0,false,false,true));
             applyQiExhaustion(target);

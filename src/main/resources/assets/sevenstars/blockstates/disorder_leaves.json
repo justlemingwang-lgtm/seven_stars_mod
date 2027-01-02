@@ -12,6 +12,18 @@
       },
       {
         "model": "sevenstars:block/disorder_leaves_3"
+      },
+      {
+        "model": "sevenstars:block/disorder_leaves_4"
+      },
+      {
+        "model": "sevenstars:block/disorder_leaves_5"
+      },
+      {
+        "model": "sevenstars:block/disorder_leaves_6"
+      },
+      {
+        "model": "sevenstars:block/disorder_leaves_7"
       }
     ]
   }

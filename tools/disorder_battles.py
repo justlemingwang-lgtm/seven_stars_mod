@@ -16,6 +16,7 @@ def png(path,rows):
     target.parent.mkdir(parents=True,exist_ok=True)
     target.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
 pal=dict(zip('123456789abcdefg','25273d 363750 4d4a69 635777 978aa4 805344 b3774c e1b567 f7df9d 235365 418686 81c7c1 d0f9ee b66c6b 804564 f19461'.split()))
+pal['k']='000000'
 def stamp(im,x,y,pattern):
     for j,line in enumerate(pattern.split('/')):
         for i,key in enumerate(line):
@@ -38,7 +39,7 @@ icons={
 'archmage_boots':'.89876..89876/.3bca2..3bca2/.43b32..43b32/.34322..34322/.84322..84322/87b322..87b322/54acb2..54acb2/878776..878776/211111..211111',
 'scroll_page_2':'..888888877/.89999999876/8999b99b9876/78abbbbbba76/7899a99a9876/7899a99a9876/7899a99a9876/7899a99a9876/789bbbbbb876/78889bb89876/78999cd99876/788887777776/.6666666666',
 'resistance_core':'......8/.....898/..8.8c7c7.8/.87bbcaacb78/..7bdabacb7/.8bca8c8acb7/89dabc9cbaac8/.7bca8c8acb7/..7bcabacb7/.876bcaacb67/..7.7c7c7.7/.....676/......6',
-'fourfold_armor':'..8...5745...8/..98783333787/..388a8dc8873/...33bb1ba22/.889.31a12.788/9cb340771343bc8/bbab88bdb88bbaa/24a.448c233.a32/.72.3988723.76/...ab443223a/..78344323276/..74332.22276/..8762...2766/...4b2...2a2/..7b831.138a6/..97661.16676'.replace('340','343'),
+'fourfold_armor':'..8...5745...8/..98783333787/..388a8dc8873/...33kkkkk22/.889.3kkk2.788/9cb343771343bc8/bbab88bdb88bbaa/24a.448c233.a32/.72.3988723.76/...ab443223a/..78344323276/..74332.22276/..8762...2766/...4b2...2a2/..7b831.138a6/..97661.16676',
 'witchfire_icon':'.......d/......cb/.....cba...c/....cbaa..bc/..8.baa4.acb/..f.a443caba/.bf744244ba/.ce433bc344a/caa32bcdba4a/ba43acddca32/aa43bdddb321/.a32acdc322/.1322ab3221/...11111'
 }
 for name,art in icons.items():sprite('item/'+name,art)

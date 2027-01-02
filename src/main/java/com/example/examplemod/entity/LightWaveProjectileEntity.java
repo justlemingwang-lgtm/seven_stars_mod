@@ -9,6 +9,7 @@ import com.example.examplemod.stage2.SkillIds;
 import com.example.examplemod.stage2.Stage2Constants;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import com.example.examplemod.stage2.QiDamageRules;
@@ -75,24 +76,21 @@ public class LightWaveProjectileEntity extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && result.getEntity() != getOwner()) {
-            if (getOwner() instanceof ServerPlayer caster) applyHit(caster, target, damage);
-            else applyHit(null, target, damage);
+            applyHit(getOwner() instanceof ServerPlayer caster ? caster : this, target, damage,
+                    com.example.examplemod.Config.lightWaveDrainQi);
             discard();
         }
     }
 
-    private static void applyHit(ServerPlayer caster, LivingEntity target, float damage) {
-        applyHit(caster,target,damage,com.example.examplemod.Config.lightWaveDrainQi);
-    }
-    private static void applyHit(ServerPlayer caster, LivingEntity target, float damage, int drain) {
+    private static void applyHit(Entity origin, LivingEntity target, float damage, int drain) {
         float appliedDamage = target instanceof TormentedWraithEntity wraith && wraith.isManifested()
                 ? damage * Stage2Constants.WRAITH_LIGHTWAVE_DAMAGE_MULTIPLIER
                 : damage;
-        if (caster != null) {
+        if (origin instanceof ServerPlayer caster) {
             if (!SkillManager.applySkillDamage(caster, target, appliedDamage)) return;
             SkillManager.applySkillQiDrain(caster, target, drain);
         } else {
-            if (!target.hurt(target.damageSources().magic(), appliedDamage)) return;
+            if (!target.hurt(SkillManager.magicFrom(origin), appliedDamage)) return;
         }
         if (target instanceof Player player && QiDamageRules.wears(player, ModItems.TRIANGLE_ARMOR.get())) {
             SkillDisableManager.disableSkill(player, SkillIds.TRIANGLE, Stage2Constants.TRIANGLE_DISABLE_TICKS_BY_LIGHTWAVE);

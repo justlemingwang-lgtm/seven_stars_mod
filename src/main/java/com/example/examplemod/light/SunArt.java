@@ -56,12 +56,15 @@ public enum SunArt implements Skill {
         return true;
     }
     public static boolean reward(ServerPlayer p){
+        return reward(p,p.getInventory()::placeItemBackInInventory);
+    }
+    static boolean reward(ServerPlayer p,java.util.function.Consumer<ItemStack> give){
         var data=SkillManager.getData(p).orElseThrow();
         if(data.isUnlocked(RAY.id()))return false;
         for(var art:values())data.unlock(art.id());
         SkillManager.sync(p);
-        p.getInventory().placeItemBackInInventory(new ItemStack(CORE.get()));
-        p.getInventory().placeItemBackInInventory(new ItemStack(INGOT.get(),4));
+        give.accept(new ItemStack(CORE.get()));
+        give.accept(new ItemStack(INGOT.get(),4));
         p.displayClientMessage(Component.translatable("message.sevenstars.sun_reward"),false);
         return true;
     }

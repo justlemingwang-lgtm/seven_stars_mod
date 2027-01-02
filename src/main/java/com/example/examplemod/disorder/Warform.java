@@ -2,6 +2,7 @@ package com.example.examplemod.disorder;
 
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.SkillManager;
+import com.example.examplemod.event.BossImpact;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -22,19 +23,23 @@ import net.minecraft.world.phys.*;
 import java.util.*;
 import static com.example.examplemod.disorder.DisorderCombat.*;
 
-/** One health pool for the animated suit. Detached pieces only carry the corresponding hit. */
+/** The helm conducts the first phase and becomes the storm suit after assembly. */
 public final class Warform extends Monster {
     public enum Move {
         REST(0),ASSEMBLE(44),HELM(36),BELL(64),SPIN(58),BOOT(42),SPLIT(52),OVERLOAD(40),
         SLASH(24),DASH(29),BRAND(38),BURST(45),BROKEN(com.example.examplemod.qi.QiCollapse.TICKS),TEMPEST(54),BOLTS(60),CROSS(64),
-        RAM(51),CRASH(60);
+        RAM(51),CRASH(60),UNFOLD(42),FALLEN(18),FUSE(56),CLOSE(33),RELAY(25);
         public final int duration;
         Move(int t){duration=t;}
     }
     private static final EntityDataAccessor<Integer> MOVE=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> START=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> STORM=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.BOOLEAN);
-    private final ServerBossEvent bar;
+    private static final EntityDataAccessor<Integer> PART=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AEGIS=SynchedEntityData.defineId(Warform.class,EntityDataSerializers.INT);
+    final ServerBossEvent bar;
+    ArmorFormation formation;
+    private CompoundTag savedFormation;
     private BlockPos anchor;
     private UUID parent;
     private int next,idle,ward,cycle,age;
@@ -52,15 +57,13 @@ public final class Warform extends Monster {
     private static final Move[] TRIAL_PATTERN={Move.RAM,Move.BRAND,Move.RAM,Move.SLASH,Move.RAM,Move.BURST};
     private int crashes;
     private Vec3 ramDirection=Vec3.ZERO, ramStart=Vec3.ZERO;
-    private static final Move[] ARMOR_PATTERN={Move.HELM,Move.SLASH,Move.BOOT,Move.BELL,Move.SPLIT,Move.DASH,Move.SPIN,Move.OVERLOAD,Move.SLASH,Move.SPLIT};
     private static final Move[] FIRE_PATTERN={Move.BRAND,Move.DASH,Move.SLASH,Move.BURST,Move.SLASH};
     private static final Move[] STORM_PATTERN={Move.BOLTS,Move.DASH,Move.SLASH,Move.CROSS,Move.SPIN,
             Move.HELM,Move.OVERLOAD,Move.BOLTS,Move.SPLIT,Move.BELL,Move.BOOT,Move.DASH,Move.CROSS};
     private static final double[] SPEED={.60,1.18,1.68,1.82,1.78,1.52,1.10,.82,.45};
     public Warform(EntityType<? extends Warform> t,Level w){
         super(t,w);xpReward=echo()?0:fire()?30:65;
-        // The pillar trial communicates progress through health alone.
-        bar=fire()?new ServerBossEvent(Component.empty(),BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.PROGRESS)
+        bar=fire()?new ServerBossEvent(getDisplayName(),BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.PROGRESS)
                 :new com.example.examplemod.qi.QiBossEvent(this,getDisplayName(),BossEvent.BossBarColor.WHITE,BossEvent.BossBarOverlay.NOTCHED_10);
     }
     static AttributeSupplier stats(int hp,int attack){
@@ -69,12 +72,12 @@ public final class Warform extends Monster {
     }
     @Override protected void defineSynchedData(){
         super.defineSynchedData();entityData.define(MOVE,0);entityData.define(START,0L);
-        entityData.define(STORM,false);
+        entityData.define(STORM,false);entityData.define(PART,-1);entityData.define(AEGIS,0);
     }
     @Override protected void registerGoals(){
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.8,54){
-            @Override public boolean canUse(){return anchor==null&&move()==Move.REST&&getTarget()==null&&super.canUse();}
+            @Override public boolean canUse(){return part()<0&&anchor==null&&move()==Move.REST&&getTarget()==null&&super.canUse();}
         });
         targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(this,Player.class,true));
     }
@@ -82,6 +85,55 @@ public final class Warform extends Monster {
     public int trialCrashes(){return fire()&&anchor!=null?crashes:-1;}
     public boolean echo(){return getType()==ECHO.get();}
     public boolean storm(){return entityData.get(STORM);}
+    public int part(){return entityData.get(PART);}
+    public boolean fallen(){return move()==Move.FALLEN||move()==Move.FUSE;}
+    public boolean guarded(){return (entityData.get(AEGIS)&1)!=0;}
+    void protection(int mask){entityData.set(AEGIS,mask);}
+    int wardTicks(){return ward;}
+    void restoreWard(int remaining){ward=Math.max(0,remaining);}
+    void clearHits(){dashed.clear();}
+    @Override public EntityDimensions getDimensions(Pose pose){
+        return part()>=0?EntityDimensions.fixed(part()==1?1.82f:1.46f,1.9f):super.getDimensions(pose);
+    }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key){
+        super.onSyncedDataUpdated(key);
+        if(PART.equals(key))refreshDimensions();
+    }
+    @Override public boolean isPickable(){return !fallen()&&super.isPickable();}
+    @Override public boolean isAttackable(){return !fallen()&&super.isAttackable();}
+    @Override public boolean isPushable(){return part()<0&&super.isPushable();}
+    @Override public void travel(Vec3 input){
+        if(part()<0)super.travel(input);
+        else setDeltaMovement(Vec3.ZERO);
+    }
+    void assign(ArmorFormation group,int index){
+        formation=group;
+        entityData.set(PART,index);
+        setNoGravity(true);
+        setDeltaMovement(Vec3.ZERO);
+        getNavigation().stop();
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(ArmorFormation.HP);
+        setHealth(getMaxHealth());
+        QiManager.setMaxQi(this,ArmorFormation.QI,true);
+        bar.setName(Component.translatable("boss.sevenstars.fourfold."+index));
+        bar.setColor(BossEvent.BossBarColor.WHITE);
+        if(index>0){setNoAi(true);setPersistenceRequired();xpReward=0;}
+    }
+    void assemble(boolean floating){
+        formation=null;
+        entityData.set(PART,-1);
+        entityData.set(STORM,true);
+        protection(0);
+        setNoGravity(floating);setDeltaMovement(Vec3.ZERO);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(420);
+        setHealth(getMaxHealth());
+        removeAllEffects();
+        QiManager.getData(this).ifPresent(data->data.setCollapseTicks(0));
+        QiManager.setMaxQi(this,140,true);
+        cycle=ward=next=idle=0;invulnerableTime=hurtTime=0;
+        bar.setName(getDisplayName());bar.setColor(BossEvent.BossBarColor.YELLOW);bar.setProgress(1);
+        begin(Move.TEMPEST);
+    }
     public Move move(){return Move.values()[entityData.get(MOVE)];}
     public int frame(){return Math.max(0,(int)(level().getGameTime()-entityData.get(START)));}
     boolean bound(BlockPos p){return anchor!=null&&anchor.equals(p);}
@@ -100,6 +152,10 @@ public final class Warform extends Monster {
         dashed.clear();
         if(getTarget()!=null)aim=getTarget().position();
         if(action!=Move.REST)playSound(switch(action){
+            case UNFOLD,FUSE->SoundEvents.BEACON_ACTIVATE;
+            case FALLEN->SoundEvents.ANVIL_LAND;
+            case RELAY->SoundEvents.TRIDENT_RIPTIDE_1;
+            case CLOSE->SoundEvents.IRON_GOLEM_ATTACK;
             case ASSEMBLE,BELL->SoundEvents.BELL_RESONATE;
             case RAM->SoundEvents.RAVAGER_ROAR;
             case CRASH->SoundEvents.ANVIL_LAND;
@@ -111,40 +167,62 @@ public final class Warform extends Monster {
             default->fire()?SoundEvents.FIRECHARGE_USE:SoundEvents.ARMOR_EQUIP_NETHERITE;
         },1.7f,action==Move.SPLIT?.55f:1.05f);
     }
-    public boolean reflecting(){return move()==Move.SPIN&&frame()>=11&&frame()<50;}
+    public boolean reflecting(){return part()>=0?(entityData.get(AEGIS)&2)!=0:move()==Move.SPIN&&frame()>=11&&frame()<50;}
     public boolean impactWard(){return fire()&&move()==Move.CRASH&&frame()<Move.CRASH.duration;}
     @Override public boolean isInvulnerableTo(DamageSource source){
-        return (impactWard()&&!source.is(DamageTypes.GENERIC_KILL))||super.isInvulnerableTo(source);
+        return ((impactWard()||fallen()||move()==Move.UNFOLD)&&!source.is(DamageTypes.GENERIC_KILL))||super.isInvulnerableTo(source);
     }
     public boolean collapse(){
-        if(ward>0||impactWard())return false;
+        if(ward>0||impactWard()||fallen()||move()==Move.UNFOLD)return false;
         ward=180;
         begin(Move.BROKEN);
-        if(!echo())clearEchoes();
+        if(formation!=null)formation.interrupt(this);
+        else if(!echo())clearEchoes();
         return true;
     }
     @Override public void heal(float amount){
         // During the trial the health bar is the remaining pillar count.
-        if(trialCrashes()<0)super.heal(amount);
+        if(!fallen()&&trialCrashes()<0)super.heal(amount);
     }
     @Override public boolean hurt(DamageSource source,float amount){
-        if(amount<=0||!isAlive())return false;
+        if(amount<=0||!isAlive()||isInvulnerableTo(source))return false;
+        if(move()==Move.UNFOLD||fallen())return false;
+        if(!storm()&&formation==null&&getType()==SENTINEL.get()&&(anchor!=null||savedFormation!=null))return false;
         if(trialCrashes()>=0&&!source.is(DamageTypes.GENERIC_KILL))return false;
         if(!fire()&&!echo()&&!unblockable(source)){
             // A successful contact is needed by the spell code to apply its independent Qi drain.
-            if(move()==Move.BELL&&frame()>=9&&frame()<53)return true;
+            if(guarded()||part()<0&&move()==Move.BELL&&frame()>=9&&frame()<53)return true;
             if(!source.is(DamageTypes.MAGIC)&&!source.is(DamageTypes.INDIRECT_MAGIC)
                     &&!source.is(DamageTypes.SONIC_BOOM)&&!source.is(DamageTypeTags.IS_FIRE)
                     &&!source.is(DamageTypes.WITHER)&&!source.is(DamageTypes.DRAGON_BREATH))amount*=.05f;
         }
         return super.hurt(source,amount);
     }
-    @Override public boolean removeWhenFarAway(double d){return anchor==null;}
-    @Override protected boolean shouldDropLoot(){return !echo();}
-    @Override public void startSeenByPlayer(ServerPlayer p){super.startSeenByPlayer(p);if(!echo())bar.addPlayer(p);}
-    @Override public void stopSeenByPlayer(ServerPlayer p){super.stopSeenByPlayer(p);bar.removePlayer(p);}
-    @Override public void remove(RemovalReason r){bar.removeAllPlayers();super.remove(r);}
+    @Override public boolean removeWhenFarAway(double d){return anchor==null&&part()<0;}
+    @Override protected boolean shouldDropLoot(){return !echo()&&part()<0;}
+    @Override public void startSeenByPlayer(ServerPlayer p){
+        super.startSeenByPlayer(p);
+        if(echo()||getType()==FRAGMENT.get())return;
+        bar.addPlayer(p);
+        if(formation!=null)formation.watch(p,true);
+    }
+    @Override public void stopSeenByPlayer(ServerPlayer p){
+        super.stopSeenByPlayer(p);
+        if(getType()==FRAGMENT.get())return;
+        bar.removePlayer(p);
+        if(formation!=null)formation.watch(p,false);
+    }
+    @Override public void remove(RemovalReason r){
+        if(formation!=null&&part()==0)formation.close();
+        bar.removeAllPlayers();super.remove(r);
+    }
     @Override public void die(DamageSource src){
+        if(formation!=null&&level() instanceof ServerLevel){
+            // Keep the fallen mesh in the arena, with no death drops or kill credit.
+            setHealth(1);
+            if(!fallen())formation.fall(this);
+            return;
+        }
         super.die(src);bar.removeAllPlayers();
         if(won||!isDeadOrDying()||echo()||!(level() instanceof ServerLevel l))return;
         won=true;clearEchoes();
@@ -156,24 +234,33 @@ public final class Warform extends Monster {
     private void clearEchoes(){
         for(var m:level().getEntitiesOfClass(Warform.class,getBoundingBox().inflate(64),m->getUUID().equals(m.parent)))m.discard();
     }
-    private boolean inArena(Player p){
+    boolean inArena(Player p){
         return !p.isCreative()&&!p.isSpectator()&&p.isAlive()&&(anchor==null||
                 (fire()?FlameTrial.arena(anchor).contains(p.position()):ForgeSeal.bounds(anchor).contains(p.position())));
     }
     @Override public void aiStep(){
         super.aiStep();
-        if(!(level() instanceof ServerLevel l)||!isAlive()||isNoAi())return;
+        if(!(level() instanceof ServerLevel l)||!isAlive())return;
+        if(ward>0)ward--;
+        if(getType()==FRAGMENT.get()){
+            if(formation==null||!formation.present())discard();
+            return;
+        }
+        if(isNoAi())return;
+        if(getType()==SENTINEL.get()&&!storm()&&formation==null&&(savedFormation!=null||move()==Move.REST||move()==Move.ASSEMBLE)){
+            formation=new ArmorFormation(this,savedFormation);
+            savedFormation=null;
+        }
         age++;
         if(echo()&&(age>=200||parent==null||!(l.getEntity(parent) instanceof Warform leader)||!leader.isAlive())){
             discard();return;
         }
-        if(!echo())bar.setProgress(getHealth()/getMaxHealth());
-        if(ward>0)ward--;
+        if(!echo()&&formation==null)bar.setProgress(getHealth()/getMaxHealth());
         if(anchor!=null){
             if(fire()&&(!(l.getBlockEntity(anchor) instanceof CinderMaze.Heart h)||!h.trial.owns(this))){discard();return;}
             if(!fire()&&!l.getBlockState(anchor).is(ANVIL.get())){discard();return;}
             var center=anchor.above(fire()?CinderMaze.RISE+FireGrid.HEIGHT:0).getCenter();
-            if(Math.abs(getY()-center.y)>10||position().distanceToSqr(center)>(fire()?31*31:23*23))
+            if(formation==null&&(Math.abs(getY()-center.y)>10||position().distanceToSqr(center)>(fire()?31*31:23*23)))
                 teleportTo(center.x,center.y+.55,center.z);
         }
         if(!(getTarget() instanceof Player player)||!inArena(player)||tickCount%30==0){
@@ -181,6 +268,12 @@ public final class Warform extends Monster {
                     .min(Comparator.comparingDouble(p->distanceToSqr(p))).orElse(null));
         }
         var enemy=getTarget();
+        if(formation!=null){
+            if(enemy==null&&anchor!=null&&++idle>=300){discard();return;}
+            if(enemy!=null)idle=0;
+            formation.tick(enemy);
+            return;
+        }
         if(enemy==null){
             if(anchor!=null&&++idle>=300){clearEchoes();discard();}
             // Never resume a half-wound charge when the last player re-enters the arena.
@@ -192,15 +285,9 @@ public final class Warform extends Monster {
             lookAt(enemy,48,34);getLookControl().setLookAt(enemy,48,34);yBodyRot=getYRot();
         }
         if(move()==Move.REST){
-            if(!fire()&&!echo()&&!storm()&&getHealth()<=getMaxHealth()*.5f){
-                entityData.set(STORM,true);cycle=0;
-                bar.setColor(BossEvent.BossBarColor.YELLOW);
-                begin(Move.TEMPEST);
-                return;
-            }
             if(distanceToSqr(enemy)>8&&(getNavigation().isDone()||tickCount%8==0))getNavigation().moveTo(enemy,1.05);
             if(--next>0)return;
-            var pattern=trialCrashes()>=0?TRIAL_PATTERN:fire()?FIRE_PATTERN:storm()?STORM_PATTERN:ARMOR_PATTERN;
+            var pattern=trialCrashes()>=0?TRIAL_PATTERN:fire()?FIRE_PATTERN:STORM_PATTERN;
             Move action=echo()?(distanceToSqr(enemy)>16?Move.DASH:Move.SLASH):pattern[cycle++%pattern.length];
             if(action==Move.SLASH&&distanceToSqr(enemy)>25)action=trialCrashes()>=0?Move.RAM:Move.DASH;
             if(action==Move.OVERLOAD&&!QiManager.consumeQi(this,24))action=Move.SPLIT;
@@ -366,19 +453,27 @@ public final class Warform extends Monster {
     }
 
     private static double sinOffset(double angle,int f){return Math.sin(angle)*(3.5+(f-4)*.4375);}
+    void partStrike(Vec3 heading,double reach,float damage,int drain,boolean arc){
+        aim=position().add(heading);
+        melee(reach,damage,drain,arc);
+    }
     private void melee(double reach,float damage,int drain,boolean arc){
         var dir=aim.subtract(position()).multiply(1,0,1).normalize();
         for(var p:level().getEntitiesOfClass(Player.class,getBoundingBox().inflate(reach),this::inArena)){
             if(distanceToSqr(p)>reach*reach||!hasLineOfSight(p))continue;
             if(arc&&p.position().subtract(position()).normalize().dot(dir)<-.08)continue;
-            if((move()==Move.DASH||move()==Move.RAM)&&!dashed.add(p.getUUID()))continue;
-            var src=fire()?damageSources().indirectMagic(this,this):damageSources().mobAttack(this);
-            if(SkillManager.hurtWithExplicitQi(p,src,damage)){
+            if((move()==Move.DASH||move()==Move.RAM||move()==Move.RELAY||move()==Move.HELM)&&!dashed.add(p.getUUID()))continue;
+            var src=fire()||move()==Move.HELM?damageSources().indirectMagic(this,this):damageSources().mobAttack(this);
+            if(BossImpact.hurtWithExplicitQi(p,src,damage,fire()&&move()==Move.RAM)){
                 if(fire()&&p instanceof ServerPlayer sp&&move()==Move.SLASH)DisorderCombat.seal(sp,false);
                 SkillManager.applyCombatQiDrain(p,drain);
                 p.knockback(.32,getX()-p.getX(),getZ()-p.getZ());
             }
         }
+    }
+    void restorePose(Move action,int elapsed){
+        entityData.set(MOVE,action.ordinal());
+        entityData.set(START,level().getGameTime()-elapsed);
     }
     void splitEchoes(LivingEntity t){
         clearEchoes();
@@ -402,10 +497,13 @@ public final class Warform extends Monster {
         if(parent!=null)n.putUUID("Summoner",parent);
         n.putInt("Lifetime",age);n.putInt("Cycle",cycle);n.putInt("Ward",ward);
         n.putBoolean("Storm",storm());
+        if(formation!=null&&part()==0)n.put("Assembly",formation.save());
+        else if(savedFormation!=null)n.put("Assembly",savedFormation.copy());
     }
     @Override public void readAdditionalSaveData(CompoundTag n){
         super.readAdditionalSaveData(n);
         if(n.contains("Anchor"))anchor=BlockPos.of(n.getLong("Anchor"));
+        if(n.contains("Assembly"))savedFormation=n.getCompound("Assembly").copy();
         if(trialCrashes()>=0){
             crashes=Math.min(CRASHES_TO_WIN-1,Math.max(0,n.getInt("PillarCrashes")));
             setHealth(getMaxHealth()*(CRASHES_TO_WIN-crashes)/CRASHES_TO_WIN);

@@ -58,7 +58,7 @@ public class FrostMobProjectileEntity extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         if (!level().isClientSide() && result.getEntity() instanceof LivingEntity target && result.getEntity() != getOwner()) {
-            if (!SkillManager.hurtWithExplicitQi(target, damageSources().magic(), damage)) { discard(); return; }
+            if (!SkillManager.hurtWithExplicitQi(target, SkillManager.magicFrom(this), damage)) { discard(); return; }
             SkillManager.applyCombatQiDrain(target, drainQi);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0,false,false,true));
             applyQiExhaustion(target);

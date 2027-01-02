@@ -46,12 +46,15 @@ public enum RedArt implements Skill {
     public int cooldownTicks(){return cd;}
     public List<ItemStack> unlockCost(){return List.of();}
     public static void grant(ServerPlayer p){
+        grant(p,p.getInventory()::placeItemBackInInventory);
+    }
+    static void grant(ServerPlayer p,java.util.function.Consumer<ItemStack> give){
         CompoundTag tag=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if(!tag.getBoolean("sevenstars_red_victory")){
             tag.putBoolean("sevenstars_red_victory",true);
             p.getPersistentData().put(Player.PERSISTED_NBT_TAG,tag);
-            p.getInventory().placeItemBackInInventory(new ItemStack(REVERSE.get()));
-            p.getInventory().placeItemBackInInventory(new ItemStack(SCALE.get(),4));
+            give.accept(new ItemStack(REVERSE.get()));
+            give.accept(new ItemStack(SCALE.get(),4));
             p.displayClientMessage(Component.translatable("message.sevenstars.red_reward"),false);
         }
         SkillManager.grantSkillDirect(p,BITE.id());

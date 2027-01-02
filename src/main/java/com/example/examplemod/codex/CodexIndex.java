@@ -82,7 +82,7 @@ public final class CodexIndex {
             new Chapter(3, "stage3.arts", "azure_dragon_scroll", List.of(
                     topic("learn_dragon"), write("azure_cleave"),
                     skill("azure_cleave"), skill("azure_tail"),
-                    topic("breath"), skill("azure_eightfold"), topic("rematch"))),
+                    topic("breath"), skill("azure_eightfold"), topic("boss_chest"), topic("rematch"))),
             new Chapter(4, "stage4.kiln", "suspicious_clay", List.of(
                     topic("dig"), topic("clay"),
                     topic("kiln_loot"))),
@@ -110,7 +110,8 @@ public final class CodexIndex {
                     topic("steel"), topic("golem"), craft("magic_steel_block"), craft("steel_from_block"),
                     craft("magic_steel_nugget"), craft("steel_from_nuggets"), craft("spell_pumpkin"), craft("magic_rail"),
                     craft("magic_steel_helmet"), craft("magic_steel_chestplate"), craft("magic_steel_leggings"),
-                    craft("magic_steel_boots"), craft("magic_steel_sword"), craft("magic_steel_pickaxe"),
+                    craft("magic_steel_boots"), craft("magic_steel_sword"), topic("magic_shield"), craft("magic_shield"), topic("boss_impacts"),
+                    craft("magic_steel_pickaxe"),
                     craft("magic_steel_axe"), craft("magic_steel_shovel"), craft("magic_steel_hoe"))),
             new Chapter(4, "stage4.flight", "qi_jetpack", List.of(
                     topic("liquefy"), craft("qi_coil"), craft("qi_condenser"), craft("fluid_tank"),

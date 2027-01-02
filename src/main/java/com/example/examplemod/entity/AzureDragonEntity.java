@@ -1,5 +1,6 @@
 package com.example.examplemod.entity;
 
+import com.example.examplemod.event.BossRewards;
 import com.example.examplemod.network.ModNetwork;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.network.QinglongIllusionPacket;
@@ -31,6 +32,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import com.example.examplemod.skill.SkillManager;
+import com.example.examplemod.event.BossImpact;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -965,8 +968,10 @@ public class AzureDragonEntity extends Monster {
 
     private void hurtPlayer(Player player, float damage, boolean magic, boolean disableTriangle, boolean disableArmor) {
         if (hasEffect(com.example.examplemod.registry.ModEffects.TREMBLING.get())) return;
-        DamageSource source = magic ? damageSources().magic() : damageSources().mobAttack(this);
-        if (!player.hurt(source, damage)) return;
+        DamageSource source = magic ? SkillManager.magicFrom(this) : damageSources().mobAttack(this);
+        boolean heavy = getAttackType() == AzureDragonAttackType.AERIAL_SLAM
+                || getAttackType() == AzureDragonAttackType.DIVINE_TAIL;
+        if (!BossImpact.hurt(player, source, damage, heavy)) return;
         Vec3 push = player.position().subtract(position()).normalize().scale(0.65D);
         player.push(push.x, 0.18D, push.z);
         if (player instanceof ServerPlayer serverPlayer) {
@@ -1128,22 +1133,23 @@ public class AzureDragonEntity extends Monster {
 
     private void rewardParticipants() {
         if (!(level() instanceof ServerLevel serverLevel)) return;
+        var chest = new BossRewards(serverLevel,arenaCenter);
         for (UUID uuid : participants) {
             ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(uuid);
             if (player == null) continue;
             CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
             player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
             if (persisted.getBoolean("sevenstars_azure_dragon_reward")) {
-                player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 4));
-                player.getInventory().placeItemBackInInventory(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()));
+                chest.add(new ItemStack(ModItems.AZURE_DRAGON_SCALE.get(), 4));
+                chest.add(new ItemStack(com.example.examplemod.workshop.Workshop.TEMPLATE.get()));
                 continue;
             }
             persisted.putBoolean("sevenstars_azure_dragon_reward", true);
-            com.example.examplemod.relic.RelicEvents.grantScales(player);
-            ItemStack reward = new ItemStack(ModItems.LOST_STAR_MAGIC_TOKEN.get());
-            if (!player.getInventory().add(reward)) player.drop(reward, false);
+            com.example.examplemod.relic.RelicEvents.grantScales(player,chest::add);
+            chest.add(new ItemStack(ModItems.LOST_STAR_MAGIC_TOKEN.get()));
             player.displayClientMessage(Component.translatable("message.sevenstars.azure_dragon_defeated"), false);
         }
+        chest.victory();
     }
 
     private void tickButcherSummoning() {

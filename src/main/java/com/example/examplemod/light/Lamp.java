@@ -1,5 +1,6 @@
 package com.example.examplemod.light;
 
+import com.example.examplemod.event.BossRewards;
 import com.example.examplemod.qi.QiManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -112,7 +113,10 @@ public final class Lamp extends BaseEntityBlock {
         }
         boolean claim(ServerPlayer sp){
             if(!unclaimed.remove(sp.getUUID()))return false;
-            SunArt.reward(sp);setChanged();return true;
+            var chest=new BossRewards(sp.serverLevel(),worldPosition);
+            SunArt.reward(sp,chest::add);
+            chest.deposit();
+            setChanged();return true;
         }
         void victory(LightMob mob){
             if(!mob.getUUID().equals(boss))return;
@@ -120,11 +124,13 @@ public final class Lamp extends BaseEntityBlock {
             RematchBeacon.show(level, worldPosition);
             unclaimed.addAll(mob.fighters);
             var l=(ServerLevel)level;
-            for(var p:l.players())if(unclaimed.remove(p.getUUID()))SunArt.reward(p);
-            if(rematch)popResource(l,worldPosition.above(),new ItemStack(CORE.get()));
-            popResource(l,worldPosition.above(),new ItemStack(SHARD.get(),8+l.random.nextInt(5)));
-            popResource(l,worldPosition.above(),new ItemStack(com.example.examplemod.workshop.Workshop.STEEL.get(),2+l.random.nextInt(3)));
-            popResource(l,worldPosition.above(),new ItemStack(INGOT.get(),3+l.random.nextInt(3)));
+            var chest=new BossRewards(l,worldPosition);
+            for(var p:l.players())if(unclaimed.remove(p.getUUID()))SunArt.reward(p,chest::add);
+            if(rematch)chest.add(new ItemStack(CORE.get()));
+            chest.add(new ItemStack(SHARD.get(),8+l.random.nextInt(5)));
+            chest.add(new ItemStack(com.example.examplemod.workshop.Workshop.STEEL.get(),2+l.random.nextInt(3)));
+            chest.add(new ItemStack(INGOT.get(),3+l.random.nextInt(3)));
+            chest.victory();
             setChanged();
         }
         void summon(ServerLevel l){

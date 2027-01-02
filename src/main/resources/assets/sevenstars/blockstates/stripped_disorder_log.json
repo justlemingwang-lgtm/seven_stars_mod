@@ -9,6 +9,21 @@
       },
       {
         "model": "sevenstars:block/stripped_disorder_log_2"
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_3"
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_4"
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_5"
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_6"
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_7"
       }
     ],
     "axis=x": [
@@ -26,6 +41,31 @@
         "model": "sevenstars:block/stripped_disorder_log_2",
         "x": 90,
         "y": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_3",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_4",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_5",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_6",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_7",
+        "x": 90,
+        "y": 90
       }
     ],
     "axis=z": [
@@ -39,6 +79,26 @@
       },
       {
         "model": "sevenstars:block/stripped_disorder_log_2",
+        "x": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_3",
+        "x": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_4",
+        "x": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_5",
+        "x": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_6",
+        "x": 90
+      },
+      {
+        "model": "sevenstars:block/stripped_disorder_log_7",
         "x": 90
       }
     ]

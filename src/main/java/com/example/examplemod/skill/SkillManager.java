@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import com.example.examplemod.skill.SevenStarScrollHelper.Source;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.ToolActions;
@@ -363,12 +364,18 @@ public class SkillManager {
         return result;
     }
 
+    // Give legacy magic a direction without changing kill credit, difficulty
+    // scaling, or which spells are eligible for reflected damage.
+    public static DamageSource magicFrom(Entity origin) {
+        return new DamageSource(origin.damageSources().magic().typeHolder(), origin.position());
+    }
+
     public static boolean applySkillDamage(ServerPlayer caster, LivingEntity target, float damage) {
         if (caster.hasEffect(ModEffects.TREMBLING.get()) || QiManager.collapsed(caster)) return false;
         // The source identifies both boss contributors and the recipient of reflected damage.
         var source = target instanceof Warform || target instanceof Player player && FourfoldArmor.wears(player)
                 || target instanceof com.example.examplemod.entity.AzureDragonEntity || target instanceof com.example.examplemod.ember.RedDragon || target instanceof com.example.examplemod.light.LightMob
-                ? caster.damageSources().indirectMagic(caster, caster) : caster.damageSources().magic();
+                ? caster.damageSources().indirectMagic(caster, caster) : magicFrom(caster);
         // Unattributed magic cannot be traced to its caster in LivingHurtEvent.
         if (source.getEntity() == null) {
             damage *= com.example.examplemod.hunt.WanderingMage.magicMultiplier(caster);

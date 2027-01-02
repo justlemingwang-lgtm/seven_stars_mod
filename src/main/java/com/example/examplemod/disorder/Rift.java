@@ -2,6 +2,7 @@ package com.example.examplemod.disorder;
 
 import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.skill.SkillManager;
+import com.example.examplemod.event.BossImpact;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
@@ -72,9 +73,15 @@ public final class Rift extends Entity implements IEntityAdditionalSpawnData {
     private boolean impact(LivingEntity owner,LivingEntity t,float damage,int drain,boolean seal){
         if(!struck.add(t.getUUID()))return false;
         var src=owner==null?t.damageSources().magic():owner.damageSources().indirectMagic(owner,owner);
+        // A returning helm and a converging armor piece can arrive from behind
+        // even with the caster directly in front of the target.
+        if(kind.barrage()||kind==Kind.CURSE||kind==Kind.HELM||kind.part()){
+            src=new net.minecraft.world.damagesource.DamageSource(src.typeHolder(),owner,owner,path(tickCount-1));
+        }
         int old=t.invulnerableTime;
         if(kind.part()||kind==Kind.HELM)t.invulnerableTime=0;
-        boolean hit=SkillManager.hurtWithExplicitQi(t,src,damage);
+        boolean heavy=kind==Kind.BOOT&&owner instanceof Warform boss&&!boss.fire()&&!boss.echo();
+        boolean hit=BossImpact.hurtWithExplicitQi(t,src,damage,heavy);
         if(!hit){if(kind.part()||kind==Kind.HELM)t.invulnerableTime=old;return false;}
         if(seal&&t instanceof ServerPlayer victim)DisorderCombat.seal(victim,kind!=Kind.CURSE);
         if(drain>0)SkillManager.drain(owner instanceof ServerPlayer p?p:null,t,drain,0);
@@ -89,6 +96,7 @@ public final class Rift extends Entity implements IEntityAdditionalSpawnData {
         if(level().isClientSide)return;
         var caster=owner() instanceof LivingEntity l?l:null;
         if(ownerId!=0&&(caster==null||!caster.isAlive()||!caster.getUUID().equals(ownerUUID))){discard();return;}
+        if(caster instanceof Warform part&&part.part()>=0&&(part.fallen()||part.move()==Warform.Move.BROKEN)){discard();return;}
         if((kind==Kind.BELL||kind==Kind.SPIN)&&caster instanceof Player p
                 &&!FourfoldArmor.active(p,kind==Kind.BELL?FourfoldArmor.Form.BELL:FourfoldArmor.Form.SPIN)){discard();return;}
         if(kind.part()&&caster instanceof Warform w&&w.move()!=Warform.Move.SPLIT){discard();return;}

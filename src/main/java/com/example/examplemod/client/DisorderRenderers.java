@@ -18,6 +18,7 @@ import static java.lang.Math.*;
 final class DisorderRenderers {
     static void register(EntityRenderersEvent.RegisterRenderers event){
         event.registerEntityRenderer(DisorderCombat.SENTINEL.get(),Armor::new);
+        event.registerEntityRenderer(DisorderCombat.FRAGMENT.get(),Armor::new);
         event.registerEntityRenderer(DisorderCombat.FLAME.get(),Armor::new);
         event.registerEntityRenderer(DisorderCombat.ECHO.get(),Armor::new);
         event.registerEntityRenderer(DisorderCombat.RIFT.get(),Spell::new);

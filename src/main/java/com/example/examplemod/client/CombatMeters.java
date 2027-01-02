@@ -11,6 +11,7 @@ import com.example.examplemod.skill.SkillManager;
 import com.example.examplemod.stage2.QiDamageRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -51,10 +52,66 @@ public final class CombatMeters {
     }
 
     @SubscribeEvent public static void boss(CustomizeGuiOverlayEvent.BossEventProgress event) {
-        var data = ClientQiData.boss(event.getBossEvent().getId());
-        if (data == null) return;
-        qi(event.getGuiGraphics(), event.getX(), event.getY() + HEIGHT + 1, WIDTH, data.qi(), data.maxQi());
-        event.setIncrement(event.getIncrement() + HEIGHT + 1);
+        var bar = event.getBossEvent();
+        var data = ClientQiData.boss(bar.getId());
+        String key = bar.getName().getContents() instanceof TranslatableContents t ? t.getKey() : "";
+        int part = switch (key) {
+            case "boss.sevenstars.fourfold.0" -> 0;
+            case "boss.sevenstars.fourfold.1" -> 1;
+            case "boss.sevenstars.fourfold.2" -> 2;
+            case "boss.sevenstars.fourfold.3" -> 3;
+            default -> -1;
+        };
+        if (data == null && part < 0 && !key.equals("entity.sevenstars.flame_incarnate")) return;
+        var g = event.getGuiGraphics();
+        int width = part < 0 ? WIDTH : Math.min(122, g.guiWidth() / 2 - 25);
+        int x = g.guiWidth() / 2 - width / 2;
+        int y = event.getY();
+        // Each pair is sent in one ordered group by the helm. Only the right bar advances the row.
+        if (part >= 0) x = g.guiWidth() / 2 + ((part & 1) == 0 ? -width - 12 : 12);
+        boolean down = part >= 0 && bar.getColor() == BossEvent.BossBarColor.PURPLE;
+        boolean gold = bar.getColor() == BossEvent.BossBarColor.YELLOW;
+        int accent = down ? 0xff706e74 : gold ? 0xffffbd49 : 0xffb8d9df;
+        int light = down ? 0xff999598 : gold ? 0xffffed9d : 0xfff5ffff;
+        int health = down ? 0 : Math.round(width * Mth.clamp(bar.getProgress(), 0, 1));
+        int ink = 0xff241d24;
+        g.fill(x-2,y-1,x+width+2,y+6,ink);
+        g.fill(x,y,x+width,y+5,down ? 0xff37353c : 0xff553c3e);
+        if (health > 0) {
+            g.fill(x,y,x+health,y+5,gold ? 0xffc47829 : 0xff8698a8);
+            g.fill(x,y,x+health,y+4,accent);
+            g.fill(x,y,x+health,y+2,light);
+        }
+        for (int i=1; i<4; i++) {
+            int u = x+width*i/4;
+            g.fill(u,y+2,u+1,y+5,0x83251c22);
+        }
+        if (data != null) {
+            int q = down ? 0 : Math.round(width * Mth.clamp(data.qi()/(float)Math.max(1,data.maxQi()),0,1));
+            g.fill(x-1,y+6,x+width+1,y+10,ink);
+            g.fill(x,y+6,x+width,y+9,0xff2f4057);
+            if (q>0) {
+                g.fill(x,y+6,x+q,y+9,0xff227ae3);
+                g.fill(x,y+6,x+q,y+7,0xff74dfff);
+            }
+        }
+        cap(g,x-4,y+2,accent,light);
+        cap(g,x+width+3,y+2,accent,light);
+        var font = Minecraft.getInstance().font;
+        g.drawCenteredString(font,bar.getName(),x+width/2,y-10,light);
+        event.setCanceled(true);
+        event.setIncrement(part >= 0 && (part & 1)==0 ? 0 : data == null ? 20 : 24);
+    }
+
+    private static void cap(GuiGraphics g,int x,int y,int rim,int center) {
+        for (int v=-4; v<=4; v++) {
+            int r=4-Math.abs(v);
+            g.fill(x-r,y+v,x+r+1,y+v+1,0xff241d24);
+            if (r>0) g.fill(x-r+1,y+v,x+r,y+v+1,rim);
+            if (r>1) g.fill(x-r+2,y+v,x+r-1,y+v+1,0xff4b3941);
+        }
+        g.fill(x-1,y,x+2,y+1,center);
+        g.fill(x,y-1,x+1,y+2,center);
     }
 
     private static Skill selectedSkill() {

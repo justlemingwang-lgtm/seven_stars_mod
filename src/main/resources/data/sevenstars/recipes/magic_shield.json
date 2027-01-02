@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "QCQ",
+    "S#S"
+  ],
+  "key": {
+    "Q": { "item": "sevenstars:qi_crystal_shard" },
+    "C": { "item": "sevenstars:qi_coil" },
+    "S": { "tag": "forge:ingots/magic_steel" },
+    "#": { "item": "minecraft:shield" }
+  },
+  "result": { "item": "sevenstars:magic_shield" }
+}

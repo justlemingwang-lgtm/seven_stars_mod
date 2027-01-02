@@ -4,6 +4,7 @@ import com.example.examplemod.entity.SkillEffectEntity.Art;
 import com.example.examplemod.entity.SkillEffectEntity;
 import com.example.examplemod.qi.QiManager;
 import com.example.examplemod.skill.SkillManager;
+import com.example.examplemod.event.BossImpact;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -505,13 +506,15 @@ public final class RedDragon extends Monster {
             if(Math.abs(v.y)>4.5||!hasLineOfSight(p))continue;
             // No lunge, forced knockback or ranged follow-up. Jumping clears the shock.
             if(m==Move.STOMP){
-                if(t==STOMP_IMPACT && d<=STOMP_RADIUS && v.y>=-1.25 && v.y<.86)hit(p,14);
+                if(t==STOMP_IMPACT && d<=STOMP_RADIUS && v.y>=-1.25 && v.y<.86)
+                    BossImpact.hurt(p,damageSources().mobAttack(this),14,true);
                 continue;
             }
             boolean connected=switch(m){
                 case CLAW -> t==13 && d<=5.5 && dot>0 && hit(p,12);
                 case BITE -> t==17 && d<=6.8 && dot>.59 && hit(p,16);
-                case DIVE -> t==30 && d<6 && hit(p,d<=3.5?18:9);
+                case DIVE -> t==30 && d<6 && (d<=3.5
+                        ? BossImpact.hurt(p,damageSources().mobAttack(this),18,true) : hit(p,9));
                 case TAIL -> tailContact(f,v,t) && hits.putIfAbsent(p.getUUID(),t)==null && hit(p,13);
                 default -> false;
             };
